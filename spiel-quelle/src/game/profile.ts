@@ -6,10 +6,6 @@ export interface Record3 {
   losses: number;
   draws: number;
 }
-export interface Friend {
-  name: string;
-  gamesTogether: number;
-}
 export interface Profile {
   name: string;
   avatar: string;
@@ -18,7 +14,6 @@ export interface Profile {
   streak: number;
   bestStreak: number;
   streakGoal: number;
-  friends: Friend[];
 }
 
 const emptyCats = (): Record<Category, Record3> => ({
@@ -27,14 +22,7 @@ const emptyCats = (): Record<Category, Record3> => ({
   jersey: { wins: 0, losses: 0, draws: 0 },
 });
 
-export const TEST_FRIENDS: Friend[] = [
-  { name: 'Kicker30', gamesTogether: 5 },
-  { name: 'Flanke1', gamesTogether: 2 },
-  { name: 'Libero52', gamesTogether: 6 },
-  { name: 'Dribbler98', gamesTogether: 8 },
-  { name: 'Joker2', gamesTogether: 4 },
-];
-
+export const MAX_NAME = 20;
 export const AVATARS = ['🧑', '👦', '👧', '🧔', '👩', '🧢', '🦁', '🐺', '🦅', '⚽'];
 
 export function defaultProfile(): Profile {
@@ -45,7 +33,6 @@ export function defaultProfile(): Profile {
     streak: 0,
     bestStreak: 0,
     streakGoal: STREAK_GOAL,
-    friends: TEST_FRIENDS.map((f) => ({ ...f })),
   };
 }
 
@@ -74,12 +61,14 @@ export function parseProfile(json: string | null): Profile {
     for (const m of ['deal', 'points'] as Mode[])
       for (const c of ['boot', 'crest', 'jersey'] as Category[])
         stats[m][c] = { ...d.stats[m][c], ...(x.stats?.[m]?.[c] ?? {}) };
+    const num = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.floor(v) : 0);
     return {
-      ...d,
-      ...x,
+      name: typeof x.name === 'string' && x.name.trim() ? x.name.slice(0, MAX_NAME) : d.name,
+      avatar: AVATARS.includes(x.avatar!) ? x.avatar! : d.avatar,
+      streak: num(x.streak),
+      bestStreak: num(x.bestStreak),
       stats,
       streakGoal: STREAK_GOAL,
-      friends: Array.isArray(x.friends) ? x.friends : d.friends,
     };
   } catch {
     return d;

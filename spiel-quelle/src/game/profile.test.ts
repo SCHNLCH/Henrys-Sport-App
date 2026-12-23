@@ -21,7 +21,7 @@ describe('Profil', () => {
     const p = applyMatchResult(defaultProfile(), 'points', 'jersey', 'win');
     expect(parseProfile(JSON.stringify(p))).toEqual(p);
     expect(parseProfile('kaputt{').name).toBe(defaultProfile().name);
-    expect(parseProfile(null).friends).toHaveLength(5);
+    expect(parseProfile('{"name":7,"avatar":"x"}')).toEqual(defaultProfile());
     expect(parseProfile('{"name":"Alt"}').stats.deal.boot.wins).toBe(0);
   });
 });

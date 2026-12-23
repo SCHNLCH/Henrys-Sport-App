@@ -63,3 +63,9 @@ Automatisch: `node tests/training.cjs elfmeter` (auch `parade`, `passen`, `zirke
 - [ ] Regen, Schnee, Sonne je eine Partie: Merkt man den Unterschied am Ball?
 - [ ] Handy während der Partie drehen (Drehsperre aus): Seitenkamera kommt von selbst
 - [ ] Klang mit Kopfhörern anhören: Fans, Schuss, Pfosten, Regen
+
+## Mehrere Spieler (23.12.2026)
+Automatisch: `node tests/profile.cjs` (vorher `npx vite --port 5173`).
+- [ ] „I'm“ öffnen, PIN festlegen, Mitspieler anlegen, Handy weitergeben
+- [ ] Jeder trainiert, dann Duell gegeneinander: Merkt man die stärkere Mannschaft?
+- [ ] App ganz schließen und öffnen: Es wird nach dem Spieler und der PIN gefragt

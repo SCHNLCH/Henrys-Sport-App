@@ -589,3 +589,52 @@ h1, h2 { margin: 0; }
 .stars svg { width: 66px; height: 66px; fill: #33408f; }
 .stars svg:nth-child(2) { translate: 0 -10px; }
 .stars svg.on { fill: var(--gold); animation: bump 0.45s ease-out; }
+
+/* Anmeldung: Umkleidekabine mit Trikots am Haken */
+.login { max-width: 480px; height: 100%; overflow-y: auto; margin: 0 auto; padding: calc(26px + env(safe-area-inset-top, 0px)) 18px calc(26px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px; }
+.login.inside { height: auto; overflow: visible; padding-top: 14px; }
+.login h1 { font-size: 2.7rem; line-height: 1; }
+.login p { margin: 0; }
+.lockers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lockers button { width: 100%; height: 100%; min-height: 204px; border: 0; border-radius: 6px 6px 14px 14px; padding: 20px 8px 14px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; position: relative;
+  background: linear-gradient(#5b69c9, #5b69c9) 50% 10px / calc(100% - 28px) 5px no-repeat, #27327f; box-shadow: 0 5px 0 #0f1540; }
+.lockers button:active { transform: translateY(4px); box-shadow: 0 1px 0 #0f1540; }
+.lockers .jstage { width: 108px; max-width: 108px; }
+.lockers strong { font-size: 1.2rem; max-width: 100%; overflow-wrap: anywhere; }
+.lockers small { color: #c4cbf2; font-weight: 600; }
+.lockers .free { background: none; box-shadow: inset 0 0 0 2px #5b69c9; }
+.lockers .free svg { width: 54px; height: 54px; margin: auto; color: var(--gold); }
+.pinpad { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; margin: auto 0; }
+.pinpad p { min-height: 2.8em; max-width: 30ch; }
+.pinerror { color: #ff9aa3; font-weight: 700; }
+.pindots { display: flex; gap: 18px; }
+.pindots i { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #6f7cce; }
+.pindots i.on { background: var(--gold); border-color: var(--gold); }
+.pinkeys { width: 100%; max-width: 320px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.pinkeys button { height: 66px; border: 0; border-radius: 16px; background: #33408f; box-shadow: 0 4px 0 #0f1540; font: italic 900 2rem var(--display); touch-action: manipulation; }
+.pinkeys button:active { transform: translateY(3px); box-shadow: 0 1px 0 #0f1540; }
+.pinkeys button:disabled { opacity: 0.4; }
+.pinkeys .soft { background: none; box-shadow: none; font: 700 1rem var(--body, inherit); }
+.pinkeys svg { width: 30px; height: 30px; vertical-align: middle; }
+.pinhelp { text-align: center; font-size: 0.9rem; color: #c4cbf2; }
+.newplayer { display: grid; gap: 12px; }
+.newplayer .rename { margin: 0; }
+.newplayer .btn { margin: 0; }
+.avatars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.avatars button { aspect-ratio: 1; border: 0; border-radius: 14px; background: #27327f; font-size: 1.9rem; }
+.avatars button.on { box-shadow: inset 0 0 0 3px var(--gold); }
+.players { display: grid; gap: 10px; }
+.players p { margin: 0; }
+.players ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.players li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; }
+.players li strong { overflow-wrap: anywhere; }
+.players li .btn { min-height: 44px; padding: 0 10px; font-size: 0.9rem; }
+.rivals + p, .rivals ~ p { margin: 4px 0 0; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .login { max-width: 760px; padding-top: 14px; }
+  .lockers { grid-template-columns: repeat(3, 1fr); }
+  .pinpad { gap: 8px; }
+  .pinpad p { min-height: 0; }
+  .pinkeys { grid-template-columns: repeat(6, 1fr); max-width: 520px; }
+  .pinkeys button { height: 54px; }
+}

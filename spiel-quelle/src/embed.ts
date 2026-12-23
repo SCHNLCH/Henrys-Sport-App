@@ -6,17 +6,30 @@ export function tellApp(playing: boolean) {
   if (EMBED) window.parent.postMessage({ spiel: playing ? 'an' : 'aus' }, location.origin);
 }
 
-/** Die Sport-App schickt eine echte Paarung zum Nachspielen (Vereins-IDs aus cl.json) */
-export function onFixture(cb: (home: string, away: string) => void): () => void {
-  if (!EMBED) return () => {};
-  const on = (e: MessageEvent) => {
+type FixtureCb = (home: string, away: string) => void;
+let listener: FixtureCb | null = null;
+/** Paarung, die ankam, bevor jemand angemeldet war */
+let waiting: [string, string] | null = null;
+if (EMBED)
+  window.addEventListener('message', (e: MessageEvent) => {
     if (e.origin !== location.origin || e.source !== window.parent) return;
     const d = e.data as { paarung?: unknown } | null;
-    if (Array.isArray(d?.paarung) && d.paarung.length === 2) cb(String(d.paarung[0]), String(d.paarung[1]));
-  };
-  window.addEventListener('message', on);
+    if (!Array.isArray(d?.paarung) || d.paarung.length !== 2) return;
+    const pair: [string, string] = [String(d.paarung[0]), String(d.paarung[1])];
+    if (listener) listener(...pair);
+    else waiting = pair;
+  });
+
+/** Die Sport-App schickt eine echte Paarung zum Nachspielen (Vereins-IDs aus cl.json) */
+export function onFixture(cb: FixtureCb): () => void {
+  if (!EMBED) return () => {};
+  listener = cb;
+  if (waiting) cb(...waiting);
+  waiting = null;
   window.parent.postMessage({ spiel: 'bereit' }, location.origin);
-  return () => window.removeEventListener('message', on);
+  return () => {
+    if (listener === cb) listener = null;
+  };
 }
 
 /** Querformat ohne Umweg über die Handy-Einstellungen. Meldet false, wenn das Gerät es nicht erlaubt. */

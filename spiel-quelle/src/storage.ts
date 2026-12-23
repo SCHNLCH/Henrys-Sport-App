@@ -2,11 +2,16 @@ import { AI_DIFFICULTY, type Difficulty } from './game/config';
 import { parseTeam, type Team } from './game/team';
 import { parseTour, type Tour } from './game/tour';
 import { LIGHTS, WEATHERS, type Light, type Weather } from './game/weather';
+import { parseAccounts, parseDuels, type Account, type Duels } from './game/accounts';
 import { defaultProfile, parseProfile, type Profile } from './game/profile';
 
-const KEY = 'fussball-deal.profile.v1';
 const SETTINGS = 'fussball-deal.settings.v1';
-const gameKey = (mode: string) => `fussball-deal.partie.${mode}.v1`;
+
+/** Angemeldeter Spieler. Platz 1 nutzt die Schlüssel von früher, so bleibt der alte Spielstand erhalten. */
+let active = 1;
+export const activate = (slot: number) => void (active = slot);
+const own = (name: string, slot = active) => `fussball-deal.${slot === 1 ? '' : `spieler${slot}.`}${name}.v1`;
+const OWN = ['profile', 'team', 'tour', 'duelle', 'partie.deal', 'partie.points'];
 
 const read = (key: string): string | null => {
   try {
@@ -31,22 +36,56 @@ const parse = <T,>(raw: string | null): T | null => {
   }
 };
 
-export const loadProfile = (): Profile => {
+export const loadProfile = (slot?: number): Profile => {
   try {
-    return parseProfile(read(KEY));
+    return parseProfile(read(own('profile', slot)));
   } catch {
     return defaultProfile();
   }
 };
-export const saveProfile = (p: Profile) => write(KEY, p);
+export const saveProfile = (p: Profile, slot?: number) => write(own('profile', slot), p);
 
-const TEAM = 'fussball-deal.team.v1';
-export const loadTeam = (): Team => parseTeam(parse(read(TEAM)));
-export const saveTeam = (t: Team) => write(TEAM, t);
+export const loadTeam = (slot?: number): Team => parseTeam(parse(read(own('team', slot))));
+export const saveTeam = (t: Team, slot?: number) => write(own('team', slot), t);
 
-const TOUR = 'fussball-deal.tour.v1';
-export const loadTour = (): Tour => parseTour(parse(read(TOUR)));
-export const saveTour = (t: Tour) => write(TOUR, t);
+export const loadTour = (): Tour => parseTour(parse(read(own('tour'))));
+export const saveTour = (t: Tour) => write(own('tour'), t);
+
+export const loadDuels = (slot?: number): Duels => parseDuels(parse(read(own('duelle', slot))));
+export const saveDuels = (d: Duels, slot?: number) => write(own('duelle', slot), d);
+
+const ACCOUNTS = 'fussball-deal.accounts.v1';
+export const loadAccounts = (): Account[] => parseAccounts(parse(read(ACCOUNTS)), Date.now());
+export const saveAccounts = (list: Account[]) => write(ACCOUNTS, list);
+
+/** Spielstand eines Platzes löschen, auch die Duelle der anderen gegen ihn */
+export function wipe(slot: number, others: Account[]) {
+  for (const name of OWN) write(own(name, slot), null);
+  for (const a of others) {
+    const d = loadDuels(a.slot);
+    if (!d[slot]) continue;
+    delete d[slot];
+    saveDuels(d, a.slot);
+  }
+}
+
+/** Angemeldet bleibt man, bis die App geschlossen wird: Ein Neuladen wirft niemanden raus. */
+const SESSION = 'fussball-deal.angemeldet';
+export const loadSession = (): number => {
+  try {
+    return Number(sessionStorage.getItem(SESSION));
+  } catch {
+    return 0;
+  }
+};
+export const saveSession = (slot: number | null) => {
+  try {
+    if (slot === null) sessionStorage.removeItem(SESSION);
+    else sessionStorage.setItem(SESSION, String(slot));
+  } catch {
+    /* dann gilt die Anmeldung nur bis zum Neuladen */
+  }
+};
 
 /** Grafik: automatisch anpassen, immer volle Qualität oder sparsam */
 export type Quality = 'auto' | 'hoch' | 'sparsam';
@@ -76,5 +115,5 @@ export function loadSettings(): Settings {
 export const saveSettings = (s: Settings) => write(SETTINGS, s);
 
 /** Laufende Partie, damit sie ein Neuladen der Seite übersteht */
-export const loadGame = <T,>(mode: string): T | null => parse<T>(read(gameKey(mode)));
-export const saveGame = (mode: string, data: unknown) => write(gameKey(mode), data);
+export const loadGame = <T,>(mode: string): T | null => parse<T>(read(own(`partie.${mode}`)));
+export const saveGame = (mode: string, data: unknown) => write(own(`partie.${mode}`), data);

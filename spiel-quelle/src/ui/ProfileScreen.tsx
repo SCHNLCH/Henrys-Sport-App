@@ -1,11 +1,20 @@
-import { useState } from 'react';
-import { AVATARS, type Profile } from '../game/profile';
-import type { Settings } from '../storage';
+import { useMemo, useState } from 'react';
+import { accountOf, CAPTAIN, MAX_ACCOUNTS, NO_DUEL, removeAccount, resetPin, setPin, type Account } from '../game/accounts';
+import { hashPin } from '../pin';
+import { NewPin } from './PinPad';
+import { AVATARS, MAX_NAME, type Profile } from '../game/profile';
+import { loadDuels, loadProfile, wipe, type Settings } from '../storage';
 import { QualityPicker } from './QualityPicker';
 import { SoundButton } from './SoundButton';
 import { CATEGORY_LABEL, MODE_LABEL, type Category, type Mode } from '../game/types';
 
 interface Props {
+  slot: number;
+  accounts: Account[];
+  onAccounts: (list: Account[]) => void;
+  onLogout: () => void;
+  /** Seite gerade zu sehen: dann Duelle frisch lesen */
+  visible: boolean;
   profile: Profile;
   onChange: (p: Profile) => void;
   settings: Settings;
@@ -15,11 +24,21 @@ interface Props {
 const MODES: Mode[] = ['deal', 'points'];
 const CATS: Category[] = ['jersey', 'crest', 'boot'];
 
-export function ProfileScreen({ profile, onChange, settings, onSettings }: Props) {
+export function ProfileScreen({ slot, accounts, onAccounts, onLogout, visible, profile, onChange, settings, onSettings }: Props) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
+  const [pinOpen, setPinOpen] = useState(false);
+  const duels = useMemo(() => loadDuels(slot), [slot, visible, accounts]);
+  const mates = accounts.filter((a) => a.slot !== slot);
   const pct = Math.min(100, (profile.streak / profile.streakGoal) * 100);
   const total = (m: Mode, k: 'wins' | 'losses') => CATS.reduce((a, c) => a + profile.stats[m][c][k], 0);
+
+  if (pinOpen)
+    return (
+      <div className="login inside">
+        <NewPin title="Deine neue PIN" onBack={() => setPinOpen(false)} onDone={async (p) => { onAccounts(setPin(accounts, slot, await hashPin(p))); setPinOpen(false); }} />
+      </div>
+    );
 
   return (
     <div className="profile">
@@ -33,16 +52,16 @@ export function ProfileScreen({ profile, onChange, settings, onSettings }: Props
       <section className="pcard top">
         <div className="friends">
           <div className="fhead">
-            <span>Freunde</span>
-            <span>Streak</span>
+            <span>Duelle</span>
+            <span>Siege</span>
           </div>
-          {profile.friends.map((f) => (
-            <div key={f.name} className="friend">
-              <span>{f.name}</span>
-              <span className="fstreak">{f.gamesTogether}</span>
+          {mates.map((a) => (
+            <div key={a.slot} className="friend">
+              <span>{loadProfile(a.slot).name}</span>
+              <span className="fstreak">{(duels[a.slot] ?? NO_DUEL).wins}</span>
             </div>
           ))}
-          <small className="muted">Testdaten · Online-Freunde kommen später</small>
+          {!mates.length && <small className="muted">Noch spielst du hier allein.</small>}
         </div>
         <div className="meblock">
           <button
@@ -59,12 +78,12 @@ export function ProfileScreen({ profile, onChange, settings, onSettings }: Props
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const n = name.trim().slice(0, 20);
+                const n = name.trim().slice(0, MAX_NAME);
                 if (n) onChange({ ...profile, name: n });
                 setEditing(false);
               }}
             >
-              <input value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={20} aria-label="Benutzername" />
+              <input value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={MAX_NAME} aria-label="Benutzername" />
               <button type="submit">OK</button>
             </form>
           ) : (
@@ -74,6 +93,8 @@ export function ProfileScreen({ profile, onChange, settings, onSettings }: Props
           )}
         </div>
       </section>
+
+      <Players slot={slot} accounts={accounts} onAccounts={onAccounts} onLogout={onLogout} onPin={() => setPinOpen(true)} />
 
       <section className="pcard">
         <h2>Gewonnene / verlorene Spiele</h2>
@@ -130,5 +151,43 @@ export function ProfileScreen({ profile, onChange, settings, onSettings }: Props
       </section>
       <small className="muted credits">Figuren: MakeHuman (CC0). Bewegungen: mocap.cs.cmu.edu, gefördert durch NSF EIA-0196217.</small>
     </div>
+  );
+}
+
+/** Mitspieler auf diesem Handy. Nur der Kapitän (Platz 1) darf PINs zurücksetzen und Spieler entfernen. */
+function Players({ slot, accounts, onAccounts, onLogout, onPin }: Pick<Props, 'slot' | 'accounts' | 'onAccounts' | 'onLogout'> & { onPin: () => void }) {
+  const [sure, setSure] = useState<string | null>(null);
+  const hasPin = !!accountOf(accounts, slot)?.pin;
+  const twice = (key: string, run: () => void) => () => {
+    if (sure === key) run();
+    setSure(sure === key ? null : key);
+  };
+  return (
+    <section className="pcard players">
+      <h2>Spieler auf diesem Handy</h2>
+      {!hasPin ? (
+        <>
+          <p>Bis zu {MAX_ACCOUNTS} Spieler können hier ihr eigenes Profil haben. Leg zuerst deine PIN fest, damit niemand deinen Spielstand ändert.</p>
+          <button className="btn primary" onClick={onPin}>PIN festlegen</button>
+        </>
+      ) : (
+        <>
+          {slot === CAPTAIN && accounts.length > 1 && (
+            <ul>
+              {accounts.filter((a) => a.slot !== slot).map((a) => (
+                <li key={a.slot}>
+                  <strong>{loadProfile(a.slot).name}</strong>
+                  {a.pin ? <button className="btn ghost" onClick={twice(`pin${a.slot}`, () => onAccounts(resetPin(accounts, a.slot)))}>{sure === `pin${a.slot}` ? 'Wirklich?' : 'PIN löschen'}</button> : <small>wählt neue PIN</small>}
+                  <button className="btn ghost" onClick={twice(`weg${a.slot}`, () => { const left = removeAccount(accounts, a.slot); wipe(a.slot, left); onAccounts(left); })}>{sure === `weg${a.slot}` ? 'Wirklich?' : 'Entfernen'}</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button className="btn primary" onClick={onLogout}>{accounts.length > 1 ? 'Spieler wechseln' : 'Mitspieler anlegen'}</button>
+          <button className="btn ghost" onClick={onPin}>PIN ändern</button>
+        </>
+      )}
+      <small className="muted">Alles bleibt auf diesem Handy. Die PIN schützt vor neugierigen Mitspielern, nicht vor Computer-Profis.</small>
+    </section>
   );
 }
