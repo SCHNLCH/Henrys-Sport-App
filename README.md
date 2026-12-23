@@ -16,5 +16,7 @@ Die Spieler im Spiel sind erfunden. Es enthält keine echten Logos und keine Fot
 3. Die Adresse steht danach unter Settings → Pages (`https://DEINNAME.github.io/REPONAME/`).
 4. Auf dem Handy in Chrome öffnen → Menü ⋮ → **App installieren**.
 
-## APK bauen (optional)
-Reiter **Actions** → „APK bauen" → **Run workflow**. Nach ein paar Minuten steht unter dem Lauf bei „Artifacts" die Datei `Henrys-Ergebnisse-APK` (App-Name: HenryMagicLive). Entpacken, `app-debug.apk` aufs Handy, installieren.
+## APK (Android-App)
+Die APK zeigt immer die veröffentlichte Webseite. Was auf `main` landet, erscheint deshalb automatisch in der App; eine neue APK ist dafür nicht nötig. Ohne Internet startet sie mit dem zuletzt geladenen Stand.
+
+Bauen: Reiter **Actions** → „APK bauen" → **Run workflow**. Der Ablauf baut die APK und prüft sie im Emulator (`apk/pruefen.cjs`). Unter „Artifacts" steht danach `Henrys-Ergebnisse-APK`: entpacken, `app-debug.apk` aufs Handy, installieren. Jeder Bau ist anders signiert, deshalb vorher die alte App deinstallieren.

@@ -334,7 +334,7 @@ body{background:radial-gradient(120% 90% at 50% 20%,#14305a 0%,#050d1c 72%)}
   <div class="toast" id="toast"><span id="toastMsg"></span></div>
 </div>
 
-<script>
+<script id="app">
 'use strict';
 /* =====================================================================
    HenryMagicLive – Prototyp
@@ -1687,6 +1687,27 @@ setInterval(updateChip,30000);
 setInterval(()=>notifCheck(),60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')notifCheck()});
 setTimeout(()=>notifCheck(),6000);
+/* ---------- Neue Version: still laden, sobald gerade nichts offen ist (Webseite und APK) ---------- */
+let spielStand=null,updateAt=0;
+async function updateCheck(){
+  if(!/^https?:/.test(location.protocol)||document.visibilityState!=='visible'||Date.now()-updateAt<5*60e3)return;
+  updateAt=Date.now();
+  try{
+    const get=async u=>{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw 0;return r.text()};
+    const [seite,spiel]=await Promise.all([get('./index.html'),get('./spiel/index.html?app=1')]);
+    if(!seite.includes('id="app"')||!spiel.includes('id="root"'))return;
+    const neu=!seite.includes($('#app').textContent)||!seite.includes($('style').textContent)||(spielStand!==null&&spielStand!==spiel);
+    spielStand=spiel;
+    if(!neu)return;
+    const a=document.activeElement;
+    if($('#device').classList.contains('playing')||ui.sheet||(a&&/INPUT|IFRAME/.test(a.tagName))){updateAt=0;return}
+    if(Date.now()-(+sessionStorage.getItem('henry-update')||0)<15*60e3)return; /* nie in einer Schleife neu laden */
+    sessionStorage.setItem('henry-update',Date.now());
+    await get('./');location.reload();
+  }catch(e){}
+}
+setTimeout(updateCheck,8000);setInterval(updateCheck,60000);
+document.addEventListener('visibilitychange',updateCheck);
 </script>
 <script>if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&location.hostname!=='localhost'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
 </body>

@@ -1,6 +1,8 @@
 name: APK bauen
 on:
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -18,10 +20,9 @@ jobs:
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6
           mkdir www
-          cp index.html manifest.webmanifest icon-192.png icon-512.png icon-maskable.png www/
-          cp -r spiel www/spiel
+          cp apk/index.html apk/offline.html www/
           cat > capacitor.config.json <<'EOF'
-          {"appId":"de.henry.ergebnisse","appName":"HenryMagicLive","webDir":"www","backgroundColor":"#0a1730","plugins":{"CapacitorHttp":{"enabled":true}}}
+          {"appId":"de.henry.ergebnisse","appName":"HenryMagicLive","webDir":"www","backgroundColor":"#0a1730","server":{"url":"https://schnlch.github.io/Henrys-Sport-App/","errorPath":"offline.html"},"plugins":{"CapacitorHttp":{"enabled":true}}}
           EOF
           npx cap add android
           npx cap sync android
@@ -44,6 +45,7 @@ jobs:
           printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0A1730</color>\n</resources>\n' > $R/values/ic_launcher_background.xml
       - name: APK bauen
         run: |
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"2.${{ github.run_number }}\"/" android/app/build.gradle
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -51,3 +53,30 @@ jobs:
         with:
           name: Henrys-Ergebnisse-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+  pruefen:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: Henrys-Ergebnisse-APK
+      - name: Emulator freischalten
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: node apk/pruefen.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Bilder
+          path: bilder
