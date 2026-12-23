@@ -1,5 +1,6 @@
-// Prüft die APK im Emulator: Live-Seite, Ergebnisse, Spiel, Start ohne Internet. Läuft in .github/workflows/apk.yml
-const { execSync } = require('node:child_process');
+// Prüft die APK im Emulator. Läuft in .github/workflows/apk.yml
+// pruef.apk lädt den Stand des Zweigs von diesem Rechner, app-debug.apk ist die richtige APK mit der Live-Seite.
+const { execSync, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const APP = 'de.henry.ergebnisse';
 const sh = (c) => execSync(c, { encoding: 'utf8', maxBuffer: 5e7 });
@@ -21,26 +22,38 @@ async function js(code) {
   return res.result.exceptionDetails ? 'FEHLER ' + JSON.stringify(res.result.exceptionDetails).slice(0, 300) : res.result.result.value;
 }
 const start = async (s) => { sh(`adb shell am force-stop ${APP}`); sh(`adb shell am start -W -n ${APP}/.MainActivity`); await wait(s); };
-const net = (on) => { sh(`adb shell cmd connectivity airplane-mode ${on ? 'disable' : 'enable'}`); };
+let server = null;
+const net = (on) => {
+  sh(`adb shell cmd connectivity airplane-mode ${on ? 'disable' : 'enable'}`);
+  if (on && !server) server = spawn('python3', ['-m', 'http.server', '8080'], { stdio: 'ignore' });
+  if (!on && server) { server.kill(); server = null; }
+};
 (async () => {
-  sh('adb install -r app-debug.apk');
+  sh('adb install -r pruef.apk'); sh('adb reverse tcp:8080 tcp:8080');
   net(false); await wait(5); await start(15); shot('1-erster-start-ohne-netz');
   ok(String(await js('document.body.innerText')).includes('Beim ersten Start'), 'erster Start ohne Internet: Hinweis');
   net(true); await wait(15); await start(30); shot('2-live');
   const url = await js('location.href');
-  ok(url.startsWith('https://schnlch.github.io/Henrys-Sport-App'), 'lädt die Live-Seite: ' + url);
+  ok(url.startsWith('http://localhost:8080/'), 'lädt den Stand des Zweigs: ' + url);
   ok(await js('document.querySelectorAll("#rail button").length') === 8, 'acht Seiten');
   ok(await js('Capacitor.isNativePlatform()&&!!Capacitor.Plugins.LocalNotifications'), 'native Benachrichtigungen verfügbar');
   const lig = await js('fetchJSON("getbltable/bl1/2026","https://api.openligadb.de/").then(x=>x.length).catch(e=>String(e))');
   ok(lig === 18, 'OpenLigaDB antwortet: ' + lig);
   const ss = await js('ssMatches("ss-fb-cl").then(x=>x.length).catch(e=>String(e))');
   ok(ss > 0, 'Sportschau-Ergebnisse (nur in der APK möglich): ' + ss + ', Offline-Speicher aktiv: ' + (await js('!!navigator.serviceWorker.controller')));
+  await js('go("tabelle")'); await wait(6); shot('2b-tabelle'); await js('go("liga")'); await wait(3); shot('2c-liga');
   await js('localStorage.setItem("probe","1");go("spiel")'); await wait(20); shot('3-spiel');
   ok(await js('!!document.querySelector("#game iframe").contentDocument.querySelector(".football")'), 'Spielseite geladen');
   await js('[...document.querySelector("#game iframe").contentDocument.querySelectorAll("button")].find(b=>b.textContent==="Spiel starten").click()'); await wait(40); shot('4-partie');
   ok(await js('document.querySelector("#device").classList.contains("playing")'), 'Partie startet');
+  await js('quer()'); await wait(6); shot('4b-quer');
+  ok(await js('innerWidth>innerHeight'), 'dreht die Partie ins Querformat');
   net(false); await wait(5); await start(20); shot('5-ohne-netz');
   ok(await js('document.querySelectorAll("#rail button").length') === 8, 'startet danach ohne Internet');
   ok(await js('localStorage.getItem("probe")') === '1', 'Speicher bleibt erhalten');
-  net(true); console.log(bad ? bad + ' Fehler' : 'Alles bestanden'); process.exit(bad ? 1 : 0);
+  net(true); await wait(15);
+  sh(`adb uninstall ${APP}`); sh('adb install app-debug.apk'); await start(30); shot('6-live');
+  const live = await js('location.href+" "+document.querySelectorAll("#rail button").length');
+  ok(live === 'https://schnlch.github.io/Henrys-Sport-App/ 8', 'richtige APK lädt die Live-Seite: ' + live);
+  server.kill(); console.log(bad ? bad + ' Fehler' : 'Alles bestanden'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.log('ABBRUCH', e); try { shot('abbruch'); } catch {} process.exit(1); });

@@ -299,6 +299,11 @@ export class Figure {
   clear() {
     this.act = null;
   }
+  /** nasse Trikots glänzen und werden dunkler */
+  wet(w: number) {
+    this.mesh.material.roughness = 0.74 - w * 0.36;
+    this.mesh.material.color.setScalar(1 - w * 0.14);
+  }
 
   /** face: Blickrichtung als Winkel; pos ist schon in 3D-Koordinaten */
   update(x: number, z: number, speed: number, face: number, dt: number) {

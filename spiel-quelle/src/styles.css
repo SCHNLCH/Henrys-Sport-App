@@ -1,15 +1,19 @@
 /* Fußball Deal: dunkles Nachtblau, 3D-Koffer, Teamfarben Du = Cyan, KI = Magenta, Gold = Koffer und Geld */
+@font-face { font-family: 'Saira Condensed'; font-weight: 600; font-display: swap; src: url(./fonts/saira-condensed-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Saira Condensed'; font-weight: 800; font-display: swap; src: url(./fonts/saira-condensed-latin-800-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Saira Condensed'; font-weight: 900; font-display: swap; src: url(./fonts/saira-condensed-latin-900-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Saira'; font-weight: 100 900; font-display: swap; src: url(./fonts/saira-latin-wght-normal.woff2) format('woff2'); }
 :root {
-  --black: #0e1424;
+  --black: #161d56;
   --ink: #f4f7ff;
-  --muted: #8b93a7;
+  --muted: #b0b9e8;
   --me: #21e6ff;
   --ai: #ff2d95;
-  --gold: #ffc83d;
+  --gold: #ffd23d;
   --gold-deep: #b9790f;
   --ok: #2bff88;
   --bad: #ff4d5e;
-  --glass: rgba(255, 255, 255, 0.065);
+  --glass: rgba(255, 255, 255, 0.085);
   --glass-hi: rgba(255, 255, 255, 0.11);
   --edge: rgba(255, 255, 255, 0.12);
   --nav-h: 68px;
@@ -58,7 +62,7 @@ h1, h2 { margin: 0; }
 }
 .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--s), 0 4px 10px rgba(0, 0, 0, 0.5); }
 .btn:disabled { opacity: 0.35; }
-.btn.primary { --c: linear-gradient(180deg, #5cf0ff, var(--me)); --s: #0a8fa3; --t: #001318; }
+.btn.primary { --c: var(--gold); --s: #c98d00; --t: #141b4d; }
 .btn.deal { --c: linear-gradient(180deg, #6bffad, var(--ok)); --s: #10994d; --t: #00160a; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 1.6rem; }
 .btn.nodeal { --c: linear-gradient(180deg, #ff7480, var(--bad)); --s: #a3202d; --t: #fff; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 1.6rem; }
 .btn.ghost { --c: var(--glass-hi); --s: rgba(255, 255, 255, 0.04); }
@@ -79,7 +83,7 @@ h1, h2 { margin: 0; }
   transition: color 0.2s, background 0.25s;
 }
 .navtab svg { width: 26px; height: 26px; }
-.navtab.active { color: #001318; background: linear-gradient(180deg, #5cf0ff, var(--me)); box-shadow: 0 0 24px rgba(33, 230, 255, 0.45); font-weight: 800; }
+.navtab.active { color: #141b4d; background: var(--gold); font-weight: 800; }
 .navtab.active svg { animation: hop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes hop { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-6px) scale(1.15); } 100% { transform: none; } }
 
@@ -541,6 +545,19 @@ h1, h2 { margin: 0; }
 .soccer::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(120% 90% at 50% 50%, transparent 60%, rgba(4, 8, 22, 0.42)); }
 .soccer > :not(canvas.pitch) { z-index: 2; }
 @media (orientation: landscape) { .radar { width: 134px; height: 80px; top: auto; bottom: 10px; right: auto; left: 50%; translate: -50% 0; opacity: 0.85; }
-  .scoreboard { left: max(14px, env(safe-area-inset-left, 0px)); right: auto; translate: none; transform: none; width: 300px; margin: 0; } }
+  .scoreboard { left: max(14px, env(safe-area-inset-left, 0px)); right: auto; translate: none; transform: none; width: 244px; height: 38px; margin: 0; } }
+/* Handy quer: Knöpfe in die Ecke, inaktive fast unsichtbar, kleinere Anzeigen */
+@media (orientation: landscape) and (max-height: 520px) {
+  .controls { padding-bottom: 12px; }
+  .kickbtns { transform: scale(0.92); transform-origin: 100% 100%; }
+  .kickbtns .kick.off { opacity: 0.16; }
+  .sbname { font-size: 1rem; padding: 0 9px; }
+  .sbscore { grid-template-columns: 30px 42px 30px; }
+  .sbscore b { font-size: 1.5rem; }
+  .radar { width: 116px; height: 69px; bottom: 8px; opacity: 0.75; }
+  .turn { display: none; }
+}
+@media (hover: hover) and (pointer: fine) { .turn { display: none; } }
+@media (orientation: landscape) { .turn { display: none; } }
 @media (max-height: 520px) { .goalbanner { font-size: 5rem; } }
 .credits { display: block; text-align: center; margin-top: 14px; }

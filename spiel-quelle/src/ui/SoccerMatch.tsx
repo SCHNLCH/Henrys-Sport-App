@@ -1,4 +1,4 @@
-import { tellApp } from '../embed';
+import { endWide, playWide, tellApp } from '../embed';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadSettings } from '../storage';
 import { createPortal } from 'react-dom';
@@ -7,12 +7,13 @@ import type { Jersey } from '../game/points';
 import { createSoccer, NO_INPUT, passTarget, PITCH, soccerBonus, soccerWinner, stepSoccer, type SoccerInput, type SoccerState, type Team } from '../game/soccer';
 import type { SquadMember } from '../game/team';
 import type { Opponent } from '../game/tour';
+import { lightAt, WEATHER_TIP } from '../game/weather';
 import { JerseyView } from './JerseyCard';
 import { SoundButton } from './SoundButton';
 import { draw2d } from './match/canvas2d';
 import { kitsFor } from './match/kits';
 import type { MatchScene } from './match/scene';
-import { crowdLevel, sfx, startCrowd, stopCrowd, unlockSound } from './sound';
+import { crowdLevel, sfx, startCrowd, stopCrowd, unlockSound, warmCrowd } from './sound';
 
 interface Props {
   myName: string;
@@ -48,7 +49,9 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
   const radarRef = useRef<HTMLCanvasElement>(null);
   const staminaRef = useRef<HTMLSpanElement>(null);
   const chargeRef = useRef<HTMLSpanElement>(null);
-  const stateRef = useRef<SoccerState>(createSoccer(cup?.skill ?? SOCCER_AI_SKILL[difficulty], squads));
+  const [sky] = useState(() => ({ weather: loadSettings().weather, light: loadSettings().light, seed: Math.random() * 1000 }));
+  const stateRef = useRef<SoccerState>(null!);
+  stateRef.current ??= createSoccer(cup?.skill ?? SOCCER_AI_SKILL[difficulty], squads, { weather: sky.weather, seed: sky.seed });
   const inputRef = useRef<SoccerInput>({ ...NO_INPUT });
   const kicks = useRef({ shoot: false, pass: false, through: false, swap: false, power: 0.5 });
   const chargeStart = useRef<number | null>(null);
@@ -58,6 +61,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
   const rawStick = useRef({ right: 0, up: 0 });
   const modeRef = useRef<Mode>('loading');
   const skipRef = useRef(false);
+  const [turnHint, setTurnHint] = useState(false);
   const [mode, setModeState] = useState<Mode>('loading');
   const [hud, setHud] = useState({ score: [0, 0] as [number, number], time: 0, hasBall: true, goal: false, name: '' });
   const [call, setCall] = useState<Call | null>(null);
@@ -67,7 +71,11 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
 
   useEffect(() => {
     tellApp(true);
-    return () => tellApp(false);
+    if (sound) warmCrowd();
+    return () => {
+      tellApp(false);
+      endWide();
+    };
   }, []);
 
   const setMode = (m: Mode) => {
@@ -116,7 +124,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
             sfx.goal(e.team === 0);
             if (navigator.vibrate) navigator.vibrate(e.team === 0 ? [60, 40, 120] : 80);
           } else if (e.type === 'kick') sfx.kick(e.kind === 'shot');
-          else if (e.type === 'tackle') sfx.tackle();
+          else if (e.type === 'tackle') sfx.tackle(n.cond.wet);
           else if (e.type === 'post') {
             sfx.post();
             setCall({ text: 'Pfosten!', cls: 'note', key: now });
@@ -137,6 +145,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
           prev = n;
         }
         if (s.phase === 'kickoff' && n.phase === 'play') sfx.whistle();
+        if (n.ball.owner === null && n.ball.z === 0 && s.ball.vz < -3) sfx.bounce(-s.ball.vz, n.cond.cover);
       };
 
       const loop = (now: number) => {
@@ -186,6 +195,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
         if (scene) {
           Object.assign(inputRef.current, steer(rawStick.current.right, rawStick.current.up));
           scene.hint = m === 'play' && s.phase === 'play' ? passTarget(s, inputRef.current) : null;
+          scene.daylight = lightAt(sky.light, sky.seed, s.time);
           scene.setScore(s.score, clock);
           scene.render(prev, s, m === 'play' ? Math.min(1, acc / DT) : 1, dt, m === 'pause' ? 0 : dt);
           if (nameRef.current) {
@@ -204,7 +214,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
           hudT = 0.1;
           const o = s.ball.owner;
           setHud({ score: [...s.score] as [number, number], time: s.time, hasBall: o !== null ? s.players[o].team === 0 : s.ball.lastTouch === 0, goal: s.phase === 'goal', name: s.players[s.controlled].name ?? '' });
-          crowdLevel(s.phase === 'goal' ? 1 : Math.max(0.1, 1 - Math.min(s.ball.x, PITCH.L - s.ball.x) / 18));
+          crowdLevel(s.phase === 'goal' ? 1 : Math.max(0.1, 1 - Math.min(s.ball.x, PITCH.L - s.ball.x) / 18), s.cond.rain, s.cond.snow);
           drawRadar(radarRef.current, s, [kits[0].ring, kits[1].ring], scene?.angle === 'seite');
         }
       };
@@ -213,7 +223,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
 
     void Promise.all([import('./match/scene'), document.fonts?.ready])
       .then(([{ MatchScene }]) => {
-        if (!dead && canvasRef.current) sceneRef.current = scene = new MatchScene(canvasRef.current, kits, short ?? [myName, foe], stateRef.current, cup?.theme, loadSettings().quality);
+        if (!dead && canvasRef.current) sceneRef.current = scene = new MatchScene(canvasRef.current, kits, short ?? [myName, foe], stateRef.current, lightAt(sky.light, sky.seed, 0), loadSettings().quality);
       })
       .catch((e) => console.warn('3D nicht verfügbar, einfache Ansicht wird benutzt', e))
       .finally(() => {
@@ -447,8 +457,11 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
             <div><dt>Umschalttaste</dt><dd>Sprinten</dd></div>
             <div><dt>Q</dt><dd>Spieler wechseln</dd></div>
           </dl>
+          <p className="rule">{WEATHER_TIP[sky.weather]}</p>
           {changed && <p className="small">Die Farben sind zu ähnlich. {cup ? 'Der Gegner' : 'Die KI'} spielt im Ausweichtrikot.</p>}
           <button className="btn primary big" onClick={kickoff}>Anpfiff</button>
+          <button className="btn ghost turn" onClick={() => void playWide().then((ok) => setTurnHint(!ok))}>Quer spielen, Blick von der Seite</button>
+          {turnHint && <p className="small turn">Dreh dein Handy. Falls sich nichts dreht, schalte die Drehsperre aus.</p>}
         </div>
       )}
 

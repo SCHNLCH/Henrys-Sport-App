@@ -3,17 +3,10 @@
 // Texturen gebaut: keine fremden Modelle, keine Logos.
 import * as THREE from 'three';
 import { PITCH, type SoccerEvent, type SoccerState } from '../../game/soccer';
-import type { Theme } from '../../game/tour';
 import type { Quality } from '../../storage';
+import { Atmosphere } from './atmosphere';
 import { Figure } from './figure';
 import { SKIN, type Kit } from './kits';
-
-/** Tageszeit im Stadion: Himmel oben/Mitte/unten, Licht */
-const THEMES: Record<Theme, { sky: [string, string, string]; fog: string; sun: string; power: number; ambient: number }> = {
-  tag: { sky: ['#2f7fd6', '#7dbcf0', '#d5ecfb'], fog: '#a9d0ee', sun: '#fffaf0', power: 3.2, ambient: 2.3 },
-  abend: { sky: ['#2b2459', '#b0476f', '#ffab62'], fog: '#8a4a6b', sun: '#ffc58a', power: 2.9, ambient: 1.7 },
-  nacht: { sky: ['#070c1f', '#16275a', '#33508f'], fog: '#16244d', sun: '#fff6e4', power: 2.6, ambient: 1.9 },
-};
 
 const { L, W, goalW, goalH } = PITCH;
 /** Spielfeld-Meter -> 3D: rechts = +X, vorwärts (Richtung gegnerisches Tor) = -Z */
@@ -41,39 +34,52 @@ function canvasTexture(w: number, h: number, paint: (g: CanvasRenderingContext2D
 
 // ---------------- Texturen ----------------
 
-function pitchTexture() {
-  const PX = 20;
+function pitchTexture(PX: number) {
+  const Z = PX / 20; // Zeichnung ist auf 20 Pixel je Meter ausgelegt
   const mX = 6; // Rand neben dem Feld in Metern
   const mZ = 8;
   const t = canvasTexture((W + mX * 2) * PX, (L + mZ * 2) * PX, (g) => {
     const w = g.canvas.width;
     const h = g.canvas.height;
-    g.fillStyle = '#2f6a2c';
+    g.fillStyle = '#3d6428';
     g.fillRect(0, 0, w, h);
     const X = (y: number) => (y + mX) * PX;
     const Y = (x: number) => (L - x + mZ) * PX;
-    // Mähmuster: Streifen längs und quer übereinander
+    // Mähmuster: breite Bahnen quer zum Feld, leicht unregelmäßig wie von einem echten Mäher
     const N = 14;
-    for (let i = 0; i < N; i++)
-      for (let j = 0; j < 9; j++) {
-        g.fillStyle = ['#377a30', '#3f8536', '#47903d'][(i % 2) + (j % 2)];
-        g.fillRect(X((j * W) / 9) - (j ? 0 : 8), Y(((i + 1) * L) / N), W / 9 * PX + 9, (L / N) * PX + 1);
-      }
-    // Grashalme und leicht abgespielte Strafräume
-    for (let i = 0; i < 26000; i++) {
-      g.fillStyle = Math.random() < 0.5 ? 'rgba(190,255,150,0.05)' : 'rgba(0,30,10,0.06)';
-      g.fillRect(Math.random() * w, Math.random() * h, 1, 2);
+    for (let i = -1; i <= N; i++) {
+      g.fillStyle = i % 2 ? '#4a752f' : '#3f6829';
+      g.fillRect(0, Y(((i + 1) * L) / N), w, (L / N) * PX + 1);
+    }
+    // Fleckiges Grün: große weiche Unterschiede in Farbe und Dichte
+    const blot = (x: number, y: number, rad: number, col: string, a: number) => {
+      const s = g.createRadialGradient(x, y, 0, x, y, rad);
+      s.addColorStop(0, `rgba(${col},${a})`);
+      s.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = s;
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    };
+    for (let i = 0; i < 420; i++) blot(Math.random() * w, Math.random() * h, (20 + Math.random() * 90) * Z, ['150,160,60', '30,60,20', '96,130,52'][i % 3], 0.05 + Math.random() * 0.07);
+    // abgespielte Stellen: Mitte, Strafräume, Seitenlinie der Linienrichter
+    const worn = (cx: number, cy: number, sx: number, sy: number, n: number) => {
+      for (let i = 0; i < n; i++) blot(X(cy + (Math.random() + Math.random() - 1) * sy), Y(cx + (Math.random() + Math.random() - 1) * sx), (3 + Math.random() * 14) * Z, '128,112,66', 0.1 + Math.random() * 0.14);
+    };
+    worn(L / 2, W / 2, 5, 6, 90);
+    for (const x of [7, L - 7]) worn(x, W / 2, 7, 9, 150);
+    for (let i = 0; i < 60000; i++) {
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(200,220,120,0.07)' : 'rgba(10,30,5,0.09)';
+      g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 2);
     }
     for (const x of [1.5, L - 1.5]) {
-      const r = g.createRadialGradient(X(W / 2), Y(x), 5, X(W / 2), Y(x), 70);
+      const r = g.createRadialGradient(X(W / 2), Y(x), 5, X(W / 2), Y(x), 70 * Z);
       r.addColorStop(0, 'rgba(120,96,50,0.35)');
       r.addColorStop(1, 'rgba(120,96,50,0)');
       g.fillStyle = r;
-      g.fillRect(X(W / 2) - 80, Y(x) - 80, 160, 160);
+      g.fillRect(X(W / 2) - 80 * Z, Y(x) - 80 * Z, 160 * Z, 160 * Z);
     }
-    g.strokeStyle = 'rgba(255,255,255,0.92)';
-    g.fillStyle = 'rgba(255,255,255,0.92)';
-    g.lineWidth = 3.4;
+    g.strokeStyle = 'rgba(244,247,238,0.86)';
+    g.fillStyle = 'rgba(244,247,238,0.86)';
+    g.lineWidth = 2.7 * Z;
     const rect = (x0: number, y0: number, x1: number, y1: number) => g.strokeRect(X(y0), Y(x1), (y1 - y0) * PX, (x1 - x0) * PX);
     rect(0, 0, L, W);
     g.beginPath();
@@ -86,7 +92,7 @@ function pitchTexture() {
     const spots = [L / 2, 9, L - 9];
     for (const x of spots) {
       g.beginPath();
-      g.arc(X(W / 2), Y(x), 4.5, 0, Math.PI * 2);
+      g.arc(X(W / 2), Y(x), 4.5 * Z, 0, Math.PI * 2);
       g.fill();
     }
     const y0 = (W - PITCH.boxW) / 2;
@@ -159,6 +165,7 @@ const glowTexture = () =>
 
 const CONFETTI = 220;
 const TRAIL = 16;
+const ORANGE = new THREE.Color('#ff7a1a');
 
 export class MatchScene {
   private renderer: THREE.WebGLRenderer;
@@ -167,7 +174,7 @@ export class MatchScene {
   private figures: Figure[] = [];
   private rings: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>[] = [];
   private marker: THREE.Mesh;
-  private ball: THREE.Mesh;
+  private ball: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>;
   private trail: THREE.InstancedMesh;
   private trailPos: THREE.Vector3[] = [];
   private confetti: THREE.InstancedMesh;
@@ -195,6 +202,12 @@ export class MatchScene {
   /** ?qualitaet=hoch: volle Grafik erzwingen (zum Testen) */
   private forced = new URLSearchParams(location.search).get('qualitaet') === 'hoch';
   private fixed = this.forced;
+  private low = false;
+  private air: Atmosphere;
+  private halos: THREE.Sprite[] = [];
+  private blobs!: THREE.InstancedMesh;
+  private referee: Figure;
+  private ref = { x: L / 2 - 8, y: W / 2 + 8, vx: 0, vy: 0 };
   private slow = 0;
   private frames = 0;
   private ro: ResizeObserver;
@@ -206,30 +219,21 @@ export class MatchScene {
     private kits: [Kit, Kit],
     private names: [string, string],
     first: SoccerState,
-    theme: Theme = 'nacht',
+    /** 0 Tag, 1 Abend, 2 Nacht; darf sich während der Partie ändern */
+    public daylight = 2,
     quality: Quality = 'auto',
   ) {
     if (quality !== 'auto') this.fixed = true;
-    const low = quality === 'sparsam' && !this.forced;
+    const low = (this.low = quality === 'sparsam' && !this.forced);
     this.ratio = Math.min(low ? 1 : quality === 'hoch' ? 3 : 2, window.devicePixelRatio || 1);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 0.98;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
-    const look = THEMES[theme];
-    this.scene.background = canvasTexture(4, 256, (g) => {
-      const s = g.createLinearGradient(0, 0, 0, 256);
-      s.addColorStop(0, look.sky[0]);
-      s.addColorStop(0.55, look.sky[1]);
-      s.addColorStop(1, look.sky[2]);
-      g.fillStyle = s;
-      g.fillRect(0, 0, 4, 256);
-    });
-    this.scene.fog = new THREE.Fog(look.fog, 90, 260);
-    this.scene.add(new THREE.HemisphereLight('#dfeaff', '#3d5a35', look.ambient));
-    this.sun = new THREE.DirectionalLight(look.sun, look.power);
+    this.sun = new THREE.DirectionalLight('#ffffff', 3);
+    this.air = new Atmosphere(this.scene, this.renderer, this.sun, low);
     this.sun.castShadow = !low;
     this.sun.shadow.mapSize.set(2048, 2048);
     const sc = this.sun.shadow.camera;
@@ -242,7 +246,7 @@ export class MatchScene {
     this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.radius = 2.5;
     this.scene.add(this.sun, this.sun.target);
-    const rim = new THREE.DirectionalLight('#8fb6ff', 1.1);
+    const rim = new THREE.DirectionalLight('#9fc0ff', 0.7);
     rim.position.set(20, 18, -30);
     this.scene.add(rim);
 
@@ -263,6 +267,23 @@ export class MatchScene {
       this.rings.push(ring);
       this.scene.add(ring);
     }
+    const dark = kits.some((k) => new THREE.Color(k.shirt).getHSL({ h: 0, s: 0, l: 0 }).l < 0.12);
+    const ref: Kit = { shirt: dark ? '#e4ff3a' : '#15171c', sleeve: dark ? '#15171c' : '#2a2e36', shorts: '#15171c', text: dark ? '#e4ff3a' : '#15171c', ring: '#ffffff', keeper: '#15171c', sponsor: '' };
+    this.referee = new Figure(ref, { ...first.players[6], id: 23, name: undefined, shirt: undefined, gk: false });
+    this.scene.add(this.referee.root);
+    // weicher Kontaktschatten unter den Füßen, damit niemand schwebt
+    const blob = canvasTexture(64, 64, (g) => {
+      const s = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      s.addColorStop(0, 'rgba(0,0,0,0.75)');
+      s.addColorStop(0.45, 'rgba(0,0,0,0.32)');
+      s.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = s;
+      g.fillRect(0, 0, 64, 64);
+    });
+    this.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.25, 1.25).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.6 }), 24);
+    this.blobs.frustumCulled = false;
+    this.blobs.position.y = 0.02;
+    this.scene.add(this.blobs);
     this.marker = new THREE.Mesh(
       new THREE.ConeGeometry(0.28, 0.42, 4).rotateX(Math.PI),
       new THREE.MeshBasicMaterial({ color: kits[0].ring, toneMapped: false }),
@@ -331,27 +352,49 @@ export class MatchScene {
     detail.colorSpace = THREE.NoColorSpace;
     detail.wrapS = detail.wrapT = THREE.RepeatWrapping;
     detail.anisotropy = 8;
-    const m = new THREE.MeshLambertMaterial({ map });
+    const m = new THREE.MeshStandardMaterial({ map, roughness: 0.95, metalness: 0, envMapIntensity: 0.55 });
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.uDetail = { value: detail };
-      sh.fragmentShader = 'uniform sampler2D uDetail;\n' + sh.fragmentShader.replace(
-        '#include <map_fragment>',
-        `#include <map_fragment>
-        vec2 duv = vMapUv * vec2(${w.toFixed(1)}, ${h.toFixed(1)});
-        float d1 = texture2D(uDetail, duv * 0.42).r;
-        float d2 = texture2D(uDetail, duv * 0.071 + 0.3).r;
-        diffuseColor.rgb *= 0.42 + d1 * 0.72 + d2 * 0.42;`,
-      );
+      Object.assign(sh.uniforms, this.air.ground, { uDetail: { value: detail } });
+      sh.fragmentShader = 'uniform sampler2D uDetail; uniform float uWet, uSnow; float gWet, gSnow, gH;\n' + sh.fragmentShader
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          vec2 duv = vMapUv * vec2(${w.toFixed(1)}, ${h.toFixed(1)});
+          float d1 = texture2D(uDetail, duv * 0.42).r;
+          float d2 = texture2D(uDetail, duv * 0.071 + 0.3).r;
+          float d3 = texture2D(uDetail, duv * 0.019 + 0.7).r;
+          gH = d1;
+          float line = smoothstep(0.24, 0.42, diffuseColor.b);
+          diffuseColor.rgb *= 0.34 + d1 * 0.86 + d2 * 0.42;
+          // Pfützen sammeln sich in flachen Stellen, Schnee legt sich ungleichmäßig
+          gWet = uWet * smoothstep(0.62 - uWet * 0.1, 0.42, d3 * 0.6 + d2 * 0.4);
+          diffuseColor.rgb *= 1.0 - uWet * 0.26 - gWet * 0.22;
+          gSnow = smoothstep(0.0, 0.3, uSnow * 1.25 - (d1 * 0.45 + d2 * 0.35 + d3 * 0.3));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.85, 0.93) * (0.82 + d1 * 0.3), gSnow * 0.88);
+          // im Schnee werden die Linien freigeräumt und rot nachgezogen
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.09, 0.07), line * smoothstep(0.35, 0.7, uSnow) * 0.85);`,
+        )
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, 0.62, uWet * 0.6), 0.34, gWet * 0.6);')
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+          // Halme fangen das Licht: Neigung aus der Halmstruktur
+          vec3 gx = dFdx(vViewPosition), gy = dFdy(vViewPosition);
+          vec3 r1 = cross(gy, normal), r2 = cross(normal, gx);
+          float det = dot(gx, r1);
+          vec3 grad = sign(det) * (dFdx(gH) * r1 + dFdy(gH) * r2);
+          normal = normalize(abs(det) * normal - grad * 0.045 * (1.0 - uWet * 0.75));`,
+        );
     };
     return m;
   }
 
   private buildPitch() {
-    const { t, w, h } = pitchTexture();
+    const { t, w, h } = pitchTexture(this.low ? 16 : 28);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), this.grass(t, w, h));
     ground.receiveShadow = true;
     this.scene.add(ground);
-    const around = new THREE.Mesh(new THREE.PlaneGeometry(300, 320).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#141d38' }));
+    const around = new THREE.Mesh(new THREE.PlaneGeometry(300, 320).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#4a4f58' }));
     around.position.y = -0.05;
     this.scene.add(around);
 
@@ -441,9 +484,10 @@ export class MatchScene {
     const RISE = 0.78;
     const DEPTH = 1.0;
     const step = new THREE.BoxGeometry(1, 1, 1);
-    const concrete = new THREE.MeshLambertMaterial({ color: '#2a3764' });
+    const concrete = new THREE.MeshLambertMaterial({ color: '#7d828c' });
     const people: { x: number; y: number; z: number; home: boolean }[] = [];
     const steps: THREE.Matrix4[] = [];
+    const seats: { x: number; y: number; z: number; rot: number }[] = [];
     const sides = [
       { len: L + 22, off: W / 2 + 4, rot: 0, sx: 1 },
       { len: L + 22, off: W / 2 + 4, rot: 0, sx: -1 },
@@ -461,10 +505,12 @@ export class MatchScene {
         const n = Math.floor(s.len / 0.74);
         for (let i = 0; i < n; i++) {
           // Aufgänge frei lassen
-          if (i % 26 < 2 || Math.random() < 0.07) continue;
+          if (i % 26 < 2) continue;
           const a = (i - n / 2 + 0.5) * 0.74 + (Math.random() - 0.5) * 0.2;
           const x = s.rot ? a : s.sx * d;
           const z = s.rot ? s.sx * d : a;
+          seats.push({ x: s.rot ? (i - n / 2 + 0.5) * 0.74 : s.sx * (d + 0.32), y: h, z: s.rot ? s.sx * (d + 0.32) : (i - n / 2 + 0.5) * 0.74, rot: s.rot });
+          if (Math.random() < 0.09) continue;
           // Hinter dem eigenen Tor stehen deine Fans, gegenüber die der KI
           people.push({ x, y: h, z, home: Math.random() < clamp(0.5 + z / 40, 0.06, 0.94) });
         }
@@ -477,6 +523,19 @@ export class MatchScene {
     const stepMesh = new THREE.InstancedMesh(step, concrete, steps.length);
     steps.forEach((m, i) => stepMesh.setMatrixAt(i, m));
     this.scene.add(stepMesh);
+    // Sitzschalen in den Farben des Heimteams, dazwischen graue Blöcke
+    const seatMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.5, 0.09).translate(0, 0.3, 0), new THREE.MeshLambertMaterial(), seats.length);
+    const seatCol = new THREE.Color();
+    seats.forEach((p, i) => {
+      this.tmp.position.set(p.x, p.y, p.z);
+      this.tmp.rotation.set(0, p.rot ? 0 : Math.PI / 2, 0);
+      this.tmp.scale.setScalar(1);
+      this.tmp.updateMatrix();
+      seatMesh.setMatrixAt(i, this.tmp.matrix);
+      seatMesh.setColorAt(i, seatCol.set(Math.floor((p.x + p.z + 200) / 19) % 4 ? this.kits[0].shirt : '#9aa1ad').multiplyScalar(0.6));
+    });
+    this.scene.add(seatMesh);
+    this.buildSidelines();
 
     // Publikum hüpft im Shader: kostet fast nichts, auch auf dem Handy
     const jump = (m: THREE.MeshLambertMaterial) => {
@@ -523,7 +582,9 @@ export class MatchScene {
     this.buildUpperTier(sides, ROWS);
 
     // Dach mit Lichtkante
-    const roofMat = new THREE.MeshLambertMaterial({ color: '#1a2448', emissive: '#0d1530' });
+    const roofMat = new THREE.MeshLambertMaterial({ color: '#c3c9d2', emissive: '#10141d' });
+    const steel = new THREE.MeshLambertMaterial({ color: '#8e96a3' });
+    const beams: THREE.Matrix4[] = [];
     const strip = new THREE.MeshBasicMaterial({ color: '#cfe4ff', toneMapped: false });
     for (const s of sides) {
       if (s.rot && s.sx > 0) continue; // hinter der Kamera offen
@@ -544,7 +605,18 @@ export class MatchScene {
         edge.position.set(s.sx * (d - 7), 25.2, 0);
       }
       group.add(roof, edge);
+      // Stahlträger unter dem Dach
+      if (group === this.scene)
+        for (let a = -len / 2 + 3; a < len / 2; a += 6.5) {
+          const m = new THREE.Matrix4();
+          if (s.rot) m.makeScale(0.22, 0.9, 13.6).setPosition(a, 24.7, s.sx * d);
+          else m.makeScale(13.6, 0.9, 0.22).setPosition(s.sx * d, 24.7, a);
+          beams.push(m);
+        }
     }
+    const beamMesh = new THREE.InstancedMesh(step, steel, beams.length);
+    beams.forEach((m, i) => beamMesh.setMatrixAt(i, m));
+    this.scene.add(beamMesh);
 
     // Flutlichtmasten
     const glow = glowTexture();
@@ -568,6 +640,7 @@ export class MatchScene {
         const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.85 }));
         halo.position.set(sx * (W / 2 + 23.5), 37, sz * (L / 2 + 23));
         halo.scale.setScalar(38);
+        this.halos.push(halo);
         this.scene.add(mast, lamp, halo);
       }
 
@@ -583,14 +656,49 @@ export class MatchScene {
     this.scene.add(board);
   }
 
+  /** Eckfahnen und Trainerbänke auf der Gegenseite */
+  private buildSidelines() {
+    const pole = new THREE.MeshStandardMaterial({ color: '#f4f4f0', roughness: 0.5 });
+    const cloth = new THREE.MeshLambertMaterial({ color: '#ffd23d', side: THREE.DoubleSide });
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1]) {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.5, 6), pole);
+        p.position.set((sx * W) / 2, 0.75, (sz * L) / 2);
+        const f = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.32), cloth);
+        f.position.set((sx * W) / 2 + 0.23, 1.32, (sz * L) / 2);
+        p.castShadow = f.castShadow = true;
+        this.scene.add(p, f);
+      }
+    const glass = new THREE.MeshStandardMaterial({ color: '#bcd6ea', transparent: true, opacity: 0.32, roughness: 0.08, side: THREE.DoubleSide });
+    const seat = new THREE.MeshLambertMaterial({ color: '#23262e' });
+    for (const sz of [-1, 1]) {
+      const g = new THREE.Group();
+      const shell = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 9, 12, 1, true, Math.PI, Math.PI * 0.55).rotateX(Math.PI / 2), glass);
+      shell.position.y = 0.95;
+      g.add(shell);
+      for (let i = 0; i < 8; i++) {
+        const c = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1, 0.7), seat);
+        c.position.set(-0.35, 0.5, (i - 3.5) * 1.05);
+        const k = this.kits[sz > 0 ? 0 : 1];
+        const man = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.5, 3, 8), new THREE.MeshLambertMaterial({ color: k.shirt }));
+        man.position.set(-0.2, 1.25, (i - 3.5) * 1.05);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshLambertMaterial({ color: SKIN[(i * 2 + 1) % SKIN.length] }));
+        head.position.set(-0.17, 1.8, (i - 3.5) * 1.05);
+        g.add(c, man, head);
+      }
+      g.position.set(-(W / 2 + 2.2), 0.35, sz * 11);
+      this.scene.add(g);
+    }
+  }
+
   /** Oberrang: schräge Fläche mit gemaltem Publikum, dazu wehende Fahnen */
   private buildUpperTier(sides: { len: number; off: number; rot: number; sx: number }[], rows: number) {
     const cols = [this.kits[0].shirt, this.kits[0].sleeve, this.kits[1].shirt, '#2b3a66', '#c9d2e6', '#7a2440'];
     const tex = canvasTexture(1024, 256, (g) => {
-      g.fillStyle = '#151f42';
+      g.fillStyle = '#3a404d';
       g.fillRect(0, 0, 1024, 256);
       for (let r = 0; r < 16; r++) {
-        g.fillStyle = '#1d2950';
+        g.fillStyle = '#565d6b';
         g.fillRect(0, r * 16 + 13, 1024, 3);
         for (let x = 0; x < 1024; x += 9) {
           if (x % 256 < 14 || Math.random() < 0.08) continue;
@@ -605,7 +713,7 @@ export class MatchScene {
       }
     });
     tex.wrapS = THREE.RepeatWrapping;
-    const face = new THREE.MeshLambertMaterial({ color: '#22305e' });
+    const face = new THREE.MeshLambertMaterial({ color: '#dfe3e9' });
     for (const s of sides) {
       const group = s.rot ? (s.sx > 0 ? this.behindCam : this.scene) : s.sx > 0 ? this.nearSide : this.scene;
       const t = tex.clone();
@@ -766,6 +874,7 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
       ring.visible = this.view === 'play';
       if (ctrl) this.marker.position.set(f.root.position.x, 2.75 + Math.sin(this.t * 5) * 0.1, f.root.position.z);
     });
+    this.moveReferee(cur, simDt);
     this.marker.visible = this.view === 'play' && cur.phase !== 'over';
     this.marker.rotation.y = this.t * 2;
     this.keeperDives(cur);
@@ -786,9 +895,45 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
     this.updateCamera(cur, dt);
 
     this.sun.target.position.set(this.camLook.x * 0.6, 0, this.camLook.z);
-    this.sun.position.set(this.sun.target.position.x - 20, 44, this.camLook.z + 16);
+    this.air.update(this.daylight, cur.cond, this.t, this.camera.position, this.camLook, this.renderer.domElement.height / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
+    for (const h of this.halos) h.material.opacity = this.air.lamps * 0.9;
+    // im Schnee wird mit dem orangen Ball gespielt
+    this.ball.material.color.set('#ffffff').lerp(ORANGE, clamp(cur.cond.cover * 4 - 0.6, 0, 1));
+    this.figures.forEach((f) => f.wet(cur.cond.wet));
     this.adapt(dt); // vor dem Zeichnen: Größe ändern löscht das Bild
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Schiedsrichter: läuft mit Abstand mit dem Ball mit. Nur Bild, ohne Einfluss auf das Spiel. */
+  private moveReferee(s: SoccerState, dt: number) {
+    const r = this.ref;
+    const side = s.ball.y > W / 2 ? -1 : 1;
+    const tx = clamp(s.ball.x - 6, 8, L - 8);
+    const ty = clamp(s.ball.y + side * 9, 5, W - 5);
+    const d = Math.hypot(tx - r.x, ty - r.y);
+    const v = d < 1.2 ? 0 : Math.min(6.2, d * 0.9);
+    const k = Math.min(1, dt * 3);
+    r.vx += ((d ? (tx - r.x) / d : 0) * v - r.vx) * k;
+    r.vy += ((d ? (ty - r.y) / d : 0) * v - r.vy) * k;
+    r.x += r.vx * dt;
+    r.y += r.vy * dt;
+    this.referee.root.visible = this.view !== 'celebrate';
+    const look = d > 2.5 ? Math.atan2(r.vy, -r.vx) : Math.atan2(s.ball.y - r.y, -(s.ball.x - r.x));
+    this.referee.update(wx(r.y), wz(r.x), Math.hypot(r.vx, r.vy), look, dt);
+    [...this.figures, this.referee].forEach((f, i) => {
+      const p = f.root.position;
+      this.tmp.position.set(p.x, 0, p.z);
+      this.tmp.rotation.set(0, 0, 0);
+      this.tmp.scale.setScalar(f.root.visible ? 1 : 0);
+      this.tmp.updateMatrix();
+      this.blobs.setMatrixAt(i, this.tmp.matrix);
+    });
+    const b = this.ball.position;
+    this.tmp.position.set(b.x, 0, b.z);
+    this.tmp.scale.setScalar(clamp(0.5 - b.y * 0.05, 0.15, 0.5));
+    this.tmp.updateMatrix();
+    this.blobs.setMatrixAt(23, this.tmp.matrix);
+    this.blobs.instanceMatrix.needsUpdate = true;
   }
 
   /** Torwart hechtet, sobald ein harter Schuss gleich ankommt */
@@ -892,9 +1037,11 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
     } else {
       if (side) {
         // Seitentribüne: Angriff nach rechts, Kamera fährt mit und schaut leicht voraus
-        const lead = clamp(-s.ball.vx * 0.22, -4, 4);
-        pos.set(b.x * 0.5 + 34, 20, clamp(b.z + lead * 0.6, -L / 2 + 9, L / 2 - 9));
-        look.set(b.x * 0.7 - 0.5, 0, clamp(b.z + lead, -L / 2 + 9, L / 2 - 9));
+        // Beim Angriff liegt der Ball links der Mitte und höher im Bild: So bleibt der Raum vor ihm frei von den Knöpfen
+        const lead = clamp(-s.ball.vx * 0.2, -3, 3) + (s.ball.lastTouch === 0 ? -4.5 : s.ball.lastTouch === 1 ? 2 : 0);
+        const z = clamp(b.z + lead, -L / 2 + 5, L / 2 - 8);
+        pos.set(b.x * 0.66 + 35, 20, z);
+        look.set(b.x * 0.84 + 1.2, 0, z);
         fov = 28;
       } else {
         pos.set(b.x * 0.78, 16, Math.min(b.z + 17.5, L / 2 + 13));
@@ -950,6 +1097,8 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
   dispose() {
     this.ro.disconnect();
     this.figures.forEach((f) => f.dispose());
+    this.referee.dispose();
+    this.air.dispose();
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;

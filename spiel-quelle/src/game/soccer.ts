@@ -11,6 +11,7 @@ import {
 } from './config';
 import type { Rng } from './rng';
 import type { Attr, SquadMember } from './team';
+import { conditionsAt, DRY, effects, type Conditions, type Weather } from './weather';
 
 export const PITCH = { L: 84, W: 54, goalW: 7.3, goalH: 2.44, boxDepth: 13, boxW: 30 } as const;
 export type Team = 0 | 1;
@@ -36,6 +37,8 @@ export interface SPlayer {
   homeY: number;
   /** Laufweg ohne Ball: Ziel, Tempo (0..1) und wie lange er noch gilt */
   run?: { x: number; y: number; pace: number; t: number };
+  /** Halt auf dem Platz, 1 = trocken */
+  grip: number;
 }
 
 export interface Ball {
@@ -82,6 +85,10 @@ export interface SoccerState {
   /** Knopf kurz vor der Ballannahme gedrückt: wird direkt danach ausgeführt */
   queued: { kind: 'shoot' | 'pass' | 'through'; t: number } | null;
   skill: number;
+  weather: Weather;
+  /** Startwert der Partie: bestimmt, wann das Wetter umschlägt */
+  seed: number;
+  cond: Conditions;
   events: SoccerEvent[];
 }
 
@@ -136,7 +143,7 @@ const dirSign = (t: Team) => (t === 0 ? 1 : -1);
 /** Trainingswert als -1..1 rund um den Startwert 50 */
 const edge = (p: SPlayer, s: keyof Attr) => ((p.attr?.[s] ?? 50) - 50) / 49;
 
-export function createSoccer(skill = SOCCER_AI_SKILL[AI_DIFFICULTY], squads: (SquadMember[] | undefined)[] = []): SoccerState {
+export function createSoccer(skill = SOCCER_AI_SKILL[AI_DIFFICULTY], squads: (SquadMember[] | undefined)[] = [], sky: { weather: Weather; seed: number } = { weather: 'sonne', seed: 1 }): SoccerState {
   const players: SPlayer[] = [];
   for (const team of [0, 1] as Team[]) {
     FORMATION.slice(0, SOCCER_PLAYERS_PER_TEAM).forEach(([fx, fy], i) => {
@@ -158,6 +165,7 @@ export function createSoccer(skill = SOCCER_AI_SKILL[AI_DIFFICULTY], squads: (Sq
         fy: 0,
         homeX,
         homeY,
+        grip: 1,
       });
     });
   }
@@ -176,8 +184,11 @@ export function createSoccer(skill = SOCCER_AI_SKILL[AI_DIFFICULTY], squads: (Sq
     receiver: null,
     queued: null,
     skill,
+    ...sky,
+    cond: DRY,
     events: [],
   };
+  s.cond = conditionsAt(s.weather, s.seed, 0);
   return resetKickoff(s, 0);
 }
 
@@ -237,6 +248,7 @@ const FRICTION = 1.1;
 function intercept(s: SoccerState, p: SPlayer, speed: number): { t: number; x: number; y: number } {
   const b = { ...s.ball };
   const h = 0.08;
+  const e = effects(s.cond);
   for (let t = 0; t < 2.8; t += h) {
     if (b.z < 1.1 && len(b.x - p.x, b.y - p.y) - 0.8 <= speed * t) return { t, x: b.x, y: b.y };
     b.vz -= GRAVITY * h;
@@ -244,9 +256,9 @@ function intercept(s: SoccerState, p: SPlayer, speed: number): { t: number; x: n
     b.y = clamp(b.y + b.vy * h, 0.5, PITCH.W - 0.5);
     b.z = Math.max(0, b.z + b.vz * h);
     if (b.z === 0) {
-      b.vz = b.vz < -1.5 ? -b.vz * 0.45 : 0;
-      b.vx *= 1 - FRICTION * h;
-      b.vy *= 1 - FRICTION * h;
+      b.vz = b.vz < -1.5 ? -b.vz * 0.45 * e.bounce : 0;
+      b.vx *= 1 - FRICTION * e.friction * h;
+      b.vy *= 1 - FRICTION * e.friction * h;
     }
   }
   return { t: 2.8 + len(b.x - p.x, b.y - p.y) / speed, x: b.x, y: b.y };
@@ -262,7 +274,7 @@ function shoot(s: SoccerState, p: SPlayer, aimY: number, accuracy: number, rng: 
   const gx = goalX(p.team);
   const dist = len(gx - p.x, PITCH.W / 2 - p.y);
   accuracy = Math.min(0.99, accuracy + edge(p, 'schuss') * 0.09);
-  const spread = (1 - accuracy) * (PITCH.goalW * 0.9) + dist * 0.04;
+  const spread = (1 - accuracy) * (PITCH.goalW * 0.9) * effects(s.cond).spread + dist * 0.04;
   const ty = PITCH.W / 2 + aimY * PITCH.goalW * 0.38 + (rng() - 0.5) * spread;
   // voll aufgeladen: härter, aber auch höher (kann über das Tor gehen)
   const power = clamp(16 + dist * 0.5, 18, 29) * (0.85 + 0.3 * charge) * (1 + edge(p, 'schuss') * 0.14);
@@ -309,7 +321,7 @@ function pass(s: SoccerState, p: SPlayer, target: SPlayer, ahead = 0) {
   const d = len(tx - p.x, ty - p.y);
   const quick = 1 + edge(p, 'pass') * 0.14; // schneller Pass wird seltener abgefangen
   if (d > 24) kick(s, p, tx - p.x, ty - p.y, d * 0.9 * quick, 9);
-  else kick(s, p, tx - p.x, ty - p.y, clamp(5.5 + d * 1.1, 10, 32) * quick, 0.3);
+  else kick(s, p, tx - p.x, ty - p.y, clamp(5.5 + d * 1.1, 10, 32) * quick * effects(s.cond).pass, 0.3);
   s.receiver = target.id;
   s.events.push({ type: 'kick', team: p.team, kind: 'pass', by: p.id });
 }
@@ -322,7 +334,7 @@ function moveToward(p: SPlayer, tx: number, ty: number, speed: number, dt: numbe
   const ax = d > 0 ? (dx / d) * v : 0;
   const ay = d > 0 ? (dy / d) * v : 0;
   // weiche Beschleunigung
-  const k = Math.min(1, dt * 10);
+  const k = Math.min(1, dt * 10 * p.grip);
   p.vx += (ax - p.vx) * k;
   p.vy += (ay - p.vy) * k;
 }
@@ -443,7 +455,7 @@ function followRun(p: SPlayer, speed: number, dt: number) {
   const r = p.run!;
   const d = len(r.x - p.x, r.y - p.y) || 1;
   const v = speed * r.pace;
-  const k = Math.min(1, dt * 7);
+  const k = Math.min(1, dt * 7 * p.grip);
   p.vx += (((r.x - p.x) / d) * v - p.vx) * k;
   p.vy += (((r.y - p.y) / d) * v - p.vy) * k;
 }
@@ -479,6 +491,9 @@ export function stepSoccer(prev: SoccerState, input: SoccerInput, dt: number, rn
   }
 
   s.time += dt;
+  s.cond = conditionsAt(s.weather, s.seed, s.time);
+  const ground = effects(s.cond);
+  for (const p of s.players) p.grip = ground.grip;
   if (s.time >= SOCCER_TIME_LIMIT_S) return finish(s);
 
   if (s.phase === 'kickoff') {
@@ -555,13 +570,13 @@ export function stepSoccer(prev: SoccerState, input: SoccerInput, dt: number, rn
   for (const p of s.players) {
     const isHuman = p.team === 0 && p.id === s.controlled;
     const hasBall = b.owner === p.id;
-    const speed = (isHuman ? SPEED.human * (sprinting ? SPRINT.boost : 1) : SPEED.ai * (p.team === 1 ? s.skill + 0.12 : 0.95)) * (hasBall ? SPEED.withBall : 1) * (1 + edge(p, 'tempo') * 0.14);
+    const speed = (isHuman ? SPEED.human * (sprinting ? SPRINT.boost : 1) : SPEED.ai * (p.team === 1 ? s.skill + 0.12 : 0.95)) * (hasBall ? SPEED.withBall : 1) * ground.speed * (1 + edge(p, 'tempo') * 0.14);
 
     if (isHuman) {
       const m = len(input.mx, input.my);
       const mx = m > 1 ? input.mx / m : input.mx;
       const my = m > 1 ? input.my / m : input.my;
-      const k = Math.min(1, dt * 12);
+      const k = Math.min(1, dt * 12 * p.grip);
       let gx = mx * speed;
       let gy = my * speed;
       // Ohne Joystick läuft er von selbst weiter: mit Ball nach vorne, ohne Ball stellen oder anbieten
@@ -597,7 +612,7 @@ export function stepSoccer(prev: SoccerState, input: SoccerInput, dt: number, rn
         if (t) pass(s, p, t, input.through || q === 'through' ? 8 : 0);
       } else if (!hasBall && (input.shoot || input.pass) && owner && owner.team === 1) {
         // Grätsche: nah dran = gute Chance
-        if (len(owner.x - p.x, owner.y - p.y) < 2.2 && rng() < 0.7) steal(s, p);
+        if (len(owner.x - p.x, owner.y - p.y) < 2.2 * ground.slide && rng() < 0.7) steal(s, p);
       }
     } else if (p.gk) {
       aiKeeper(s, p, dt, rng);
@@ -740,15 +755,16 @@ function advanceBall(s: SoccerState, dt: number) {
     b.vz = 0;
     return;
   }
+  const e = effects(s.cond);
   b.vz -= GRAVITY * dt;
   b.x += b.vx * dt;
   b.y += b.vy * dt;
   b.z += b.vz * dt;
   if (b.z <= 0) {
     b.z = 0;
-    if (b.vz < -1.5) b.vz = -b.vz * 0.45;
+    if (b.vz < -1.5) b.vz = -b.vz * 0.45 * e.bounce;
     else b.vz = 0;
-    const f = Math.max(0, 1 - FRICTION * dt);
+    const f = Math.max(0, 1 - FRICTION * e.friction * dt);
     b.vx *= f;
     b.vy *= f;
   } else {
@@ -810,7 +826,7 @@ function checkPickup(s: SoccerState, rng: Rng) {
     const speed = len(b.vx, b.vy);
     if (best.gk && speed > 11 && b.lastTouch !== best.team) {
       const chance = best.team === 1 ? KEEPER_SAVE.ai * (s.skill + 0.15) : KEEPER_SAVE.human + edge(best, 'abwehr') * 0.3;
-      if (rng() > chance) {
+      if (rng() > chance * effects(s.cond).save) {
         // abgefälscht: Ball läuft etwas langsamer weiter, Torwart kommt nicht mehr ran
         b.blockId = best.id;
         b.blockT = 0.6;

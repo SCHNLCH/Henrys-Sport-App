@@ -18,7 +18,7 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
       .then(({ MatchScene }) => {
         if (dead || !canvasRef.current) return;
         const s = createSoccer();
-        const scene = new MatchScene(canvasRef.current, kitsFor({}, {}).kits, ['Du', 'KI'], s, 'nacht', loadSettings().quality);
+        const scene = new MatchScene(canvasRef.current, kitsFor({}, {}).kits, ['Du', 'KI'], s, 2, loadSettings().quality);
         dispose = () => scene.dispose();
         let last = performance.now();
         const loop = (now: number) => {

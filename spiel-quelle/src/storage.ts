@@ -1,6 +1,7 @@
 import { AI_DIFFICULTY, type Difficulty } from './game/config';
 import { parseTeam, type Team } from './game/team';
 import { parseTour, type Tour } from './game/tour';
+import { LIGHTS, WEATHERS, type Light, type Weather } from './game/weather';
 import { defaultProfile, parseProfile, type Profile } from './game/profile';
 
 const KEY = 'fussball-deal.profile.v1';
@@ -57,6 +58,8 @@ export const QUALITIES: { id: Quality; label: string }[] = [
 
 export interface Settings {
   quality: Quality;
+  weather: Weather;
+  light: Light;
   sound: boolean;
   difficulty: Difficulty;
 }
@@ -64,6 +67,8 @@ export function loadSettings(): Settings {
   const s = parse<Partial<Settings>>(read(SETTINGS));
   return {
     quality: QUALITIES.some((q) => q.id === s?.quality) ? s!.quality! : 'auto',
+    weather: WEATHERS.some((w) => w.id === s?.weather) ? s!.weather! : 'auto',
+    light: LIGHTS.some((l) => l.id === s?.light) ? s!.light! : 'auto',
     sound: s?.sound !== false,
     difficulty: s?.difficulty && ['leicht', 'normal', 'schwer'].includes(s.difficulty) ? s.difficulty : AI_DIFFICULTY,
   };

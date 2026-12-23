@@ -18,3 +18,20 @@ export function onFixture(cb: (home: string, away: string) => void): () => void 
   window.parent.postMessage({ spiel: 'bereit' }, location.origin);
   return () => window.removeEventListener('message', on);
 }
+
+/** Querformat ohne Umweg über die Handy-Einstellungen. Meldet false, wenn das Gerät es nicht erlaubt. */
+export async function playWide(): Promise<boolean> {
+  if (EMBED) window.parent.postMessage({ spiel: 'quer' }, location.origin);
+  else
+    try {
+      await document.documentElement.requestFullscreen();
+      await (screen.orientation as ScreenOrientation & { lock(o: string): Promise<void> }).lock('landscape');
+    } catch {
+      /* z. B. iPhone: dann hilft nur Drehen von Hand */
+    }
+  await new Promise((r) => setTimeout(r, 1200));
+  return window.innerWidth > window.innerHeight;
+}
+export function endWide() {
+  if (!EMBED && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+}

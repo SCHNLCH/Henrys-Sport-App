@@ -1,5 +1,5 @@
 import { onFixture } from '../embed';
-import { QualityPicker } from './QualityPicker';
+import { QualityPicker, WeatherPicker } from './QualityPicker';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SOCCER_AI_SKILL, type Difficulty } from '../game/config';
 import type { Jersey as JerseyParts } from '../game/points';
@@ -120,6 +120,7 @@ export function FootballScreen({ settings, onSettings }: Props) {
           </div>
         </div>
       )}
+      <WeatherPicker settings={settings} onSettings={onSettings} />
       <QualityPicker settings={settings} onSettings={onSettings} />
       <button
         className="btn primary big"
