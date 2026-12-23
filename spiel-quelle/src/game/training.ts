@@ -102,7 +102,7 @@ const ballAt = (d: Drill, x: number, y: number) => Object.assign(d.s.ball, { x, 
 function setup(d: Drill, rng: () => number) {
   Object.assign(d, { phase: 'aim', pt: 0, target: null, tapped: null, note: '' });
   if (d.id === 'elfmeter') {
-    put(d, d.me, SPOT - 1.9, MID - 1.9, 0.75, 0.66);
+    put(d, d.me, SPOT - 1.1, MID - 1.35, 0.6, 0.8);
     put(d, KEEPER, L - 0.4, MID, -1);
     ballAt(d, SPOT, MID);
   } else if (d.id === 'parade') {
