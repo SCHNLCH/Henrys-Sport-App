@@ -1,0 +1,610 @@
+{
+  "saison": "2026/27",
+  "quellen": {
+    "ausruester_und_sponsoren": "Englische Wikipedia, Seiten '2026–27 Bundesliga' und '2026–27 2. Bundesliga' (Stand 14.12.2026)",
+    "farben": "heimFarben: traditionelle Vereinsfarben (nicht pro Saison geprüft). auswaertsFarben: Komplementärfarben der Heimfarben, Spielregel und keine echten Trikots"
+  },
+  "clubs": [
+    {
+      "id": "fc-augsburg",
+      "name": "FC Augsburg",
+      "liga": 1,
+      "ausruester": "Mizuno",
+      "trikotsponsor": "WWK Versicherung",
+      "aermelsponsor": "Siegmund",
+      "heimFarben": [
+        "Rot",
+        "Grün",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Hellblau"
+      ],
+      "auswaertsFarbenHinweis": "Ersatzfarben, weil die Komplementärfarben fast gleich wie die Heimfarben wären"
+    },
+    {
+      "id": "1-fc-union-berlin",
+      "name": "1. FC Union Berlin",
+      "liga": 1,
+      "ausruester": "Adidas",
+      "trikotsponsor": "Raisin Bank",
+      "aermelsponsor": "Kermi",
+      "heimFarben": [
+        "Rot",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Grün",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "sv-werder-bremen",
+      "name": "SV Werder Bremen",
+      "liga": 1,
+      "ausruester": "Hummel",
+      "trikotsponsor": "Matthäi",
+      "aermelsponsor": "Ammerländer",
+      "heimFarben": [
+        "Grün",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Rot",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "borussia-dortmund",
+      "name": "Borussia Dortmund",
+      "liga": 1,
+      "ausruester": "Puma",
+      "trikotsponsor": "Vodafone",
+      "aermelsponsor": "Polestar",
+      "heimFarben": [
+        "Gelb",
+        "Schwarz"
+      ],
+      "auswaertsFarben": [
+        "Lila",
+        "Weiß"
+      ]
+    },
+    {
+      "id": "sv-elversberg",
+      "name": "SV Elversberg",
+      "liga": 1,
+      "ausruester": "Nike",
+      "trikotsponsor": "HYLO",
+      "aermelsponsor": "Pure Steel",
+      "heimFarben": [
+        "Schwarz",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Hellblau"
+      ],
+      "auswaertsFarbenHinweis": "Ersatzfarben, weil die Komplementärfarben fast gleich wie die Heimfarben wären"
+    },
+    {
+      "id": "eintracht-frankfurt",
+      "name": "Eintracht Frankfurt",
+      "liga": 1,
+      "ausruester": "Adidas",
+      "trikotsponsor": "Indeed",
+      "aermelsponsor": "Deutsche Vermögensberatung",
+      "heimFarben": [
+        "Schwarz",
+        "Rot",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Hellblau"
+      ],
+      "auswaertsFarbenHinweis": "Ersatzfarben, weil die Komplementärfarben fast gleich wie die Heimfarben wären"
+    },
+    {
+      "id": "sc-freiburg",
+      "name": "SC Freiburg",
+      "liga": 1,
+      "ausruester": "Nike",
+      "trikotsponsor": "Lexware",
+      "aermelsponsor": "Edeka Herzstücke",
+      "heimFarben": [
+        "Rot",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Grün",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "hamburger-sv",
+      "name": "Hamburger SV",
+      "liga": 1,
+      "ausruester": "Adidas",
+      "trikotsponsor": "HanseMerkur",
+      "aermelsponsor": "Plan International",
+      "heimFarben": [
+        "Weiß",
+        "Rot"
+      ],
+      "auswaertsFarben": [
+        "Schwarz",
+        "Grün"
+      ]
+    },
+    {
+      "id": "tsg-hoffenheim",
+      "name": "TSG Hoffenheim",
+      "liga": 1,
+      "ausruester": "Macron",
+      "trikotsponsor": "SAP",
+      "aermelsponsor": "ProMinent Group",
+      "heimFarben": [
+        "Blau",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "1-fc-koeln",
+      "name": "1. FC Köln",
+      "liga": 1,
+      "ausruester": "Adidas",
+      "trikotsponsor": "REWE",
+      "aermelsponsor": "DEVK",
+      "heimFarben": [
+        "Weiß",
+        "Rot"
+      ],
+      "auswaertsFarben": [
+        "Schwarz",
+        "Grün"
+      ]
+    },
+    {
+      "id": "rb-leipzig",
+      "name": "RB Leipzig",
+      "liga": 1,
+      "ausruester": "Puma",
+      "trikotsponsor": "Red Bull",
+      "aermelsponsor": "IC Markets",
+      "heimFarben": [
+        "Weiß",
+        "Rot"
+      ],
+      "auswaertsFarben": [
+        "Schwarz",
+        "Grün"
+      ]
+    },
+    {
+      "id": "bayer-04-leverkusen",
+      "name": "Bayer 04 Leverkusen",
+      "liga": 1,
+      "ausruester": "New Balance",
+      "trikotsponsor": "BarmeniaGothaer",
+      "aermelsponsor": "Niedax",
+      "heimFarben": [
+        "Schwarz",
+        "Rot"
+      ],
+      "auswaertsFarben": [
+        "Weiß",
+        "Grün"
+      ]
+    },
+    {
+      "id": "1-fsv-mainz-05",
+      "name": "1. FSV Mainz 05",
+      "liga": 1,
+      "ausruester": "Jako",
+      "trikotsponsor": "Kömmerling",
+      "aermelsponsor": "iDM Wärmepumpen",
+      "heimFarben": [
+        "Rot",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Grün",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "borussia-moenchengladbach",
+      "name": "Borussia Mönchengladbach",
+      "liga": 1,
+      "ausruester": "Puma",
+      "trikotsponsor": "Reuter Gruppe",
+      "aermelsponsor": "Sonepar",
+      "heimFarben": [
+        "Weiß",
+        "Schwarz",
+        "Grün"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Hellblau"
+      ],
+      "auswaertsFarbenHinweis": "Ersatzfarben, weil die Komplementärfarben fast gleich wie die Heimfarben wären"
+    },
+    {
+      "id": "fc-bayern-muenchen",
+      "name": "FC Bayern München",
+      "liga": 1,
+      "ausruester": "Adidas",
+      "trikotsponsor": "Deutsche Telekom",
+      "aermelsponsor": "Allianz / Audi",
+      "heimFarben": [
+        "Rot",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Grün",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "sc-paderborn-07",
+      "name": "SC Paderborn 07",
+      "liga": 1,
+      "ausruester": "Hummel",
+      "trikotsponsor": "C. Hedenkamp",
+      "aermelsponsor": "Mediacom",
+      "heimFarben": [
+        "Blau",
+        "Schwarz"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Weiß"
+      ]
+    },
+    {
+      "id": "fc-schalke-04",
+      "name": "FC Schalke 04",
+      "liga": 1,
+      "ausruester": "Adidas",
+      "trikotsponsor": "Beumer Group",
+      "aermelsponsor": "Blåkläder",
+      "heimFarben": [
+        "Blau",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "vfb-stuttgart",
+      "name": "VfB Stuttgart",
+      "liga": 1,
+      "ausruester": "Jako",
+      "trikotsponsor": "Landesbank Baden-Württemberg",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Weiß",
+        "Rot"
+      ],
+      "auswaertsFarben": [
+        "Schwarz",
+        "Grün"
+      ]
+    },
+    {
+      "id": "hertha-bsc",
+      "name": "Hertha BSC",
+      "liga": 2,
+      "ausruester": "Castore",
+      "trikotsponsor": "Sparda-Bank Berlin",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Blau",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "arminia-bielefeld",
+      "name": "Arminia Bielefeld",
+      "liga": 2,
+      "ausruester": "Umbro",
+      "trikotsponsor": "Schüco",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Blau",
+        "Schwarz",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Hellblau"
+      ],
+      "auswaertsFarbenHinweis": "Ersatzfarben, weil die Komplementärfarben fast gleich wie die Heimfarben wären"
+    },
+    {
+      "id": "vfl-bochum",
+      "name": "VfL Bochum",
+      "liga": 2,
+      "ausruester": "Mizuno",
+      "trikotsponsor": "Vonovia",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Blau",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "eintracht-braunschweig",
+      "name": "Eintracht Braunschweig",
+      "liga": 2,
+      "ausruester": "Umbro",
+      "trikotsponsor": "BRAWO Group",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Gelb",
+        "Blau"
+      ],
+      "auswaertsFarben": [
+        "Lila",
+        "Orange"
+      ]
+    },
+    {
+      "id": "fc-energie-cottbus",
+      "name": "FC Energie Cottbus",
+      "liga": 2,
+      "ausruester": "Adidas",
+      "trikotsponsor": "LEAG",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Rot",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Grün",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "sv-darmstadt-98",
+      "name": "SV Darmstadt 98",
+      "liga": 2,
+      "ausruester": "Craft",
+      "trikotsponsor": "HAIX",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Blau",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "dynamo-dresden",
+      "name": "Dynamo Dresden",
+      "liga": 2,
+      "ausruester": "Jako",
+      "trikotsponsor": "ALL-INKL.COM",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Gelb",
+        "Schwarz"
+      ],
+      "auswaertsFarben": [
+        "Lila",
+        "Weiß"
+      ]
+    },
+    {
+      "id": "spvgg-greuther-fuerth",
+      "name": "SpVgg Greuther Fürth",
+      "liga": 2,
+      "ausruester": "Puma",
+      "trikotsponsor": "Hofmann Personal",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Weiß",
+        "Grün"
+      ],
+      "auswaertsFarben": [
+        "Schwarz",
+        "Rot"
+      ]
+    },
+    {
+      "id": "hannover-96",
+      "name": "Hannover 96",
+      "liga": 2,
+      "ausruester": "Macron",
+      "trikotsponsor": "Heise",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Rot",
+        "Schwarz"
+      ],
+      "auswaertsFarben": [
+        "Grün",
+        "Weiß"
+      ]
+    },
+    {
+      "id": "1-fc-heidenheim",
+      "name": "1. FC Heidenheim",
+      "liga": 2,
+      "ausruester": "Puma",
+      "trikotsponsor": "MHP",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Rot",
+        "Blau",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Grün",
+        "Orange",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "1-fc-kaiserslautern",
+      "name": "1. FC Kaiserslautern",
+      "liga": 2,
+      "ausruester": "Castore",
+      "trikotsponsor": "Novoline",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Rot",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Grün",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "karlsruher-sc",
+      "name": "Karlsruher SC",
+      "liga": 2,
+      "ausruester": "Macron",
+      "trikotsponsor": "SWEG",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Blau",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "holstein-kiel",
+      "name": "Holstein Kiel",
+      "liga": 2,
+      "ausruester": "Puma",
+      "trikotsponsor": "Famila",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Blau",
+        "Weiß",
+        "Rot"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Schwarz",
+        "Grün"
+      ]
+    },
+    {
+      "id": "1-fc-magdeburg",
+      "name": "1. FC Magdeburg",
+      "liga": 2,
+      "ausruester": "Hummel",
+      "trikotsponsor": "Humanas",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Blau",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Orange",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "1-fc-nuernberg",
+      "name": "1. FC Nürnberg",
+      "liga": 2,
+      "ausruester": "Adidas",
+      "trikotsponsor": "Toolcraft",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Rot",
+        "Schwarz"
+      ],
+      "auswaertsFarben": [
+        "Grün",
+        "Weiß"
+      ]
+    },
+    {
+      "id": "vfl-osnabrueck",
+      "name": "VfL Osnabrück",
+      "liga": 2,
+      "ausruester": "Capelli Sport",
+      "trikotsponsor": "Thomas Philipps",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Lila",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Gelb",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "fc-st-pauli",
+      "name": "FC St. Pauli",
+      "liga": 2,
+      "ausruester": "Puma",
+      "trikotsponsor": "Congstar",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Braun",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Hellblau",
+        "Schwarz"
+      ]
+    },
+    {
+      "id": "vfl-wolfsburg",
+      "name": "VfL Wolfsburg",
+      "liga": 2,
+      "ausruester": "Nike",
+      "trikotsponsor": "Volkswagen",
+      "aermelsponsor": null,
+      "heimFarben": [
+        "Grün",
+        "Weiß"
+      ],
+      "auswaertsFarben": [
+        "Rot",
+        "Schwarz"
+      ]
+    }
+  ],
+  "komplementaer": {
+    "Rot": "Grün",
+    "Grün": "Rot",
+    "Blau": "Orange",
+    "Orange": "Blau",
+    "Gelb": "Lila",
+    "Lila": "Gelb",
+    "Weiß": "Schwarz",
+    "Schwarz": "Weiß",
+    "Braun": "Hellblau"
+  },
+  "regelAuswaertsFarben": "Komplementärfarben der Heimfarben. Überschneiden sie sich in 2 oder mehr Farben mit den Heimfarben, gelten die ersten zwei Farben aus der Ersatzliste, die nicht in den Heimfarben vorkommen: Orange, Hellblau, Lila, Gelb, Blau, Grau"
+}

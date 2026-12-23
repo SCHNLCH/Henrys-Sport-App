@@ -22,6 +22,7 @@ jobs:
         run: |
           mkdir site
           cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png icon-maskable.png site/
+          cp -r spiel site/spiel
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

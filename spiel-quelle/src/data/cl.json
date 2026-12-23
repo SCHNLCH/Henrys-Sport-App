@@ -1,0 +1,299 @@
+{
+ "hinweis": "Teilnehmer der Ligaphase 2026/27 laut Yahoo Sports und ANI (August 2026). Farben vereinfacht, nicht einzeln geprüft. Spieler sind erfunden, siehe src/game/team.ts",
+ "clubs": [
+  {
+   "id": "psg",
+   "name": "Paris Saint-Germain",
+   "colors": [
+    "Blau",
+    "Rot",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "fcb",
+   "name": "FC Bayern München",
+   "colors": [
+    "Rot",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "rma",
+   "name": "Real Madrid",
+   "colors": [
+    "Weiß",
+    "Lila"
+   ]
+  },
+  {
+   "id": "liv",
+   "name": "FC Liverpool",
+   "colors": [
+    "Rot",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "int",
+   "name": "Inter Mailand",
+   "colors": [
+    "Blau",
+    "Schwarz"
+   ]
+  },
+  {
+   "id": "mci",
+   "name": "Manchester City",
+   "colors": [
+    "Hellblau",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "ars",
+   "name": "FC Arsenal",
+   "colors": [
+    "Rot",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "bar",
+   "name": "FC Barcelona",
+   "colors": [
+    "Blau",
+    "Rot"
+   ]
+  },
+  {
+   "id": "atm",
+   "name": "Atlético Madrid",
+   "colors": [
+    "Rot",
+    "Weiß",
+    "Blau"
+   ]
+  },
+  {
+   "id": "bvb",
+   "name": "Borussia Dortmund",
+   "colors": [
+    "Gelb",
+    "Schwarz"
+   ]
+  },
+  {
+   "id": "rom",
+   "name": "AS Rom",
+   "colors": [
+    "Rot",
+    "Gelb"
+   ]
+  },
+  {
+   "id": "scp",
+   "name": "Sporting CP",
+   "colors": [
+    "Grün",
+    "Weiß",
+    "Schwarz"
+   ]
+  },
+  {
+   "id": "avl",
+   "name": "Aston Villa",
+   "colors": [
+    "Rot",
+    "Hellblau",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "por",
+   "name": "FC Porto",
+   "colors": [
+    "Blau",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "mun",
+   "name": "Manchester United",
+   "colors": [
+    "Rot",
+    "Weiß",
+    "Schwarz"
+   ]
+  },
+  {
+   "id": "bru",
+   "name": "Club Brügge",
+   "colors": [
+    "Blau",
+    "Schwarz"
+   ]
+  },
+  {
+   "id": "bet",
+   "name": "Real Betis",
+   "colors": [
+    "Grün",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "psv",
+   "name": "PSV Eindhoven",
+   "colors": [
+    "Rot",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "fey",
+   "name": "Feyenoord",
+   "colors": [
+    "Rot",
+    "Weiß",
+    "Schwarz"
+   ]
+  },
+  {
+   "id": "lil",
+   "name": "OSC Lille",
+   "colors": [
+    "Rot",
+    "Blau"
+   ]
+  },
+  {
+   "id": "bod",
+   "name": "Bodø/Glimt",
+   "colors": [
+    "Gelb",
+    "Schwarz"
+   ]
+  },
+  {
+   "id": "nap",
+   "name": "SSC Neapel",
+   "colors": [
+    "Hellblau",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "rbl",
+   "name": "RB Leipzig",
+   "colors": [
+    "Weiß",
+    "Rot"
+   ]
+  },
+  {
+   "id": "vil",
+   "name": "FC Villarreal",
+   "colors": [
+    "Gelb",
+    "Blau"
+   ]
+  },
+  {
+   "id": "sha",
+   "name": "Schachtar Donezk",
+   "colors": [
+    "Orange",
+    "Schwarz"
+   ]
+  },
+  {
+   "id": "gal",
+   "name": "Galatasaray",
+   "colors": [
+    "Rot",
+    "Gelb"
+   ]
+  },
+  {
+   "id": "fen",
+   "name": "Fenerbahçe",
+   "colors": [
+    "Gelb",
+    "Blau"
+   ]
+  },
+  {
+   "id": "sla",
+   "name": "Slavia Prag",
+   "colors": [
+    "Rot",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "slo",
+   "name": "Slovan Bratislava",
+   "colors": [
+    "Hellblau",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "vfb",
+   "name": "VfB Stuttgart",
+   "colors": [
+    "Weiß",
+    "Rot"
+   ]
+  },
+  {
+   "id": "las",
+   "name": "LASK",
+   "colors": [
+    "Schwarz",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "com",
+   "name": "Como 1907",
+   "colors": [
+    "Blau",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "len",
+   "name": "RC Lens",
+   "colors": [
+    "Rot",
+    "Gelb"
+   ]
+  },
+  {
+   "id": "sab",
+   "name": "Sabah FK",
+   "colors": [
+    "Blau",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "vik",
+   "name": "Viking FK",
+   "colors": [
+    "Blau",
+    "Weiß"
+   ]
+  },
+  {
+   "id": "aek",
+   "name": "AEK Athen",
+   "colors": [
+    "Gelb",
+    "Schwarz"
+   ]
+  }
+ ]
+}

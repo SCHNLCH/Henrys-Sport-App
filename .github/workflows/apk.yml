@@ -19,6 +19,7 @@ jobs:
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6
           mkdir www
           cp index.html manifest.webmanifest icon-192.png icon-512.png icon-maskable.png www/
+          cp -r spiel www/spiel
           cat > capacitor.config.json <<'EOF'
           {"appId":"de.henry.ergebnisse","appName":"HenryMagicLive","webDir":"www","backgroundColor":"#0a1730","plugins":{"CapacitorHttp":{"enabled":true}}}
           EOF
