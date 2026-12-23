@@ -20,6 +20,16 @@ const font = (px: number, italic = false) => (italic ? 'italic ' : '') + FONT.re
 /** 'tor' = Blick von Tor zu Tor (hochkant), 'seite' = Blick von der Seitentribüne (quer) */
 export type Angle = 'tor' | 'seite';
 export type View = 'flyover' | 'play' | 'celebrate' | 'replay';
+/** Übungsspiele: feste oder mitlaufende Kamera, Hütchen und Zielkreis (Feldkoordinaten, Höhe) */
+export interface DrillView {
+  pos: [number, number, number];
+  look: [number, number, number];
+  fov: [number, number];
+  cones: { x: number; y: number; on: boolean }[];
+  target: { y: number; z: number; color: string } | null;
+  /** Zielrichtung am Boden */
+  aim: { x: number; y: number; fx: number; fy: number } | null;
+}
 
 function canvasTexture(w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas');
@@ -364,7 +374,7 @@ export class MatchScene {
           float d2 = texture2D(uDetail, duv * 0.071 + 0.3).r;
           float d3 = texture2D(uDetail, duv * 0.019 + 0.7).r;
           gH = d1;
-          float line = smoothstep(0.24, 0.42, diffuseColor.b);
+          float line = smoothstep(0.07, 0.24, diffuseColor.b);
           diffuseColor.rgb *= 0.34 + d1 * 0.86 + d2 * 0.42;
           // Pfützen sammeln sich in flachen Stellen, Schnee legt sich ungleichmäßig
           gWet = uWet * smoothstep(0.62 - uWet * 0.1, 0.42, d3 * 0.6 + d2 * 0.4);
@@ -372,7 +382,7 @@ export class MatchScene {
           gSnow = smoothstep(0.0, 0.3, uSnow * 1.25 - (d1 * 0.45 + d2 * 0.35 + d3 * 0.3));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.85, 0.93) * (0.82 + d1 * 0.3), gSnow * 0.88);
           // im Schnee werden die Linien freigeräumt und rot nachgezogen
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.09, 0.07), line * smoothstep(0.35, 0.7, uSnow) * 0.85);`,
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.09, 0.07), line * smoothstep(0.35, 0.7, uSnow) * 0.95);`,
         )
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, 0.62, uWet * 0.6), 0.34, gWet * 0.6);')
         .replace(
@@ -802,6 +812,56 @@ export class MatchScene {
   }
   private cut = true;
 
+  /** Fortschritt der Wiederholung 0..1, steuert die Kamerafahrt */
+  film = 0;
+  drill: DrillView | null = null;
+  private cones: THREE.Mesh<THREE.ConeGeometry, THREE.MeshStandardMaterial>[] = [];
+  private bull: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial> | null = null;
+  private arrow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
+  private showDrill(d: DrillView) {
+    const geo = this.cones[0]?.geometry ?? new THREE.ConeGeometry(0.24, 0.62, 14).translate(0, 0.31, 0);
+    while (this.cones.length < d.cones.length) {
+      const c = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.6 }));
+      c.castShadow = true;
+      this.cones.push(c);
+      this.scene.add(c);
+    }
+    d.cones.forEach((c, i) => {
+      this.cones[i].position.set(wx(c.y), 0, wz(c.x));
+      this.cones[i].scale.setScalar(c.on ? 1.5 : 1);
+      this.cones[i].material.color.set(c.on ? '#ffd23d' : '#ff6a1f');
+      this.cones[i].material.emissive.set(c.on ? '#8a6200' : '#000000');
+    });
+    if (!this.bull) {
+      this.bull = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.36, 32), new THREE.MeshBasicMaterial({ toneMapped: false, depthTest: false, transparent: true, side: THREE.DoubleSide }));
+      this.bull.renderOrder = 9;
+      this.arrow = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 9).rotateX(-Math.PI / 2).translate(0, 0, -5.2), new THREE.MeshBasicMaterial({ color: '#ffd23d', toneMapped: false, transparent: true, opacity: 0.75, depthWrite: false }));
+      this.scene.add(this.bull, this.arrow);
+    }
+    this.bull.visible = !!d.target;
+    if (d.target) {
+      this.bull.position.set(wx(d.target.y), d.target.z, wz(L) + 0.06);
+      this.bull.material.color.set(d.target.color);
+    }
+    this.arrow!.visible = !!d.aim;
+    if (d.aim) {
+      this.arrow!.position.set(wx(d.aim.y), 0.05, wz(d.aim.x));
+      this.arrow!.rotation.y = Math.atan2(-d.aim.fy, d.aim.fx);
+    }
+  }
+  /** Punkt auf der Torebene unter dem Finger */
+  goalPoint(clientX: number, clientY: number): { y: number; z: number } {
+    const r = this.canvas.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, 1 - ((clientY - r.top) / r.height) * 2), this.camera);
+    const { origin: o, direction: v } = ray.ray;
+    const k = (wz(L) - o.z) / v.z;
+    return { y: o.x + v.x * k + W / 2, z: Math.max(0.1, o.y + v.y * k) };
+  }
+  dive(id: number, side: number) {
+    this.figures[id].play('dive', 0.95, side * (Math.cos(this.figures[id].angle) < 0 ? -1 : 1));
+  }
+
   /** Animationen auslösen. quiet = Wiederholung (ohne Konfetti und Wackeln) */
   event(e: SoccerEvent, s: SoccerState, quiet = false) {
     if (e.type === 'kick') this.figures[e.by].play(e.kind === 'shot' ? 'kick' : 'pass', e.kind === 'shot' ? 0.55 : 0.42);
@@ -861,7 +921,7 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
       const toCam = this.view === 'celebrate' && i === this.star;
       // Jubel gehört dem Schützen: wer ihm im Bild steht, wird kurz ausgeblendet
       const s = this.figures[this.star]?.root.position;
-      f.root.visible = this.view !== 'celebrate' || i === this.star || !s || Math.hypot(x - s.x, z - s.z) > 6.5;
+      f.root.visible = this.view === 'replay' ? Math.hypot(x - this.camPos.x, z - this.camPos.z) > 1.7 : this.view !== 'celebrate' || i === this.star || !s || Math.hypot(x - s.x, z - s.z) > 6.5;
       f.update(x, z, Math.hypot(p.vx, p.vy), toCam ? Math.atan2(this.camPos.x - x, this.camPos.z - z) : Math.atan2(p.fy, -p.fx), simDt);
       const ring = this.rings[i];
       ring.position.set(f.root.position.x, 0.03, f.root.position.z);
@@ -875,9 +935,13 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
       if (ctrl) this.marker.position.set(f.root.position.x, 2.75 + Math.sin(this.t * 5) * 0.1, f.root.position.z);
     });
     this.moveReferee(cur, simDt);
-    this.marker.visible = this.view === 'play' && cur.phase !== 'over';
+    if (this.drill) {
+      this.showDrill(this.drill);
+      this.referee.root.visible = false;
+    }
+    this.marker.visible = !this.drill && this.view === 'play' && cur.phase !== 'over';
     this.marker.rotation.y = this.t * 2;
-    this.keeperDives(cur);
+    if (!this.drill) this.keeperDives(cur);
 
     const jump = Math.hypot(prev.ball.x - b.x, prev.ball.y - b.y) > 3;
     const o = jump ? b : prev.ball;
@@ -1015,7 +1079,15 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
     let fov = portrait ? 56 : 40;
     let speed = 3.2;
     const b = this.ball.position;
-    if (this.view === 'flyover') {
+    if (this.drill) {
+      const { pos: p, look: l, fov: f } = this.drill;
+      pos.set(wx(p[1]), p[2], wz(p[0]));
+      look.set(wx(l[1]), l[2], wz(l[0]));
+      fov = portrait ? f[0] : f[1];
+      speed = 6;
+      this.nearSide.visible = true;
+      this.behindCam.visible = false;
+    } else if (this.view === 'flyover') {
       const a = this.calm ? 0.5 : this.t * 0.11 + 0.5;
       pos.set(Math.sin(a) * 15, 7.5 + Math.sin(this.t * 0.2) * (this.calm ? 0 : 2), Math.cos(a) * 24);
       look.set(0, 5.5, 0);
@@ -1030,10 +1102,15 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
       fov = portrait ? 56 : 40;
       speed = 8;
     } else if (this.view === 'replay') {
-      pos.set(13.5, 3.6, this.goalEnd * (L / 2 - 8));
-      look.set(lerp(b.x, 0, 0.25), 1.1 + b.y * 0.3, lerp(b.z, (this.goalEnd * L) / 2, 0.3));
-      fov = portrait ? 56 : 34;
-      speed = 6;
+      // Kamerafahrt durchs Geschehen: seitlich hinter dem Ball los, tief zwischen den Spielern hindurch, am Tor herumschwenken
+      const k = this.film * this.film * (3 - 2 * this.film);
+      const a = lerp(-1.15, 1.1, k) * (this.star % 2 ? 1 : -1);
+      const r = lerp(11, 6, k);
+      pos.set(b.x + Math.sin(a) * r, lerp(4.6, 1.5, k), b.z - this.goalEnd * Math.cos(a) * r);
+      pos.z = clamp(pos.z, -L / 2 + 1.5, L / 2 - 1.5);
+      look.set(b.x, 1 + b.y * 0.5, b.z + this.goalEnd * lerp(3, 0, k));
+      fov = portrait ? 66 : 46;
+      speed = 7;
     } else {
       if (side) {
         // Seitentribüne: Angriff nach rechts, Kamera fährt mit und schaut leicht voraus

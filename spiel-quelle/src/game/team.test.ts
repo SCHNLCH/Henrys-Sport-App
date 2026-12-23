@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSoccer, stepSoccer, NO_INPUT, type SoccerState } from './soccer';
-import { changeClub, CL_CLUBS, LINEUP, MAX_VALUE, nameOf, newTeam, parseTeam, playerById, renamePlayer, setPlayer, squadOf, START_VALUE, train, valueOf } from './team';
+import { changeClub, CL_CLUBS, LINEUP, MAX_VALUE, nameOf, newTeam, parseTeam, playerById, renamePlayer, setPlayer, squadOf, START_VALUE, improve, valueOf } from './team';
 
 describe('Mannschaft', () => {
   it('36 Vereine, jede Startaufstellung passt zu den Positionen, Namen eindeutig', () => {
@@ -9,12 +9,12 @@ describe('Mannschaft', () => {
     const names = CL_CLUBS.flatMap((c) => c.players.map((p) => p.name));
     expect(new Set(names).size).toBe(names.length);
   });
-  it('Training verbessert direkt, bis zum Höchstwert, und bleibt beim Vereinswechsel', () => {
+  it('Training verbessert bis zum Höchstwert, und bleibt beim Vereinswechsel', () => {
     let t = newTeam();
     const id = t.lineup[9];
-    t = train(t, id, 'schuss');
+    t = improve(t, id, 'schuss', 3);
     expect(valueOf(t, id, 'schuss')).toBeGreaterThan(START_VALUE);
-    for (let i = 0; i < 50; i++) t = train(t, id, 'schuss');
+    for (let i = 0; i < 50; i++) t = improve(t, id, 'schuss', 3);
     expect(valueOf(changeClub(t, 'bvb'), id, 'schuss')).toBe(MAX_VALUE);
   });
   it('Spieler anderer Vereine einsetzen, doppelte tauschen den Platz', () => {
@@ -35,7 +35,7 @@ describe('Mannschaft', () => {
   it('Tempo-Training macht im Spiel schneller', () => {
     const run = (n: number) => {
       let t = newTeam();
-      for (let i = 0; i < n; i++) t = train(t, t.lineup[9], 'tempo');
+      for (let i = 0; i < n; i++) t = improve(t, t.lineup[9], 'tempo', 3);
       let s: SoccerState = { ...createSoccer(0.6, [squadOf(t)]), phase: 'play' };
       for (let i = 0; i < 40; i++) s = stepSoccer(s, { ...NO_INPUT, mx: 1 }, 1 / 60, () => 0.99);
       return s.players[9].x;

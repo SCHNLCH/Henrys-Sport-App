@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { SOCCER_AI_SKILL, type Difficulty } from '../game/config';
 import type { Jersey as JerseyParts } from '../game/points';
 import {
-  changeClub, CL_CLUBS, clubById, defaultLineup, LINEUP, MAX_VALUE, overall, playerById, POS_LABEL, setPlayer, MAX_NAME, nameOf, renamePlayer, SKILLS, skillLabel, squadOf, train, valueOf,
+  changeClub, CL_CLUBS, clubById, defaultLineup, LINEUP, MAX_VALUE, overall, playerById, POS_LABEL, setPlayer, MAX_NAME, nameOf, renamePlayer, SKILLS, skillLabel, squadOf, valueOf,
   type Team,
 } from '../game/team';
 import { applyTourResult, isUnlocked, OPPONENTS, type Theme, type Tour } from '../game/tour';
@@ -12,7 +12,9 @@ import { loadTeam, loadTour, saveTeam, saveTour, type Settings } from '../storag
 import { COLOR_HEX } from './colors';
 import { Confetti } from './Confetti';
 import { Jersey } from './Jersey';
+import { applyDrill, DRILL_FOR, DRILLS, type DrillId } from '../game/training';
 import { SoccerMatch } from './SoccerMatch';
+import { TrainingGame } from './TrainingGame';
 import { sfx, unlockSound } from './sound';
 
 const parts = (colors: string[]): JerseyParts => ({ farben: { id: 'farben', slot: 'farben', label: colors.join('/'), value: colors.join('/'), colors } });
@@ -32,11 +34,14 @@ type Sheet = { kind: 'club' | 'foe' } | { kind: 'player'; slot: number };
 export function FootballScreen({ settings, onSettings }: Props) {
   const [team, setTeam] = useState<Team>(loadTeam);
   const [tour, setTour] = useState<Tour>(loadTour);
-  const [mode, setMode] = useState<'frei' | 'pokal'>('frei');
+  const [mode, setMode] = useState<'frei' | 'pokal' | 'training'>('frei');
   const [foeId, setFoeId] = useState(() => CL_CLUBS.find((c) => c.id !== team.club)!.id);
   const [chosen, setChosen] = useState<number | null>(null);
   const [playing, setPlaying] = useState<Theme | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  /** wer übt gerade was; trainee bleibt für die nächste Übung gewählt */
+  const [drill, setDrill] = useState<DrillId | null>(null);
+  const [trainee, setTrainee] = useState(9);
   const [last, setLast] = useState<{ text: string; won: boolean } | null>(null);
   const teamRef = useRef(team);
   teamRef.current = team;
@@ -62,7 +67,18 @@ export function FootballScreen({ settings, onSettings }: Props) {
   const foe = clubById(foeId);
   const index = chosen ?? Math.min(tour.beaten, OPPONENTS.length - 1);
   const cupFoe = OPPONENTS[index];
-  const opp = mode === 'frei' ? { name: foe.name, colors: foe.colors } : cupFoe;
+  const opp = mode !== 'pokal' ? { name: foe.name, colors: foe.colors } : cupFoe;
+
+  const practise = (id: DrillId, slot = trainee) => {
+    unlockSound();
+    sfx.deal();
+    setTrainee(slot);
+    setSheet(null);
+    setLast(null);
+    setDrill(id);
+  };
+  if (drill)
+    return <TrainingGame id={drill} team={team} slot={trainee} jersey={parts(club.colors)} onReward={(stars) => setTeam((t) => applyDrill(t, drill, t.lineup[trainee], stars))} onClose={() => setDrill(null)} />;
 
   if (playing)
     return (
@@ -100,11 +116,15 @@ export function FootballScreen({ settings, onSettings }: Props) {
     <div className="football">
       {last?.won && <Confetti />}
       <div className="seg wide" role="group" aria-label="Spielart">
-        {([['frei', 'Freies Spiel'], ['pokal', 'Pokal-Tour']] as const).map(([id, label]) => (
+        {([['frei', 'Freies Spiel'], ['pokal', 'Pokal-Tour'], ['training', 'Training']] as const).map(([id, label]) => (
           <button key={id} className={`segbtn${mode === id ? ' on' : ''}`} aria-pressed={mode === id} onClick={() => { sfx.tap(); setMode(id); setLast(null); }}>{label}</button>
         ))}
       </div>
       {last && <p className={`lastresult display${last.won ? ' won' : ''}`} role="status">{last.text}</p>}
+      {mode === 'training' ? (
+        <TrainingMenu team={team} slot={trainee} onSlot={setTrainee} onStart={practise} />
+      ) : (
+        <>
       <div className="versus big">
         {side(club.name, club.colors, 'me', () => setSheet({ kind: 'club' }))}
         <span className="display">gegen</span>
@@ -133,6 +153,8 @@ export function FootballScreen({ settings, onSettings }: Props) {
       >
         Spiel starten
       </button>
+        </>
+      )}
 
       {mode === 'pokal' && (
         <section className="pcard">
@@ -153,7 +175,7 @@ export function FootballScreen({ settings, onSettings }: Props) {
       )}
 
       <section className="squad">
-        <h2>Aufstellung und Training</h2>
+        <h2>Aufstellung</h2>
         <div className="minipitch">
           {team.lineup.map((id, i) => {
             const p = playerById(id)!;
@@ -165,7 +187,7 @@ export function FootballScreen({ settings, onSettings }: Props) {
             );
           })}
         </div>
-        <p className="muted small">Tippe auf einen Spieler, um ihn zu trainieren oder auszutauschen.</p>
+        <p className="muted small">Tippe auf einen Spieler, um seine Werte zu sehen, zu üben oder ihn auszutauschen.</p>
       </section>
 
       {sheet && sheet.kind !== 'player' && (
@@ -184,8 +206,36 @@ export function FootballScreen({ settings, onSettings }: Props) {
           />
         </SheetBox>
       )}
-      {sheet?.kind === 'player' && <PlayerSheet team={team} slot={sheet.slot} onTeam={setTeam} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'player' && <PlayerSheet team={team} slot={sheet.slot} onTeam={setTeam} onDrill={(id) => practise(id, sheet.slot)} onClose={() => setSheet(null)} />}
     </div>
+  );
+}
+
+/** Spieler wählen, Übung wählen, loslegen */
+function TrainingMenu({ team, slot, onSlot, onStart }: { team: Team; slot: number; onSlot: (i: number) => void; onStart: (id: DrillId) => void }) {
+  const id = team.lineup[slot];
+  const p = playerById(id)!;
+  return (
+    <section className="training">
+      <p>Besser wird nur, wer übt. Je mehr Sterne du schaffst, desto mehr lernt dein Spieler.</p>
+      <label className="rename">
+        Wer trainiert?
+        <select className="search" value={slot} onChange={(e) => onSlot(+e.target.value)}>
+          {team.lineup.map((x, i) => <option key={x} value={i}>{nameOf(team, x)}, {POS_LABEL[LINEUP[i]]}, Stärke {overall(team, x)}</option>)}
+        </select>
+      </label>
+      <ul className="drills">
+        {DRILLS.map((d) => (
+          <li key={d.id}>
+            <button onClick={() => onStart(d.id)}>
+              <strong className="display">{d.name}</strong>
+              <span>{d.team ? d.gain : d.skills.map((s) => skillLabel(s, p.pos)).join(' und ')}</span>
+              {!d.team && <b>{d.skills.map((s) => valueOf(team, id, s)).join(' / ')}</b>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -225,7 +275,7 @@ function ClubList({ current, skip, onPick }: { current: string; skip?: string; o
   );
 }
 
-function PlayerSheet({ team, slot, onTeam, onClose }: { team: Team; slot: number; onTeam: (f: (t: Team) => Team) => void; onClose: () => void }) {
+function PlayerSheet({ team, slot, onTeam, onDrill, onClose }: { team: Team; slot: number; onTeam: (f: (t: Team) => Team) => void; onDrill: (id: DrillId) => void; onClose: () => void }) {
   const [swap, setSwap] = useState(false);
   const [clubId, setClubId] = useState(team.club);
   const [q, setQ] = useState('');
@@ -270,8 +320,8 @@ function PlayerSheet({ team, slot, onTeam, onClose }: { team: Team; slot: number
               <span>{skillLabel(s, p.pos)}</span>
               <span className="bar"><i style={{ width: `${v}%` }} /></span>
               <b key={v}>{v}</b>
-              <button className="btn train" disabled={v >= MAX_VALUE} onClick={() => { unlockSound(); sfx.coin(); onTeam((t) => train(t, id, s)); }} aria-label={`${skillLabel(s, p.pos)} trainieren`}>
-                {v >= MAX_VALUE ? 'Voll' : 'Trainieren'}
+              <button className="btn train" disabled={v >= MAX_VALUE} onClick={() => onDrill(DRILL_FOR[s])} aria-label={`${skillLabel(s, p.pos)} üben`}>
+                {v >= MAX_VALUE ? 'Voll' : 'Üben'}
               </button>
             </li>
           );

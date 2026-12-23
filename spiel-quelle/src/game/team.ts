@@ -1,4 +1,4 @@
-// Eigene Mannschaft: Verein wählen, elf Spieler aufstellen, direkt trainieren (ohne Münzen oder Punkte).
+// Eigene Mannschaft: Verein wählen, elf Spieler aufstellen. Besser wird man nur durch die Übungen in training.ts.
 import CL from '../data/cl.json';
 
 export type Pos = 'TW' | 'AB' | 'MF' | 'ST';
@@ -33,16 +33,15 @@ export const clubById = (id: string) => CL_CLUBS.find((c) => c.id === id) ?? CL_
 export const LINEUP: Pos[] = ['TW', 'AB', 'AB', 'AB', 'AB', 'MF', 'MF', 'MF', 'ST', 'ST', 'ST'];
 export const POS_LABEL: Record<Pos, string> = { TW: 'Tor', AB: 'Abwehr', MF: 'Mittelfeld', ST: 'Sturm' };
 
-export const SKILLS = ['tempo', 'schuss', 'pass', 'abwehr'] as const;
+export const SKILLS = ['tempo', 'kondition', 'schuss', 'pass', 'abwehr'] as const;
 export type Skill = (typeof SKILLS)[number];
 export type Attr = Record<Skill, number>;
 /** Im Tor heißt "abwehr" Paraden */
-export const skillLabel = (s: Skill, pos: Pos) => (s === 'abwehr' && pos === 'TW' ? 'Paraden' : { tempo: 'Tempo', schuss: 'Schuss', pass: 'Pass', abwehr: 'Abwehr' }[s]);
+export const skillLabel = (s: Skill, pos: Pos) => (s === 'abwehr' && pos === 'TW' ? 'Paraden' : { tempo: 'Tempo', kondition: 'Kondition', schuss: 'Schuss', pass: 'Geschick', abwehr: 'Abwehr' }[s]);
 
 /** [ANNAHME] Alle Spieler starten gleich: keine erfundenen Noten für echte Menschen */
 export const START_VALUE = 50;
 export const MAX_VALUE = 99;
-export const TRAIN_STEP = 3;
 
 export interface Team {
   club: string;
@@ -78,8 +77,8 @@ export function renamePlayer(t: Team, id: string, name: string): Team {
   return { ...t, names };
 }
 
-export function train(t: Team, id: string, s: Skill): Team {
-  const v = Math.min(MAX_VALUE, valueOf(t, id, s) + TRAIN_STEP);
+export function improve(t: Team, id: string, s: Skill, points: number): Team {
+  const v = Math.min(MAX_VALUE, valueOf(t, id, s) + points);
   return { ...t, training: { ...t.training, [id]: { ...t.training[id], [s]: v } } };
 }
 

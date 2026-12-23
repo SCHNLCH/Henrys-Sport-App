@@ -533,7 +533,7 @@ export function stepSoccer(prev: SoccerState, input: SoccerInput, dt: number, rn
   if (!owner && (input.shoot || input.pass || input.through)) s.queued = { kind: input.shoot ? 'shoot' : input.pass ? 'pass' : 'through', t: 0.6 };
   if (owner && owner.team === 1) s.queued = null;
   const sprinting = !!input.sprint && s.stamina > 0 && len(input.mx, input.my) > 0.3;
-  s.stamina = clamp(s.stamina + (sprinting ? -SPRINT.drain : SPRINT.recover) * dt, 0, 1);
+  s.stamina = clamp(s.stamina + (sprinting ? -SPRINT.drain * (1 - 0.35 * edge(s.players[s.controlled], 'kondition')) : SPRINT.recover) * dt, 0, 1);
 
   s.idleT = len(input.mx, input.my) > 0.12 ? 0 : s.idleT + dt;
   const auto = s.idleT > AUTO_AFTER;
@@ -665,7 +665,8 @@ export function stepSoccer(prev: SoccerState, input: SoccerInput, dt: number, rn
       const d = len(p.x - o.x, p.y - o.y);
       // selbst verteidigen lohnt sich: Mitspieler und der Automatik-Lauf erobern seltener den Ball
       const rate = p.team === 1 ? 1.6 * s.skill : p.id === s.controlled && !auto ? 2.2 : 0.6;
-      const def = 1 + edge(p, 'abwehr') * 0.7;
+      // Abwehr erobert öfter, Geschick am Ball schützt davor
+      const def = (1 + edge(p, 'abwehr') * 0.7) * (1 - 0.35 * edge(o, 'pass'));
       if (d < 1.25 && rng() < rate * def * dt) {
         steal(s, p);
         break;

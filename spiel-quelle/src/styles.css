@@ -507,8 +507,8 @@ h1, h2 { margin: 0; }
 .swatchrow > div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
 .swatch { height: 44px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.2); }
 .swatch.on { border-color: #fff; box-shadow: 0 0 0 3px var(--me); }
-.seg.wide { display: grid; grid-template-columns: 1fr 1fr; }
-.seg.wide .segbtn { min-height: 46px; }
+.seg.wide { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.seg.wide .segbtn { min-height: 46px; padding: 0 4px; }
 .seg.wide .segbtn.on, .football .opponent .segbtn.on { background: #fff; color: #0b1430; }
 .lastresult { margin: 0; font-size: 1.5rem; }
 .lastresult.won { color: var(--gold); }
@@ -561,3 +561,31 @@ h1, h2 { margin: 0; }
 @media (orientation: landscape) { .turn { display: none; } }
 @media (max-height: 520px) { .goalbanner { font-size: 5rem; } }
 .credits { display: block; text-align: center; margin-top: 14px; }
+
+/* Training: Auswahl und Übungsspiele */
+.training { text-align: left; display: grid; gap: 14px; }
+.training p { margin: 0; }
+.training .rename { margin: 0; }
+.drills { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; }
+.drills button { width: 100%; min-height: 74px; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; text-align: left; border: 0; border-radius: 14px; padding: 10px 16px;
+  background: repeating-linear-gradient(118deg, rgba(255, 255, 255, 0.09) 0 34px, transparent 34px 68px), #0b8a50; box-shadow: 0 4px 0 #065a33; }
+.drills button:active { transform: translateY(3px); box-shadow: 0 1px 0 #065a33; }
+.drills strong { font-size: 1.6rem; }
+.drills span { grid-column: 1; font-size: 0.95rem; }
+.drills b { grid-area: 1 / 2 / span 2; font: italic 900 1.8rem var(--display); color: var(--gold); }
+.drilltouch { position: absolute; inset: 0; touch-action: none; }
+.drillbar { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: 14px; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-radius: 12px; background: #0f1540; pointer-events: none; font-weight: 600; }
+.drillbar .display { font-size: 1.9rem; min-width: 2ch; font-variant-numeric: tabular-nums; }
+.marks { display: flex; gap: 7px; }
+.marks i { width: 19px; height: 19px; border-radius: 50%; border: 3px solid #6f7cce; }
+.marks i.ok { background: var(--ok); border-color: var(--ok); }
+.marks i.no { background: var(--bad); border-color: var(--bad); }
+.drillcall { position: absolute; left: 14px; top: calc(72px + env(safe-area-inset-top, 0px)); margin: 0; padding: 8px 14px; border-radius: 10px; background: #fff; color: #141b4d; pointer-events: none; }
+.drill .goalbanner { pointer-events: none; }
+.beat { --beat: 1; position: absolute; left: 50%; bottom: 17%; width: 116px; height: 116px; translate: -50% 0; border-radius: 50%; border: 6px solid #fff; pointer-events: none; }
+.beat i { position: absolute; inset: -6px; border-radius: 50%; border: 6px solid var(--gold); transform: scale(calc(1 + var(--beat) * 2.4)); }
+.beat.now { background: rgba(255, 210, 61, 0.55); }
+.stars { display: flex; gap: 8px; }
+.stars svg { width: 66px; height: 66px; fill: #33408f; }
+.stars svg:nth-child(2) { translate: 0 -10px; }
+.stars svg.on { fill: var(--gold); animation: bump 0.45s ease-out; }

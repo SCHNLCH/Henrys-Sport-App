@@ -161,6 +161,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
           film.pos += dt * 60 * REPLAY_SPEED;
           const to = Math.min(Math.floor(film.pos), film.frames.length - 1);
           for (let i = from + 1; i <= to; i++) for (const e of film.frames[i].events) scene?.event(e, film.frames[i], true);
+          if (scene) scene.film = film.pos / film.frames.length;
           scene?.render(film.frames[Math.max(0, to - 1)], film.frames[to], film.pos % 1, dt, dt * REPLAY_SPEED);
           if (skipRef.current || film.pos >= film.frames.length - 1) {
             film = null;

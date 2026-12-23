@@ -128,6 +128,11 @@ export const sfx = {
     noise(0, 0.05, hard ? 0.35 : 0.12, 320, 0.8, 0.001);
     if (hard) noise(0.02, 0.35, 0.05, 700, 0.5, 0.01, true);
   },
+  /** Taktgeber beim Mannschaftslauf: Holz auf Holz */
+  tick: (good: boolean) => {
+    tone(good ? 1180 : 820, 0, 0.05, good ? 0.4 : 0.2, 'triangle', good ? 900 : 700);
+    if (good) noise(0, 0.02, 0.25, 2600);
+  },
   /** Aufprall auf dem Rasen */
   bounce: (v: number, soft: number) => {
     tone(105, 0, 0.07, Math.min(0.35, v * 0.04) * (1 - soft * 0.6), 'sine', 50);

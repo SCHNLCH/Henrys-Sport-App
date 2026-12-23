@@ -56,4 +56,4 @@ const net = (on) => {
   const live = await js('location.href+" "+document.querySelectorAll("#rail button").length');
   ok(live === 'https://schnlch.github.io/Henrys-Sport-App/ 8', 'richtige APK lädt die Live-Seite: ' + live);
   server.kill(); console.log(bad ? bad + ' Fehler' : 'Alles bestanden'); process.exit(bad ? 1 : 0);
-})().catch((e) => { console.log('ABBRUCH', e); try { shot('abbruch'); } catch {} process.exit(1); });
+})().catch((e) => { console.log('ABBRUCH', e); try { console.log(sh('adb logcat -b crash -d -t 80')); console.log(sh(`adb logcat -d -t 3000 | grep -iE "capacitor|chromium|${APP}|lowmemory|AndroidRuntime" | tail -60`)); shot('abbruch'); } catch {} process.exit(1); });
