@@ -30,7 +30,7 @@ function viewOf(d: Drill): DrillView {
   if (d.id === 'elfmeter' || d.id === 'parade')
     return {
       ...none,
-      pos: d.id === 'elfmeter' ? [GOAL - 16, 27, 2.5] : [GOAL - 19.5, 28.6, 2.9],
+      pos: d.id === 'elfmeter' ? [GOAL - 16.5, 27.5, 2.9] : [GOAL - 19.5, 28.6, 2.9],
       look: [GOAL, 27, 1.35],
       fov: d.id === 'elfmeter' ? [61, 26] : [52, 23],
       target: d.target && d.phase !== 'result' && !d.tapped ? { ...d.target, color: d.id === 'elfmeter' ? '#ffd23d' : '#ff3b52' } : null,

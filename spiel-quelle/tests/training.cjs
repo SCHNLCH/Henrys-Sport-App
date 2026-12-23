@@ -29,7 +29,7 @@ const out = process.env.OUT || 'test-results';
   let held = false;
   while (Date.now() - t0 < 75000 && !(await p.$('.stars'))) {
     const d = await get(() => { const d = window.__drill; if (!d) return null; const me = d.s.players[d.me], c = d.s.players[d.called], g = d.gates[d.marks.length]; return { ph: d.phase, pt: d.pt, n: d.marks.length, target: d.target, tapped: !!d.tapped, me: [me.x, me.y], c: c && [c.x, c.y], g, beat: d.beatT }; });
-    if (!d) { await p.waitForTimeout(30); continue; }
+    if (!d || d.ph === 'over') { await p.waitForTimeout(30); continue; }
     if (d.n >= 1 && !shot++) await p.screenshot({ path: `${out}/tr-${id}${wide ? '-quer' : ''}.png` });
     if (id === 'elfmeter' && d.ph === 'aim' && d.pt > 0.2) {
       const [x, y] = [W * (d.n % 2 ? 0.62 : 0.38), H * 0.5];

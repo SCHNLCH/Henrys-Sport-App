@@ -102,7 +102,7 @@ const ballAt = (d: Drill, x: number, y: number) => Object.assign(d.s.ball, { x, 
 function setup(d: Drill, rng: () => number) {
   Object.assign(d, { phase: 'aim', pt: 0, target: null, tapped: null, note: '' });
   if (d.id === 'elfmeter') {
-    put(d, d.me, SPOT - 2.2, MID - 0.8, 1, 0.3);
+    put(d, d.me, SPOT - 1.9, MID - 1.9, 0.75, 0.66);
     put(d, KEEPER, L - 0.4, MID, -1);
     ballAt(d, SPOT, MID);
   } else if (d.id === 'parade') {
@@ -349,7 +349,7 @@ function circuit(d: Drill, input: DrillInput, dt: number) {
     const ok = Math.abs(me.y - g.y) < GATE + 0.2;
     if (!ok) d.penalty += 1.5;
     d.marks = [...d.marks, ok];
-    d.note = ok ? '' : 'Tor verpasst: 1,5 Sekunden dazu';
+    d.note = ok ? '' : '1,5 Sekunden dazu';
     d.events.push({ type: 'gate', ok });
     if (d.marks.length === d.gates.length) end(d);
   }
