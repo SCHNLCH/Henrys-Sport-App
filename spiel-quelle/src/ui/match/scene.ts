@@ -2,11 +2,14 @@
 // Zeigt nur an, was src/game/soccer.ts ausrechnet. Alles wird aus Grundformen und selbst gezeichneten
 // Texturen gebaut: keine fremden Modelle, keine Logos.
 import * as THREE from 'three';
+import { rand, seed } from './levels/rng';
 import { PITCH, type SoccerEvent, type SoccerState } from '../../game/soccer';
-import type { Quality } from '../../storage';
+import { loadLevel, MAX_LEVEL, saveLevel, type Quality } from '../../storage';
 import { Atmosphere } from './atmosphere';
 import { Figure } from './figure';
 import { SKIN, type Kit } from './kits';
+import { World } from './levels/world';
+import { glowing, lit } from './levels/shading';
 
 const { L, W, goalW, goalH } = PITCH;
 /** Spielfeld-Meter -> 3D: rechts = +X, vorwärts (Richtung gegnerisches Tor) = -Z */
@@ -69,16 +72,16 @@ function pitchTexture(PX: number) {
       g.fillStyle = s;
       g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
     };
-    for (let i = 0; i < 420; i++) blot(Math.random() * w, Math.random() * h, (20 + Math.random() * 90) * Z, ['150,160,60', '30,60,20', '96,130,52'][i % 3], 0.05 + Math.random() * 0.07);
+    for (let i = 0; i < 420; i++) blot(rand() * w, rand() * h, (20 + rand() * 90) * Z, ['150,160,60', '30,60,20', '96,130,52'][i % 3], 0.05 + rand() * 0.07);
     // abgespielte Stellen: Mitte, Strafräume, Seitenlinie der Linienrichter
     const worn = (cx: number, cy: number, sx: number, sy: number, n: number) => {
-      for (let i = 0; i < n; i++) blot(X(cy + (Math.random() + Math.random() - 1) * sy), Y(cx + (Math.random() + Math.random() - 1) * sx), (3 + Math.random() * 14) * Z, '128,112,66', 0.1 + Math.random() * 0.14);
+      for (let i = 0; i < n; i++) blot(X(cy + (rand() + rand() - 1) * sy), Y(cx + (rand() + rand() - 1) * sx), (3 + rand() * 14) * Z, '128,112,66', 0.1 + rand() * 0.14);
     };
     worn(L / 2, W / 2, 5, 6, 90);
     for (const x of [7, L - 7]) worn(x, W / 2, 7, 9, 150);
     for (let i = 0; i < 60000; i++) {
-      g.fillStyle = Math.random() < 0.5 ? 'rgba(200,220,120,0.07)' : 'rgba(10,30,5,0.09)';
-      g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 2);
+      g.fillStyle = rand() < 0.5 ? 'rgba(200,220,120,0.07)' : 'rgba(10,30,5,0.09)';
+      g.fillRect(rand() * w, rand() * h, 1, 2 + rand() * 2);
     }
     for (const x of [1.5, L - 1.5]) {
       const r = g.createRadialGradient(X(W / 2), Y(x), 5, X(W / 2), Y(x), 70 * Z);
@@ -177,6 +180,15 @@ const CONFETTI = 220;
 const TRAIL = 16;
 const ORANGE = new THREE.Color('#ff7a1a');
 
+const WHITE = new THREE.Color('#ffffff');
+/** So lange wartet die Vorbereitung höchstens auf einen Schritt der Grafikkarte [ANNAHME] */
+const WAIT_MS = 15000;
+/** Seite kurz zeichnen lassen, damit die Ladeanzeige weiterläuft; im Hintergrund steht requestAnimationFrame still */
+const breathe = () => new Promise<void>((ok) => {
+  requestAnimationFrame(() => setTimeout(ok));
+  setTimeout(ok, 200);
+});
+
 export class MatchScene {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -232,11 +244,15 @@ export class MatchScene {
     /** 0 Tag, 1 Abend, 2 Nacht; darf sich während der Partie ändern */
     public daylight = 2,
     quality: Quality = 'auto',
+    /** true: Die Grafikstufe baut erst prepare() auf, mit Ladeanzeige */
+    later = false,
   ) {
+    seed(20261227);
     if (quality !== 'auto') this.fixed = true;
     const low = (this.low = quality === 'sparsam' && !this.forced);
     this.ratio = Math.min(low ? 1 : quality === 'hoch' ? 3 : 2, window.devicePixelRatio || 1);
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, // ab Stufe 1 glättet der eigene Puffer, auf dem Handy wäre die zweite Glättung verschenkt
+      antialias: !low && !(loadLevel(low) && matchMedia('(pointer: coarse)').matches), powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.98;
     this.renderer.shadowMap.enabled = true;
@@ -256,14 +272,18 @@ export class MatchScene {
     this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.radius = 2.5;
     this.scene.add(this.sun, this.sun.target);
-    const rim = new THREE.DirectionalLight('#9fc0ff', 0.7);
+    const rim = (this.rim = new THREE.DirectionalLight('#9fc0ff', 0.7));
     rim.position.set(20, 18, -30);
     this.scene.add(rim);
 
+    const lights = this.scene.children.slice();
     this.buildPitch();
     this.buildGoals();
     this.buildStadium();
     this.scene.add(this.nearSide, this.behindCam);
+    // alles Gebaute von LEVEL 0 in eine Gruppe: Die höheren Stufen blenden es aus
+    this.classic.add(...this.scene.children.filter((o) => !lights.includes(o)));
+    this.scene.add(this.classic);
 
     for (const p of first.players) {
       const f = new Figure(kits[p.team], p);
@@ -271,7 +291,7 @@ export class MatchScene {
       this.scene.add(f.root);
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(0.62, 0.74, 28).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: kits[p.team].ring, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }),
+        glowing(new THREE.MeshBasicMaterial({ color: kits[p.team].ring, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }), 1, 0.7),
       );
       ring.position.y = 0.03;
       this.rings.push(ring);
@@ -296,7 +316,7 @@ export class MatchScene {
     this.scene.add(this.blobs);
     this.marker = new THREE.Mesh(
       new THREE.ConeGeometry(0.28, 0.42, 4).rotateX(Math.PI),
-      new THREE.MeshBasicMaterial({ color: kits[0].ring, toneMapped: false }),
+      glowing(new THREE.MeshBasicMaterial({ color: kits[0].ring, toneMapped: false }), 1, 0.7),
     );
     this.scene.add(this.marker);
 
@@ -314,7 +334,7 @@ export class MatchScene {
 
     this.confetti = new THREE.InstancedMesh(
       new THREE.PlaneGeometry(0.2, 0.32),
-      new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }),
+      glowing(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })),
       CONFETTI,
     );
     this.confetti.frustumCulled = false;
@@ -326,7 +346,14 @@ export class MatchScene {
     this.ro.observe(canvas);
     this.resize();
     this.setScore([0, 0], '');
+    window.addEventListener('keydown', this.onKey);
+    if (!later) this.level = loadLevel(low);
   }
+  private onKey = (e: KeyboardEvent) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !/^[0-7]$/.test(e.key)) return;
+    this.level = Number(e.key);
+    saveLevel(this.level);
+  };
 
   get angle(): Angle {
     return this.camera.aspect > 1 ? 'seite' : 'tor';
@@ -337,6 +364,7 @@ export class MatchScene {
     const h = this.canvas.clientHeight || 844;
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.setSize(w, h, false);
+    this.world?.resize();
     const before = this.angle;
     this.camera.aspect = w / h;
     if (before !== this.angle) this.cut = true;
@@ -349,13 +377,13 @@ export class MatchScene {
       g.fillStyle = '#808080';
       g.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 9000; i++) {
-        const v = 70 + Math.random() * 130;
+        const v = 70 + rand() * 130;
         g.strokeStyle = `rgba(${v},${v},${v * 0.8},0.5)`;
-        const x = Math.random() * 256;
-        const y = Math.random() * 256;
+        const x = rand() * 256;
+        const y = rand() * 256;
         g.beginPath();
         g.moveTo(x, y);
-        g.lineTo(x + (Math.random() - 0.5) * 4, y - 3 - Math.random() * 5);
+        g.lineTo(x + (rand() - 0.5) * 4, y - 3 - rand() * 5);
         g.stroke();
       }
     });
@@ -516,18 +544,18 @@ export class MatchScene {
         for (let i = 0; i < n; i++) {
           // Aufgänge frei lassen
           if (i % 26 < 2) continue;
-          const a = (i - n / 2 + 0.5) * 0.74 + (Math.random() - 0.5) * 0.2;
+          const a = (i - n / 2 + 0.5) * 0.74 + (rand() - 0.5) * 0.2;
           const x = s.rot ? a : s.sx * d;
           const z = s.rot ? s.sx * d : a;
           seats.push({ x: s.rot ? (i - n / 2 + 0.5) * 0.74 : s.sx * (d + 0.32), y: h, z: s.rot ? s.sx * (d + 0.32) : (i - n / 2 + 0.5) * 0.74, rot: s.rot });
-          if (Math.random() < 0.09) continue;
+          if (rand() < 0.09) continue;
           // Hinter dem eigenen Tor stehen deine Fans, gegenüber die der KI
-          people.push({ x, y: h, z, home: Math.random() < clamp(0.5 + z / 40, 0.06, 0.94) });
+          people.push({ x, y: h, z, home: rand() < clamp(0.5 + z / 40, 0.06, 0.94) });
         }
       }
     // mischen, damit beim Ausdünnen keine ganze Tribüne leer wird
     for (let i = people.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(rand() * (i + 1));
       [people[i], people[j]] = [people[j], people[i]];
     }
     const stepMesh = new THREE.InstancedMesh(step, concrete, steps.length);
@@ -577,13 +605,13 @@ export class MatchScene {
     people.forEach((p, i) => {
       this.tmp.position.set(p.x, p.y, p.z);
       // Blick zum Spielfeld
-      this.tmp.rotation.set(0, (Math.abs(p.x) > W / 2 + 3.5 ? -Math.sign(p.x) * (Math.PI / 2) : p.z > 0 ? Math.PI : 0) + (Math.random() - 0.5) * 0.7, 0);
-      this.tmp.scale.set(1, 0.92 + Math.random() * 0.2, 1);
+      this.tmp.rotation.set(0, (Math.abs(p.x) > W / 2 + 3.5 ? -Math.sign(p.x) * (Math.PI / 2) : p.z > 0 ? Math.PI : 0) + (rand() - 0.5) * 0.7, 0);
+      this.tmp.scale.set(1, 0.92 + rand() * 0.2, 1);
       this.tmp.updateMatrix();
       body.setMatrixAt(i, this.tmp.matrix);
       heads.setMatrixAt(i, this.tmp.matrix);
       const k = this.kits[p.home ? 0 : 1];
-      const r = Math.random();
+      const r = rand();
       body.setColorAt(i, col.set(r < 0.4 ? k.shirt : r < 0.55 ? k.sleeve : ['#39456f', '#d5dbe8', '#6a6f7d', '#1f2430', '#8a7a63', '#4d6b86', '#efe9dc'][i % 7]).multiplyScalar(0.85));
       heads.setColorAt(i, col.set(SKIN[i % SKIN.length]).multiplyScalar(0.8));
     });
@@ -711,12 +739,12 @@ export class MatchScene {
         g.fillStyle = '#565d6b';
         g.fillRect(0, r * 16 + 13, 1024, 3);
         for (let x = 0; x < 1024; x += 9) {
-          if (x % 256 < 14 || Math.random() < 0.08) continue;
-          const j = Math.random() * 3;
-          g.fillStyle = cols[Math.floor(Math.random() ** 1.5 * cols.length)];
+          if (x % 256 < 14 || rand() < 0.08) continue;
+          const j = rand() * 3;
+          g.fillStyle = cols[Math.floor(rand() ** 1.5 * cols.length)];
           g.globalAlpha = 0.8;
           g.fillRect(x + j, r * 16 + 6, 7, 8);
-          g.fillStyle = SKIN[Math.floor(Math.random() * SKIN.length)];
+          g.fillStyle = SKIN[Math.floor(rand() * SKIN.length)];
           g.fillRect(x + j + 1.8, r * 16 + 1, 3.6, 5);
           g.globalAlpha = 1;
         }
@@ -764,15 +792,15 @@ export class MatchScene {
     const c = new THREE.Color();
     for (let i = 0; i < N; i++) {
       const s = sides[[1, 3, 2, 0][i % 4]];
-      const row = 2 + Math.floor(Math.random() * (rows - 4));
-      const a = (Math.random() - 0.5) * (s.len - 8);
+      const row = 2 + Math.floor(rand() * (rows - 4));
+      const a = (rand() - 0.5) * (s.len - 8);
       const d = s.off + row;
       this.tmp.position.set(s.rot ? a : s.sx * d, 3.4 + row * 0.78, s.rot ? s.sx * d : a);
       this.tmp.rotation.set(0, s.rot ? 0 : Math.PI / 2, 0);
       this.tmp.scale.setScalar(1);
       this.tmp.updateMatrix();
       flags.setMatrixAt(i, this.tmp.matrix);
-      const k = this.kits[Math.random() < clamp(0.5 + this.tmp.position.z / 40, 0.06, 0.94) ? 0 : 1];
+      const k = this.kits[rand() < clamp(0.5 + this.tmp.position.z / 40, 0.06, 0.94) ? 0 : 1];
       flags.setColorAt(i, c.set(i % 3 ? k.shirt : k.sleeve));
     }
     flags.frustumCulled = false;
@@ -815,13 +843,35 @@ export class MatchScene {
   /** Fortschritt der Wiederholung 0..1, steuert die Kamerafahrt */
   film = 0;
   drill: DrillView | null = null;
+  /** Grafikstufe 0 (wie bisher) bis 7; Tasten 0 bis 7 schalten live um, siehe levels/world.ts */
+  private stage = 0;
+  private world: World | null = null;
+  private classic = new THREE.Group();
+  private rim!: THREE.DirectionalLight;
+  /** nur für Aufnahmen: Zustand fortschreiben, ohne zu zeichnen */
+  skip = false;
+  get level() {
+    return this.stage;
+  }
+  set level(n: number) {
+    this.stage = clamp(Math.round(n), 0, MAX_LEVEL);
+    if (this.stage && !this.world)
+      this.world = new World({
+        renderer: this.renderer, scene: this.scene, camera: this.camera, kits: this.kits, boards: this.boards, screen: this.screen.tex, low: this.low, budget: this.low ? [0.45, 0.6] : this.fixed ? [1.6, 1.6] : [1, 1.6],
+        legacyLights: [this.sun, this.rim, this.air.hemi], sky: this.air.sky, ball: this.ball, figures: [...this.figures, this.referee], air: this.air,
+      });
+    this.classic.visible = !this.stage;
+    this.world?.setLevel(this.stage);
+    this.camera.far = this.stage ? 4000 : 400;
+    this.camera.updateProjectionMatrix();
+  }
   private cones: THREE.Mesh<THREE.ConeGeometry, THREE.MeshStandardMaterial>[] = [];
   private bull: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial> | null = null;
   private arrow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
   private showDrill(d: DrillView) {
     const geo = this.cones[0]?.geometry ?? new THREE.ConeGeometry(0.24, 0.62, 14).translate(0, 0.31, 0);
     while (this.cones.length < d.cones.length) {
-      const c = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.6 }));
+      const c = new THREE.Mesh(geo, lit(new THREE.MeshStandardMaterial({ roughness: 0.6 })));
       c.castShadow = true;
       this.cones.push(c);
       this.scene.add(c);
@@ -833,9 +883,9 @@ export class MatchScene {
       this.cones[i].material.emissive.set(c.on ? '#8a6200' : '#000000');
     });
     if (!this.bull) {
-      this.bull = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.36, 32), new THREE.MeshBasicMaterial({ toneMapped: false, depthTest: false, transparent: true, side: THREE.DoubleSide }));
+      this.bull = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.36, 32), glowing(new THREE.MeshBasicMaterial({ toneMapped: false, depthTest: false, transparent: true, side: THREE.DoubleSide })));
       this.bull.renderOrder = 9;
-      this.arrow = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 9).rotateX(-Math.PI / 2).translate(0, 0, -5.2), new THREE.MeshBasicMaterial({ color: '#ffd23d', toneMapped: false, transparent: true, opacity: 0.75, depthWrite: false }));
+      this.arrow = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 9).rotateX(-Math.PI / 2).translate(0, 0, -5.2), glowing(new THREE.MeshBasicMaterial({ color: '#ffd23d', toneMapped: false, transparent: true, opacity: 0.75, depthWrite: false }), 1, 0.7));
       this.scene.add(this.bull, this.arrow);
     }
     this.bull.visible = !!d.target;
@@ -864,6 +914,7 @@ export class MatchScene {
 
   /** Animationen auslösen. quiet = Wiederholung (ohne Konfetti und Wackeln) */
   event(e: SoccerEvent, s: SoccerState, quiet = false) {
+    if (!quiet) this.world?.event(e, s);
     if (e.type === 'kick') this.figures[e.by].play(e.kind === 'shot' ? 'kick' : 'pass', e.kind === 'shot' ? 0.55 : 0.42);
     else if (e.type === 'tackle') this.figures[e.by].play('slide', 0.55);
     else if (e.type === 'post' && !quiet) this.shake = 0.35;
@@ -874,6 +925,7 @@ export class MatchScene {
       net.hit = 1;
       net.hx = wx(s.ball.y);
       net.hy = s.ball.z - goalH / 2;
+      this.world?.hitNet(end, net.hx, s.ball.z);
       if (quiet) return;
       const scorer = e.by !== null && s.players[e.by].team === e.team ? s.players[e.by] : s.players.find((p) => p.team === e.team && p.num === 9)!;
       this.star = scorer.id;
@@ -891,9 +943,9 @@ export class MatchScene {
       this.confetti.setColorAt(i, col.set(cols[i % cols.length]));
       const side = i % 2 ? 1 : -1;
       return {
-        p: new THREE.Vector3(x + side * 5, 0.3, z + (Math.random() - 0.5) * 3),
-        v: new THREE.Vector3(-side * Math.random() * 5, 8 + Math.random() * 8, (Math.random() - 0.5) * 7),
-        r: new THREE.Euler(Math.random() * 6, Math.random() * 6, 0),
+        p: new THREE.Vector3(x + side * 5, 0.3, z + (rand() - 0.5) * 3),
+        v: new THREE.Vector3(-side * rand() * 5, 8 + rand() * 8, (rand() - 0.5) * 7),
+        r: new THREE.Euler(rand() * 6, rand() * 6, 0),
         life: 1,
       };
     });
@@ -965,7 +1017,92 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
     this.ball.material.color.set('#ffffff').lerp(ORANGE, clamp(cur.cond.cover * 4 - 0.6, 0, 1));
     this.figures.forEach((f) => f.wet(cur.cond.wet));
     this.adapt(dt); // vor dem Zeichnen: Größe ändern löscht das Bild
-    this.renderer.render(this.scene, this.camera);
+    if (this.stage) this.world!.render({ dt, simDt, day: this.daylight, cur, t: this.t, joy: this.uniforms.uJoy.value, look: this.camLook, skip: this.skip, side: this.view === 'play' && this.camera.aspect >= 1 && !this.drill });
+    else if (!this.skip) this.renderer.render(this.scene, this.camera);
+  }
+
+  /**
+   * Alles vor dem Anpfiff vorbereiten: Welt bauen, sämtliche Grafikprogramme im Hintergrund übersetzen, ein volles Bild zeichnen.
+   * Sonst entstehen sie erst, wenn etwas zum ersten Mal zu sehen ist, und das Spiel hängt mitten im Pass.
+   */
+  async prepare(s: SoccerState, step: (done: number) => void) {
+    const r = this.renderer;
+    step(0.15);
+    await breathe();
+    if (this.gone) return;
+    this.level = loadLevel(this.low);
+    const world = this.stage ? this.world : null;
+    // Farben gleich anlegen: Mit ihnen braucht das Konfetti ein anderes Programm als ohne
+    for (let i = 0; i < CONFETTI; i++) this.confetti.setColorAt(i, WHITE);
+    step(0.35);
+    await breathe();
+    if (this.gone) return;
+    world?.compilePasses();
+    await this.compiled((k) => step(0.35 + k * 0.15));
+    if (this.gone) return;
+    this.skip = true;
+    this.render(s, s, 1, 0, 0); // stellt alles auf, rechnet Himmel und Umgebungslicht
+    this.skip = false;
+    step(0.55);
+    await breathe();
+    if (this.gone) return;
+    // das alte Stadion ist ab Stufe 1 ausgeblendet und braucht keine Programme
+    if (world) this.scene.remove(this.classic);
+    r.setRenderTarget(world?.target ?? null);
+    r.compile(this.scene, this.camera);
+    r.setRenderTarget(null);
+    if (world) this.scene.add(this.classic);
+    await this.compiled((k) => step(0.55 + k * 0.3));
+    if (this.gone) return;
+    // ein Bild mit allem, auch hinter der Kamera: lädt Netze und Texturen auf die Grafikkarte
+    const culled: THREE.Object3D[] = [];
+    this.scene.traverseVisible((o) => {
+      if (!o.frustumCulled) return;
+      culled.push(o);
+      o.frustumCulled = false;
+    });
+    this.confetti.visible = true;
+    this.render(s, s, 1, 0, 0);
+    this.confetti.visible = false;
+    for (const o of culled) o.frustumCulled = true;
+    step(0.9);
+    await this.drawn();
+    step(1);
+  }
+  private gone = false;
+  /** wartet, bis alle Programme fertig sind, ohne die Seite anzuhalten */
+  private async compiled(step: (done: number) => void) {
+    const end = performance.now() + WAIT_MS;
+    while (!this.gone && performance.now() < end) {
+      const all = (this.renderer.info.programs ?? []) as unknown as { isReady(): boolean }[];
+      const ready = all.filter((p) => p.isReady()).length;
+      step(all.length ? ready / all.length : 1);
+      if (ready === all.length) return;
+      await new Promise((ok) => setTimeout(ok, 30));
+    }
+  }
+  /** wartet, bis die Grafikkarte das letzte Bild fertig hat */
+  private async drawn() {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!sync) return;
+    gl.flush();
+    const end = performance.now() + WAIT_MS;
+    do await new Promise((ok) => setTimeout(ok, 16));
+    while (!this.gone && performance.now() < end && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED);
+    gl.deleteSync(sync);
+  }
+
+  private gpu = '';
+  /** für die Messanzeige */
+  stats() {
+    const gl = this.renderer.getContext();
+    if (!this.gpu) {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      this.gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 60);
+    }
+    const share = this.stage ? this.world!.scale : 1;
+    return { level: this.stage, w: Math.round(gl.drawingBufferWidth * share), h: Math.round(gl.drawingBufferHeight * share), share, gpu: this.gpu };
   }
 
   /** Schiedsrichter: läuft mit Abstand mit dem Ball mit. Nur Bild, ohne Einfluss auf das Spiel. */
@@ -1069,6 +1206,8 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
     return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 };
   }
 
+  /** nur für Aufnahmen: feste Kamera */
+  still: number[] | null = null;
   private updateCamera(s: SoccerState, dt: number) {
     const portrait = this.camera.aspect < 1;
     const side = this.view === 'play' && !portrait;
@@ -1142,6 +1281,11 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
       this.camera.position.y += Math.sin(this.t * 83) * this.shake * 0.35;
     }
     this.camera.lookAt(this.camLook);
+    if (this.still) {
+      this.camera.position.fromArray(this.still);
+      this.camera.lookAt(this.still[3], this.still[4], this.still[5]);
+      fov = this.still[6];
+    }
     if (Math.abs(this.camera.fov - fov) > 0.01) {
       this.camera.fov = fov;
       this.camera.updateProjectionMatrix();
@@ -1154,6 +1298,7 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
 
   /** Läuft es ruckelig, erst Auflösung senken, dann Schatten abschalten */
   private adapt(dt: number) {
+    if (this.stage) return this.pace(dt);
     if (this.fixed || ++this.frames < 20) return; // Start zählt nicht
     this.slow = this.slow * 0.96 + (dt > 1 / 40 ? 0.04 : 0);
     if (this.slow < 0.6) return;
@@ -1162,16 +1307,43 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
     if (this.ratio > 1) {
       this.ratio = Math.max(1, this.ratio - 0.5);
       this.resize();
-    } else if (this.crowd[0].count === this.crowd[0].instanceMatrix.count) {
+    } else if (!this.stage && this.crowd[0].count === this.crowd[0].instanceMatrix.count) {
       this.thinCrowd();
-    } else if (this.sun.castShadow) this.sun.castShadow = false;
+    } else if (!this.stage && this.sun.castShadow) this.sun.castShadow = false;
     else if (this.ratio > 0.7) {
       this.ratio = 0.7;
       this.resize();
     }
   }
 
+  private avg = 1 / 60;
+  private calmFor = 0;
+  private since = 99;
+  private limit = 1;
+  /** Ab Stufe 1: Auflösung laufend so regeln, dass 60 Bilder je Sekunde gehalten werden, nach unten wie nach oben */
+  private pace(dt: number) {
+    if (dt <= 0 || ++this.frames < 30) return; // Start und Umbau zählen nicht
+    this.avg += (Math.min(dt, 0.035) - this.avg) * 0.05;
+    this.since += dt;
+    this.calmFor = this.avg < 0.0176 ? this.calmFor + dt : 0;
+    if (this.avg > 0.0192) {
+      // gerade erst erhöht und schon zu langsam: Das war die Grenze dieses Geräts
+      if (this.since < 5) this.limit = Math.max(0.5, this.world!.scale * 0.93);
+      this.world!.slower();
+      this.avg = 1 / 60;
+      this.frames = this.calmFor = 0;
+    } else if (this.calmFor > 5) {
+      // nach einer ruhigen Minute darf es die alte Grenze noch einmal versuchen
+      if (this.since > 60) this.limit = 1;
+      if (this.world!.faster(this.limit)) this.frames = this.since = 0;
+      this.calmFor = 0;
+    }
+  }
+
   dispose() {
+    this.gone = true;
+    window.removeEventListener('keydown', this.onKey);
+    this.world?.dispose();
     this.ro.disconnect();
     this.figures.forEach((f) => f.dispose());
     this.referee.dispose();

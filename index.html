@@ -3,30 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#4a35e8">
+<meta name="theme-color" content="#ffbf02">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<title>HenryMagicLive</title>
+<link rel="icon" href="logo-rund.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-maskable.png">
+<title>Henry Magic League</title>
 <style>
 @font-face{font-family:'Saira Condensed';font-weight:600;font-display:swap;src:url(fonts/saira-condensed-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:'Saira Condensed';font-weight:800;font-display:swap;src:url(fonts/saira-condensed-latin-800-normal.woff2) format('woff2')}
 @font-face{font-family:'Saira';font-weight:100 900;font-display:swap;src:url(fonts/saira-latin-wght-normal.woff2) format('woff2')}
-/* Nachtblau als Grund, Gelb nur zum Antippen und für Ausgewähltes, Grün/Orange/Rot nur für die Sportarten */
+/* Schwarz und Gold aus dem HML-Logo. Gold: Kopf, Ausgewähltes und alles zum Antippen. Grün/Orange/Rot nur für die Sportarten */
 :root{color-scheme:dark;
-  --bg:#1a2262;--card:#28327f;--card2:#333e96;--deep:#0f1540;--ink:#141b4d;
-  --text:#fff;--muted:#b3bdec;--line:#3b479f;
-  --go:#ffd23d;--go-edge:#c98d00;--acc:#2b62ee;
-  --heart:#ff7aa8;--ok:#2fd27b;--bad:#ff6b7d;--draw:#8d98cf;
-  --edge:0 3px 0 #111748;
+  --bg:#121211;--card:#212120;--card2:#33322f;--deep:#000;--ink:#000;
+  --text:#fff;--muted:#bdb8ab;--line:#3d3b36;
+  --go:#ffbf02;--go-edge:#a87d00;--acc:#ffbf02;
+  --heart:#ff7aa8;--ok:#2fd27b;--bad:#ff6b7d;--draw:#a39e90;
+  --edge:0 3px 0 #000;
   --font:'Saira',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --num:'Saira Condensed','Arial Narrow',system-ui,sans-serif}
-/* Farbe wandert von Reiter zu Reiter: Violettblau bis Rasengrün */
-.device[data-tab=statistik]{--acc:#4a35e8}.device[data-tab=sportart]{--acc:#3a49ee}
-.device[data-tab=land]{--acc:#2b62ee}.device[data-tab=verein]{--acc:#1c72e0}
-.device[data-tab=tabelle]{--acc:#0d80cc}.device[data-tab=favoriten]{--acc:#0586a8}
-.device[data-tab=liga]{--acc:#058a80}.device[data-tab=spiel]{--acc:#0b8a50}
-.sp-football{--spc:#2fd27b}.sp-handball{--spc:#ff9f3d}.sp-american{--spc:#ff6b7d}
+.sp-football{--spc:#2fd27b}.sp-handball{--spc:#ff7a2e}.sp-american{--spc:#ff6b7d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{font-family:var(--font);font-size:17px;color:var(--text);background:var(--deep);overscroll-behavior:none;-webkit-text-size-adjust:100%}
@@ -37,37 +32,38 @@ button{cursor:pointer}
   padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 @media (min-width:560px){
   body{display:grid;place-items:center}
-  .device{width:412px;height:min(892px,96vh);border-radius:40px;border:10px solid #070a24}
+  .device{width:412px;height:min(892px,96vh);border-radius:40px;border:10px solid #090909}
 }
 main{flex:1;min-height:0;display:flex;flex-direction:column}
 
-/* Kopf: gemähte Streifen wie im Logo */
-.topbar{flex:none;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 24px;margin-bottom:-12px;position:relative;z-index:2;
-  background:repeating-linear-gradient(118deg,rgba(255,255,255,.09) 0 34px,transparent 34px 68px),var(--acc);clip-path:polygon(0 0,100% 0,100% calc(100% - 15px),0 100%);transition:background-color .25s}
-.ticon{flex:none;display:grid;place-items:center}
-.ticon svg{width:36px;height:36px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+/* Kopf: goldene Fläche mit Doppellinie, wie der Rahmen im Logo */
+.topbar{flex:none;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;margin-bottom:11px;position:relative;z-index:2;
+  background:var(--acc);color:var(--ink);box-shadow:0 5px 0 #000,0 8px 0 var(--acc),0 11px 0 #000}
+.mark{flex:none;width:74px;height:40px}
 .topbar h1{flex:1;min-width:0;margin:0;font:italic 800 38px/1 var(--num);white-space:nowrap}
-.chip{border:0;background:rgba(10,14,50,.38);border-radius:10px;padding:5px 11px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;min-height:44px;white-space:nowrap}
-.chip i{width:10px;height:10px;border-radius:50%;background:#cfd6ee}
+.chip{border:0;color:#fff;background:#000;border-radius:10px;padding:5px 11px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;min-height:44px;white-space:nowrap}
+.chip i{width:10px;height:10px;border-radius:50%;background:#d5d2cb}
 .chip.live i{background:var(--ok)}.chip.demo i{background:var(--go)}.chip.off i{background:var(--bad)}
-.iconbtn{width:44px;height:44px;border:0;background:rgba(10,14,50,.38);border-radius:10px;display:grid;place-items:center;padding:0;flex:none}
+.iconbtn{width:44px;height:44px;border:0;background:#000;border-radius:10px;display:grid;place-items:center;padding:0;flex:none}
 .iconbtn svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.shead .iconbtn{background:var(--card2)}
 .iconbtn:active{transform:translateY(2px)}
 .iconbtn.spin svg{animation:rot .8s linear infinite}
 @keyframes rot{to{transform:rotate(360deg)}}
-@media (max-width:374px){.ticon{display:none}}
+@media (max-width:374px){.topbar{gap:9px}.topbar h1{font-size:31px}}
+@media (max-width:340px){.mark{display:none}}
 
 /* Inhalt */
-.panel{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:26px 14px 24px}
+.panel{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 14px 24px}
 h2{font:italic 800 27px/1.05 var(--num);margin:28px 0 12px}
 h2:first-child{margin-top:2px}
 small,.small{font-size:14px;color:var(--muted)}
-/* Der H-Ball erklärt die Seite */
+/* Das runde Logo erklärt die Seite */
 .hint{display:flex;align-items:flex-start;gap:12px;margin:0 0 16px;font-size:16px;line-height:1.4}
 .hint img{width:52px;height:52px;flex:none}
 .hint div{position:relative;flex:1;background:#fff;color:var(--ink);border-radius:4px 16px 16px 16px;padding:11px 14px 4px}
 .hint div::before{content:"";position:absolute;left:-9px;top:0;border:10px solid transparent;border-top-color:#fff;border-right:0}
-.hint button{border:0;background:none;padding:0;min-height:42px;font-weight:700;color:#2b41d8;display:block}
+.hint button{border:0;background:none;padding:0;min-height:42px;font-weight:700;color:#7a5a00;display:block}
 .hint.shut{align-items:center;margin-bottom:10px}
 .hint.shut img{width:32px;height:32px}
 .hint.shut div{background:none;padding:0}.hint.shut div::before,.hint.shut span{display:none}
@@ -78,23 +74,23 @@ small,.small{font-size:14px;color:var(--muted)}
 .card{background:var(--card);border-radius:16px;padding:4px 10px;margin:0 0 12px}
 
 /* Einstieg ins Spiel */
-.playcard{display:flex;align-items:center;gap:14px;width:100%;border:0;text-align:left;border-radius:16px;padding:10px 16px 10px 10px;margin:0 0 6px;overflow:hidden;color:#fff;
-  background:repeating-linear-gradient(118deg,rgba(255,255,255,.1) 0 34px,transparent 34px 68px),#0b8a50;box-shadow:0 4px 0 #065a33}
-.playcard:active{transform:translateY(3px);box-shadow:0 1px 0 #065a33}
-.playcard img{width:74px;height:74px;flex:none}
+.playcard{display:flex;align-items:center;gap:14px;width:100%;border:0;text-align:left;border-radius:12px;padding:13px 16px;margin:0 0 6px;color:var(--ink);background:var(--go);box-shadow:0 4px 0 var(--go-edge)}
+.playcard:active{transform:translateY(3px);box-shadow:0 1px 0 var(--go-edge)}
+.playcard svg{width:58px;height:58px;flex:none;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.brand{display:block;width:min(100%,250px);margin:0 auto 18px}
 .playcard b{display:block;font:italic 800 29px/1 var(--num)}
 .playcard span{font-size:15px;line-height:1.25}
 
 /* Zeilen */
 .row{display:flex;align-items:center;gap:12px;min-height:64px;padding:6px 6px 6px 14px;background:var(--card);border-radius:12px;box-shadow:var(--edge);margin:0 0 9px;cursor:pointer}
-.row:active{transform:translateY(2px);box-shadow:0 1px 0 #111748}
+.row:active{transform:translateY(2px);box-shadow:0 1px 0 #141312}
 .row .grow{flex:1;min-width:0;line-height:1.2;overflow-wrap:anywhere;font-weight:600;font-size:18px}
 .row .grow small{display:block;font-weight:400}
-.chk{flex:none;width:32px;height:32px;border:3px solid #6f7cce;border-radius:9px;display:grid;place-items:center;background:var(--deep)}
+.chk{flex:none;width:32px;height:32px;border:3px solid #9d9687;border-radius:9px;display:grid;place-items:center;background:var(--deep)}
 .chk.on{background:var(--go);border-color:var(--go);animation:pop .22s}
 .chk.on::after{content:"";width:15px;height:8px;border-left:4px solid var(--ink);border-bottom:4px solid var(--ink);transform:rotate(-45deg) translate(1px,-2px)}
 .heart{flex:none;width:52px;height:52px;border:0;background:none;display:grid;place-items:center;padding:0}
-.heart svg{width:31px;height:31px;fill:none;stroke:#9aa6e4;stroke-width:3.4;stroke-linejoin:round}
+.heart svg{width:31px;height:31px;fill:none;stroke:#b9b5aa;stroke-width:3.4;stroke-linejoin:round}
 .heart svg.on{fill:var(--heart);stroke:var(--heart);animation:pop .3s}
 @keyframes pop{50%{transform:scale(1.25)}}
 .flag{width:39px;height:27px;border-radius:4px;flex:none}
@@ -135,7 +131,7 @@ small,.small{font-size:14px;color:var(--muted)}
 .trow.head .nm{font:inherit}
 .trow .nm svg{width:15px;height:15px;fill:var(--heart);stroke:var(--heart);stroke-width:3;flex:none}
 .trow .rk{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--deep);font-size:17px;font-weight:800}
-.trow.p1 .rk{background:#ffd23d;color:#5c4000}.trow.p2 .rk{background:#dfe5f2;color:#3b4563}.trow.p3 .rk{background:#f2a56e;color:#57290a}
+.trow.p1 .rk{background:#ffbf02;color:#5c4000}.trow.p2 .rk{background:#dedbd6;color:#21201e}.trow.p3 .rk{background:#f2a56e;color:#57290a}
 .num{text-align:center}
 .pts{text-align:center;font-weight:800;font-size:21px}
 .trow.head .pts{font:inherit}
@@ -153,7 +149,7 @@ small,.small{font-size:14px;color:var(--muted)}
 .ev .scs{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px;background:var(--deep);border-radius:8px;padding:0 10px}
 .sc{font:800 32px/42px var(--num);height:42px;text-align:center;color:#fff}
 .sc+.sc{border-top:2px solid var(--card)}
-.sc.l{color:#8f9bdc}
+.sc.l{color:#b1aca0}
 .sc.t{font-size:21px;height:auto;line-height:1.2;white-space:nowrap;padding:8px 0}
 .evx{grid-column:1/-1;margin-top:10px;padding-top:8px;border-top:2px solid var(--line);font-size:14px;line-height:1.45;color:var(--muted)}
 .evx a{color:#fff;font-weight:600;text-underline-offset:3px;white-space:nowrap}
@@ -194,7 +190,7 @@ small,.small{font-size:14px;color:var(--muted)}
 .dd::after{content:"";position:absolute;right:18px;top:50%;margin-top:-4px;border:8px solid transparent;border-top:10px solid #fff;border-bottom:0;pointer-events:none}
 .sheet{position:absolute;inset:0;z-index:30;display:none}
 .sheet.open{display:block}
-.sheet .bk{position:absolute;inset:0;background:rgba(8,11,40,.7)}
+.sheet .bk{position:absolute;inset:0;background:rgba(11, 10, 10,.7)}
 .sheet .box{position:absolute;left:0;right:0;bottom:0;height:88%;background:var(--bg);border-top:6px solid var(--acc);border-radius:20px 20px 0 0;display:flex;flex-direction:column;
   animation:up .22s ease-out;padding-bottom:env(safe-area-inset-bottom)}
 @keyframes up{from{transform:translateY(60px);opacity:0}}
@@ -224,7 +220,7 @@ small,.small{font-size:14px;color:var(--muted)}
 
 /* Navigation unten */
 .rail{order:2;flex:none;display:flex;background:var(--deep);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
-.rail button{flex:1;min-width:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 0 3px;border-radius:10px;color:#c3ccf5;font:600 13px/1.15 var(--num);min-height:54px}
+.rail button{flex:1;min-width:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 0 3px;border-radius:10px;color:#d3d0c9;font:600 13px/1.15 var(--num);min-height:54px}
 .rail button svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .rail button.on{background:var(--go);color:var(--ink);font-weight:800}
 .rail button:active{transform:translateY(2px)}
@@ -237,7 +233,7 @@ small,.small{font-size:14px;color:var(--muted)}
 .device[data-tab=spiel] .game{display:block}
 .device[data-tab=spiel] .panel,.device[data-tab=spiel] #chip,.device[data-tab=spiel] #refresh{display:none}
 .device.playing .topbar,.device.playing .rail{display:none}
-.device[data-tab=spiel].playing{position:fixed;inset:0;width:auto;height:auto;border:0;border-radius:0;z-index:50;background:#0e1424}
+.device[data-tab=spiel].playing{position:fixed;inset:0;width:auto;height:auto;border:0;border-radius:0;z-index:50;background:#0b0b0a}
 @media (min-width:560px) and (max-height:560px){
   .device[data-tab=spiel]{width:100vw;height:100dvh;border:0;border-radius:0}
   .device[data-tab=spiel] .topbar{display:none}
@@ -250,7 +246,7 @@ small,.small{font-size:14px;color:var(--muted)}
   <nav class="rail" id="rail" aria-label="Hauptmenü"></nav>
   <main>
     <div class="topbar">
-      <span class="ticon" id="ticon"></span>
+      <svg class="mark" viewBox="146 440 1756 949" role="img" aria-label="HML"><path fill="none" stroke="#000" stroke-width="56" d="M174 468H1874V1361H174Z"/><path d="M269 634L402 634L402 865L560 865L560 634L669 634L669 1195L560 1195L560 966L402 966L402 1195L294 1195L294 685ZM731 1195L842 629L845 629L1024 1041L1203 629L1206 629L1317 1195L1209 1195L1168 965L1067 1195L981 1195L880 965L839 1195ZM1354 634L1488 634L1488 1094L1779 1094L1726 1195L1379 1195L1379 685Z"/></svg>
       <h1 id="title">Liga</h1>
       <button class="chip" id="chip" data-act="diag" aria-label="Datenstatus"><i></i><span>…</span></button>
       <button class="iconbtn" id="refresh" data-act="refresh" aria-label="Neu laden">
@@ -270,7 +266,7 @@ small,.small{font-size:14px;color:var(--muted)}
 <script id="app">
 'use strict';
 /* =====================================================================
-   HenryMagicLive – Prototyp
+   Henry Magic League – Prototyp
    Datenquelle: TheSportsDB (kostenloser Schlüssel "3"), Fußball + Handball + NFL.
    Ohne Internet / bei Fehlern schaltet die App auf klar gekennzeichnete DEMO-Daten.
    Demo erzwingen: Datei mit ?demo=1 öffnen oder im Datenstatus umschalten.
@@ -1255,10 +1251,10 @@ async function pageStat(box,tok){
   const favs=S.favs;
   if(!favs.length){
     box.innerHTML=`${hint('Hier siehst du die Ergebnisse und Zahlen von deinen Favoriten.')}`+
-      playCard()+'<br>'+emptyBox('⭐','Du hast noch keine Favoriten.<br><small>Tippe auf ein Herz bei Ligen, Vereinen oder Ländern.</small>',`<button class="btn" data-act="nav" data-id="liga">Favoriten auswählen</button>`);
+      '<img class="brand" src="logo-hell.svg" alt="HML, Henry Magic League">'+playCard()+'<br>'+emptyBox('⭐','Du hast noch keine Favoriten.<br><small>Tippe auf ein Herz bei Ligen, Vereinen oder Ländern.</small>',`<button class="btn" data-act="nav" data-id="liga">Favoriten auswählen</button>`);
     return;
   }
-  box.innerHTML=playCard()+`<h2>Letzte Spiele</h2><div id="sres">${loading()}</div>
+  box.innerHTML='<img class="brand" src="logo-hell.svg" alt="HML, Henry Magic League">'+playCard()+`<h2>Letzte Spiele</h2><div id="sres">${loading()}</div>
     <h2>Nächste Spiele</h2><div id="snxt">${loading('')}</div>
     <h2>Statistiken von meinen Favoriten</h2><div id="ssts">${loading('Lade Zahlen …')}</div>
     <p class="legend">Sp = Spiele · P = Punkte · T = Tore · TD = Tordifferenz · GT = Gegentore<br>Kästchen rechts: die letzten 3 Spiele (✓ gewonnen, – unentschieden, ✗ verloren)<br>TV-Angaben nach den Senderrechten (Stand Oktober 2026). Einzelne Spiele können abweichen.</p>`;
@@ -1454,16 +1450,16 @@ async function loadClubBody(){
 const hintLabel=shut=>shut?'Was kann ich hier machen?':'Alles klar';
 function hint(text){
   const shut=S.noHint.includes(S.tab);
-  return `<div class="hint${shut?' shut':''}"><img src="ball.svg" alt=""><div><span>${text}</span><button data-act="hint" aria-expanded="${!shut}">${hintLabel(shut)}</button></div></div>`;
+  return `<div class="hint${shut?' shut':''}"><img src="logo-rund.svg" alt=""><div><span>${text}</span><button data-act="hint" aria-expanded="${!shut}">${hintLabel(shut)}</button></div></div>`;
 }
-const playCard=()=>`<button class="playcard" data-act="nav" data-id="spiel"><img src="ball.svg" alt=""><span><b>Selber spielen</b>Ab ins 3D-Stadion mit deinem Verein</span></button>`;
+const playCard=()=>`<button class="playcard" data-act="nav" data-id="spiel">${ICON.spiel}<span><b>Selber spielen</b>Ab ins 3D-Stadion mit deinem Verein</span></button>`;
 function buildRail(){
   $('#rail').innerHTML=TABS.map(t=>`<button data-act="nav" data-id="${t.id}" aria-label="${t.name}">${ICON[t.id]}<span>${t.name}</span></button>`).join('');
 }
 function updateRail(){
   document.querySelectorAll('#rail button').forEach(b=>b.classList.toggle('on',b.dataset.id===S.tab));
   $('#title').textContent=TABS.find(t=>t.id===S.tab).name;
-  $('#device').dataset.tab=S.tab;$('#ticon').innerHTML=ICON[S.tab];
+  $('#device').dataset.tab=S.tab;
   document.querySelector('meta[name=theme-color]').content=getComputedStyle($('#device')).getPropertyValue('--acc').trim();
 }
 function updateChip(){
@@ -1529,7 +1525,7 @@ document.addEventListener('click',e=>{
         if(!ok){toast('Erlaubnis fehlt. Bitte in den Einstellungen erlauben.');return}
         S.notif.on=true;save();render(true);toast('Benachrichtigungen an');notifCheck(true)});
       break}
-    case 'notifTest':notifShow('HenryMagicLive','So sehen deine Meldungen aus.','test');break;
+    case 'notifTest':notifShow('Henry Magic League','So sehen deine Meldungen aus.','test');break;
     case 'resetSports':snapshot();S.sports=['football','handball'];save();render(true);toast('Zurückgesetzt',true);break;
     case 'league':{
       const i=S.leagues.indexOf(id);if(i>=0)S.leagues.splice(i,1);else S.leagues.push(id);
@@ -1622,7 +1618,7 @@ async function notifCheck(force){
     if(!hits.length)return;
     if(hits.length>4){
       const nr=hits.filter(h=>h.r).length,nn=hits.length-nr;
-      await notifShow('HenryMagicLive',[nr?nr+' neue Ergebnisse':'',nn?nn+' neue Spiele':''].filter(Boolean).join(' und ')+' bei deinen Favoriten','sum');
+      await notifShow('Henry Magic League',[nr?nr+' neue Ergebnisse':'',nn?nn+' neue Spiele':''].filter(Boolean).join(' und ')+' bei deinen Favoriten','sum');
       return;
     }
     for(const h of hits){

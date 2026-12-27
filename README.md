@@ -1,4 +1,4 @@
-# HenryMagicLive
+# Henry Magic League
 
 Fußball-, Handball- und NFL-Ergebnisse (American Football) für Henry. Läuft lokal im Handy, ohne Konto und ohne Server.
 

@@ -6,6 +6,7 @@ import { PITCH } from '../game/soccer';
 import { MAX_VALUE, nameOf, skillLabel, squadOf, playerById, valueOf, type Team } from '../game/team';
 import { BEAT_WINDOW, createDrill, drillById, GATE, NO_DRILL_INPUT, PAR, parTime, reward, stepDrill, type Drill, type DrillId, type DrillInput } from '../game/training';
 import { loadSettings } from '../storage';
+import { MatchLoading } from './MatchLoading';
 import { kitsFor } from './match/kits';
 import type { DrillView, MatchScene } from './match/scene';
 import { sfx, unlockSound } from './sound';
@@ -47,6 +48,7 @@ function viewOf(d: Drill): DrillView {
 /** Ein Übungsspiel im 3D-Stadion */
 export function TrainingGame({ id, team, slot, jersey, onReward, onClose }: Props) {
   const info = drillById(id);
+  const [loaded, setLoaded] = useState(0);
   const player = team.lineup[slot];
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<MatchScene | null>(null);
@@ -74,6 +76,10 @@ export function TrainingGame({ id, team, slot, jersey, onReward, onClose }: Prop
     let dead = false;
     let scene: MatchScene | null = null;
     const loop = (last: number, acc: number, hudT: number) => (now: number) => {
+      if (scene?.level && now - last < 10.5) {
+        raf = requestAnimationFrame(loop(last, acc, hudT));
+        return;
+      }
       const dt = Math.min(0.1, (now - last) / 1000);
       let prev = drill.current;
       if (modeRef.current === 'play') {
@@ -123,12 +129,15 @@ export function TrainingGame({ id, team, slot, jersey, onReward, onClose }: Prop
       raf = requestAnimationFrame(loop(now, acc, hudT));
     };
     void Promise.all([import('./match/scene'), document.fonts?.ready])
-      .then(([{ MatchScene }]) => {
+      .then(async ([{ MatchScene }]) => {
         if (dead || !canvasRef.current) return;
         const light = loadSettings().light;
-        sceneRef.current = scene = new MatchScene(canvasRef.current, kits, ['', ''], drill.current.s, light === 'nacht' ? 2 : light === 'abend' ? 1 : 0.15, loadSettings().quality);
-        scene.drill = viewOf(drill.current);
-        scene.setView('play');
+        const made = (scene = new MatchScene(canvasRef.current, kits, ['', ''], drill.current.s, light === 'nacht' ? 2 : light === 'abend' ? 1 : 0.15, loadSettings().quality, true));
+        made.drill = viewOf(drill.current);
+        made.setView('play');
+        await made.prepare(drill.current.s, setLoaded);
+        if (dead) return;
+        sceneRef.current = made;
         setMode('intro');
         raf = requestAnimationFrame(loop(performance.now(), 0, 0));
       })
@@ -205,7 +214,7 @@ export function TrainingGame({ id, team, slot, jersey, onReward, onClose }: Prop
   return createPortal(
     <div className="soccer drill">
       <canvas ref={canvasRef} className="pitch" aria-label="Trainingsplatz" />
-      {mode === 'loading' && <div className="loading display">Trainingsplatz wird aufgebaut</div>}
+      {mode === 'loading' && <MatchLoading title="Trainingsplatz wird aufgebaut" done={loaded} />}
       {mode === 'error' && (
         <div className="matchcard full">
           <h2 className="display">Kein 3D</h2>

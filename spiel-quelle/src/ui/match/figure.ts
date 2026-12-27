@@ -1,5 +1,6 @@
 // Spielfigur: Menschenmodell mit Skelett, eigenem Trikot als Textur und aufgezeichneten Bewegungen.
 import * as THREE from 'three';
+import { rand } from './levels/rng';
 import type { SPlayer } from '../../game/soccer';
 import { ATLAS, BONES, CLIPS, HAIRS, humanGeometry, N, PART, type Clip } from './human';
 import { SKIN, type Kit } from './kits';
@@ -256,14 +257,14 @@ export class Figure {
   root = new THREE.Group();
   private bones: THREE.Bone[];
   private pose = new Float32Array(N * 4);
-  private phase = Math.random();
-  private rest = Math.random();
+  private phase = rand();
+  private rest = rand();
   private yaw = 0;
   private lean = 0;
   private speed = 0;
   private act: Act | null = null;
   private scale: number;
-  private mesh: THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  mesh: THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 
   constructor(kit: Kit, p: SPlayer) {
     this.bones = BONES.map(() => new THREE.Bone());

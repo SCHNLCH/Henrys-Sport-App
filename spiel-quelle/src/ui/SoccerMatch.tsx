@@ -1,6 +1,7 @@
 import { endWide, playWide, tellApp } from '../embed';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { loadSettings } from '../storage';
+import { loadMeter, loadSettings } from '../storage';
+import { Meter } from '../game/meter';
 import { createPortal } from 'react-dom';
 import { SOCCER_AI_SKILL, SOCCER_BONUS_POINTS, SOCCER_GOALS_TO_WIN, SOCCER_TIME_LIMIT_S, type Difficulty } from '../game/config';
 import type { Jersey } from '../game/points';
@@ -9,6 +10,8 @@ import type { SquadMember } from '../game/team';
 import type { Opponent } from '../game/tour';
 import { lightAt, WEATHER_TIP } from '../game/weather';
 import { JerseyView } from './JerseyCard';
+import { MatchLoading } from './MatchLoading';
+import { MeterBox } from './MeterBox';
 import { SoundButton } from './SoundButton';
 import { draw2d } from './match/canvas2d';
 import { kitsFor } from './match/kits';
@@ -61,6 +64,9 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
   const rawStick = useRef({ right: 0, up: 0 });
   const modeRef = useRef<Mode>('loading');
   const skipRef = useRef(false);
+  const [loaded, setLoaded] = useState(0);
+  const [meter] = useState(() => (loadMeter() ? new Meter() : null));
+  const [startMs, setStartMs] = useState(0);
   const [turnHint, setTurnHint] = useState(false);
   const [mode, setModeState] = useState<Mode>('loading');
   const [hud, setHud] = useState({ score: [0, 0] as [number, number], time: 0, hasBall: true, goal: false, name: '' });
@@ -87,10 +93,12 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
     let raf = 0;
     let dead = false;
     let scene: MatchScene | null = null;
+    const opened = performance.now();
     const cam2d = { x: PITCH.L / 2 - 12, y: PITCH.W / 2 };
 
     const run = () => {
       let last = performance.now();
+      let played = false;
       let acc = 0;
       let hudT = 0;
       let prev = stateRef.current;
@@ -150,9 +158,13 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
 
       const loop = (now: number) => {
         raf = requestAnimationFrame(loop);
+        // 120-Hz-Schirme: 60 Bilder genügen, sonst wird das Handy heiß und drosselt
+        if (scene?.level && now - last < 10.5) return;
         const dt = Math.min(0.1, (now - last) / 1000);
-        last = now;
         const m = modeRef.current;
+        if (m === 'play' && played) meter?.add(now - last);
+        played = m === 'play';
+        last = now;
         const s0 = stateRef.current;
 
         if (film && m === 'play') {
@@ -223,12 +235,20 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
     };
 
     void Promise.all([import('./match/scene'), document.fonts?.ready])
-      .then(([{ MatchScene }]) => {
-        if (!dead && canvasRef.current) sceneRef.current = scene = new MatchScene(canvasRef.current, kits, short ?? [myName, foe], stateRef.current, lightAt(sky.light, sky.seed, 0), loadSettings().quality);
+      .then(async ([{ MatchScene }]) => {
+        if (dead || !canvasRef.current) return;
+        scene = new MatchScene(canvasRef.current, kits, short ?? [myName, foe], stateRef.current, lightAt(sky.light, sky.seed, 0), loadSettings().quality, true);
+        await scene.prepare(stateRef.current, setLoaded);
+        sceneRef.current = scene;
       })
-      .catch((e) => console.warn('3D nicht verfügbar, einfache Ansicht wird benutzt', e))
+      .catch((e) => {
+        console.warn('3D nicht verfügbar, einfache Ansicht wird benutzt', e);
+        scene?.dispose();
+        scene = null;
+      })
       .finally(() => {
         if (dead) return;
+        setStartMs(performance.now() - opened);
         setMode('intro');
         run();
       });
@@ -362,7 +382,8 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
   return createPortal(
     <div className="soccer">
       <canvas ref={canvasRef} className="pitch" aria-label="Fußballfeld" />
-      {mode === 'loading' && <div className="loading display">Stadion wird aufgebaut</div>}
+      {mode === 'loading' && <MatchLoading title="Stadion wird aufgebaut" done={loaded} />}
+      {meter && mode !== 'loading' && mode !== 'intro' && <MeterBox meter={meter} scene={sceneRef} startMs={startMs} full={mode !== 'play'} />}
 
       {playing && (
         <>

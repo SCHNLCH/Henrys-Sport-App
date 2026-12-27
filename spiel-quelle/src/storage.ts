@@ -95,6 +95,28 @@ export const QUALITIES: { id: Quality; label: string }[] = [
   { id: 'sparsam', label: 'Sparsam' },
 ];
 
+/** Grafikstufe 0 bis 7. ?level=5 in der Adresse geht vor, sonst gilt die zuletzt gewählte. */
+const LEVEL = 'fussball-deal.level.v1';
+export const TOP_LEVEL = 0;
+export const MAX_LEVEL = 7;
+export const loadLevel = (low = false): number => {
+  const v = new URLSearchParams(location.search).get('level') ?? read(LEVEL) ?? (low ? '0' : String(TOP_LEVEL));
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 ? Math.min(n, MAX_LEVEL) : 0;
+};
+export const saveLevel = (n: number) => {
+  write(LEVEL, n);
+  window.dispatchEvent(new Event('grafikstufe'));
+};
+
+/** Messanzeige in der Partie: zeigt Bilder je Sekunde zum Abfotografieren */
+const METER = 'fussball-deal.messen.v1';
+export const loadMeter = (): boolean => read(METER) === 'true';
+export const saveMeter = (on: boolean) => {
+  write(METER, on);
+  window.dispatchEvent(new Event('grafikstufe'));
+};
+
 export interface Settings {
   quality: Quality;
   weather: Weather;

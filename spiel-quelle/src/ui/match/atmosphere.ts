@@ -1,5 +1,6 @@
 // Himmel, Tageslicht, Regen und Schnee für die 3D-Szene. Was das Wetter mit Ball und Spielern macht, steht in src/game/weather.ts.
 import * as THREE from 'three';
+import { rand } from './levels/rng';
 import type { Conditions } from '../../game/weather';
 
 interface Look { top: string; mid: string; low: string; fog: string; sun: string; power: number; ambient: number; env: number; lamps: number; sunDir: [number, number, number] }
@@ -24,15 +25,17 @@ export class Atmosphere {
   /** für den Rasen: wie nass, wie verschneit */
   ground = { uWet: { value: 0 }, uSnow: { value: 0 } };
   lamps = 0;
-  private sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
+  sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private rain: THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private snow: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  private hemi = new THREE.HemisphereLight('#dfeaff', '#6d7264', 1);
+  hemi = new THREE.HemisphereLight('#dfeaff', '#6d7264', 1);
   private pmrem: THREE.PMREMGenerator;
   private envScene = new THREE.Scene();
   private envSky: THREE.Mesh;
   private env: THREE.WebGLRenderTarget | null = null;
   private envKey = '';
+  /** ab Stufe 3 liefert levels/sky.ts die Spiegelungen, dann wären diese hier umsonst gerechnet */
+  replaced = false;
   private sunDir = new THREE.Vector3();
 
   constructor(private scene: THREE.Scene, renderer: THREE.WebGLRenderer, private sun: THREE.DirectionalLight, low: boolean) {
@@ -81,7 +84,7 @@ export class Atmosphere {
       const a = new Float32Array(n * copies * 4);
       const pos = new Float32Array(n * copies * 3);
       for (let i = 0; i < n; i++) {
-        const r = [Math.random(), Math.random(), Math.random(), i / n];
+        const r = [rand(), rand(), rand(), i / n];
         for (let c = 0; c < copies; c++) {
           a.set(r, (i * copies + c) * 4);
           pos[(i * copies + c) * 3 + 1] = c;
@@ -171,7 +174,7 @@ export class Atmosphere {
 
     // Spiegelungen nur neu rechnen, wenn sich der Himmel sichtbar geändert hat
     const key = `${Math.round(day * 6)}/${Math.round(storm * 4)}`;
-    if (key !== this.envKey) {
+    if (!this.replaced && key !== this.envKey) {
       this.envKey = key;
       const old = this.env;
       this.env = this.pmrem.fromScene(this.envScene, 0.03, 0.1, 60);
@@ -190,6 +193,11 @@ export class Atmosphere {
       // Box zwischen Kamera und Spielgeschehen
       w.mid.value.set(lerp(mid.x, cam.x, 0.45), 10.5, lerp(mid.z, cam.z, 0.45));
     }
+  }
+
+  /** Spiegelungen beim nächsten Bild neu rechnen */
+  stale() {
+    this.envKey = '';
   }
 
   dispose() {

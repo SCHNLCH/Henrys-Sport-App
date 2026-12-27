@@ -1,5 +1,6 @@
 import { LIGHTS, WEATHER_TIP, WEATHERS } from '../game/weather';
-import { QUALITIES, type Settings } from '../storage';
+import { useEffect, useState } from 'react';
+import { loadLevel, loadMeter, MAX_LEVEL, QUALITIES, saveLevel, saveMeter, type Settings } from '../storage';
 
 interface Props {
   settings: Settings;
@@ -20,8 +21,32 @@ function Pick<T extends string>({ label, options, value, onPick }: { label: stri
 
 /** Grafik-Schalter: gilt ab dem nächsten Spiel */
 export function QualityPicker({ settings, onSettings }: Props) {
-  return <Pick label="Grafik" options={QUALITIES} value={settings.quality} onPick={(quality) => onSettings({ ...settings, quality })} />;
+  const [level, setLevel] = useState(() => loadLevel());
+  const [meter, setMeter] = useState(loadMeter);
+  // Regler gibt es im Spiel und im Account, Tasten 0 bis 7 in der Partie: alle zeigen denselben Stand
+  useEffect(() => {
+    const sync = () => {
+      setLevel(loadLevel());
+      setMeter(loadMeter());
+    };
+    window.addEventListener('grafikstufe', sync);
+    return () => window.removeEventListener('grafikstufe', sync);
+  }, []);
+  return (
+    <>
+      <Pick label="Grafik" options={QUALITIES} value={settings.quality} onPick={(quality) => onSettings({ ...settings, quality })} />
+      <label className="opponent level">
+        <span>Stufe {level}</span>
+        <input type="range" min={0} max={MAX_LEVEL} step={1} value={level} aria-valuetext={`Stufe ${level}: ${LEVEL_NAMES[level]}`} onChange={(e) => saveLevel(Number(e.target.value))} />
+      </label>
+      <p className="muted small tip">{LEVEL_NAMES[level]}</p>
+      <Pick label="Messanzeige" options={ON_OFF} value={meter ? 'an' : 'aus'} onPick={(v) => saveMeter(v === 'an')} />
+      {meter && <p className="muted small tip">Zeigt in der Partie, wie flüssig dein Handy die Grafik schafft.</p>}
+    </>
+  );
 }
+const ON_OFF: { id: 'aus' | 'an'; label: string }[] = [{ id: 'aus', label: 'Aus' }, { id: 'an', label: 'An' }];
+const LEVEL_NAMES = ['Wie bisher, läuft auf jedem Handy', 'Neues Stadion', 'Echte Oberflächen', 'Tiefe Sonne und lange Schatten', 'Himmel und Dunst', 'Wolken', 'Nasser Platz', 'Halme und Wasser spritzen beim Schuss'];
 
 /** Wetter und Licht: fest gewählt oder langsam wechselnd */
 export function WeatherPicker({ settings, onSettings }: Props) {

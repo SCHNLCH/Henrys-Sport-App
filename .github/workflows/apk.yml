@@ -22,7 +22,7 @@ jobs:
           mkdir www
           cp apk/index.html apk/offline.html www/
           cat > capacitor.config.json <<'EOF'
-          {"appId":"de.henry.ergebnisse","appName":"HenryMagicLive","webDir":"www","backgroundColor":"#1a2262","server":{"url":"https://schnlch.github.io/Henrys-Sport-App/","errorPath":"offline.html"},"plugins":{"CapacitorHttp":{"enabled":true}}}
+          {"appId":"de.henry.ergebnisse","appName":"Henry Magic League","webDir":"www","backgroundColor":"#000000","server":{"url":"https://schnlch.github.io/Henrys-Sport-App/","errorPath":"offline.html"},"plugins":{"CapacitorHttp":{"enabled":true}}}
           EOF
           npx cap add android
           npx cap sync android
@@ -42,7 +42,7 @@ jobs:
             $IM icon-512.png -resize ${s}x${s} $R/mipmap-$n/ic_launcher_round.png
             $IM icon-maskable.png -resize ${f}x${f} $R/mipmap-$n/ic_launcher_foreground.png
           done
-          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#18B566</color>\n</resources>\n' > $R/values/ic_launcher_background.xml
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#000000</color>\n</resources>\n' > $R/values/ic_launcher_background.xml
       - name: APK bauen
         run: |
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"2.${{ github.run_number }}\"/" android/app/build.gradle
