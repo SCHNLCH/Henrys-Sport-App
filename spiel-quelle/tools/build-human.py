@@ -39,10 +39,36 @@ common = V + 0.45 * target(f'universal-{M}-averagemuscle-averageweight') + 0.55 
     + 0.7 * (0.45 * target(f'proportions/{M}-averagemuscle-averageweight-idealproportions') + 0.55 * target(f'proportions/{M}-maxmuscle-averageweight-idealproportions'))
 eth = {k: target(f'{k}-{M}') for k in ('caucasian', 'african', 'asian')}
 VAR = [common + eth['caucasian'], common + 0.85 * eth['african'] + 0.15 * eth['caucasian'], common + 0.8 * eth['asian'] + 0.2 * eth['caucasian']]
+sk = json.load(open(MH + 'rigs/default.mhskel'))
+RIGW = json.load(open(MH + 'rigs/default_weights.mhw'))['weights']
+
+# ---------- Lockere Faust: Das Modell spreizt die Finger flach ab ----------
+nrm1 = lambda v: v / np.linalg.norm(v)
+def hand_frame(B_, s):
+    """Richtung der Finger, Daumenseite, Handfläche"""
+    p = lambda b: B_[sk['joints'][sk['bones'][f'{b}.{s}']['head']]].mean(0)
+    d = nrm1(p('finger3-1') - p('wrist')); t = p('finger2-1') - p('finger5-1'); t = nrm1(t - (t @ d) * d)
+    return d, t, np.cross(d, t) * (1 if s == 'L' else -1)
+CURL = {1: (8, 18, 28), 2: (34, 48, 30), 3: (40, 52, 32), 4: (44, 54, 34), 5: (46, 54, 34)}   # Grad je Fingerglied
+def fist(B_):
+    out = B_.copy()
+    for s in 'LR':
+        _, th, palm = hand_frame(B_, s)
+        for f, deg in CURL.items():
+            q, at, prev = R.identity(), None, None
+            for k in (1, 2, 3):
+                b = sk['bones'][f'finger{f}-{k}.{s}']; h, t = (B_[sk['joints'][b[e]]].mean(0) for e in ('head', 'tail'))
+                at = h if prev is None else at + q.apply(h - prev)
+                to = palm if f > 1 else nrm1(palm + 0.7 * th * -1)
+                q = q * R.from_rotvec(nrm1(np.cross(t - h, to)) * np.radians(deg[k - 1])); prev = h
+                ws = RIGW[f'finger{f}-{k}.{s}']; i = np.array([x[0] for x in ws]); w = np.array([x[1] for x in ws])[:, None]
+                out[i] += w * (q.apply(B_[i] - h) + at - B_[i])
+    return out
+FLAT = sum(VAR) / 3
+VAR = [fist(v) for v in VAR]
 A = sum(VAR) / 3
 
 # ---------- Skelett ----------
-sk = json.load(open(MH + 'rigs/default.mhskel'))
 jp = lambda n: A[sk['joints'][n]].mean(0)
 head = lambda b: jp(sk['bones'][b]['head'])
 BONES = [('hips', None, None), ('spine', 'hips', 'spine04'), ('chest', 'spine', 'spine02'), ('neck', 'chest', 'neck01'), ('head', 'neck', 'head')]
@@ -50,8 +76,13 @@ for s in 'LR':
     BONES += [(f'clav{s}', 'chest', f'clavicle.{s}'), (f'arm{s}', f'clav{s}', f'upperarm01.{s}'), (f'fore{s}', f'arm{s}', f'lowerarm01.{s}'), (f'hand{s}', f'fore{s}', f'wrist.{s}')]
 for s in 'LR':
     BONES += [(f'thigh{s}', 'hips', f'upperleg01.{s}'), (f'shin{s}', f'thigh{s}', f'lowerleg01.{s}'), (f'foot{s}', f'shin{s}', f'foot.{s}')]
+# Drehknochen: Speiche und Elle verdrehen sich über den ganzen Unterarm, nicht erst am Handgelenk
+for s in 'LR': BONES += [(f'tw{s}', f'fore{s}', None)]
 NAMES = [b[0] for b in BONES]; ix = NAMES.index
-J = np.array([(head('upperleg01.L') + head('upperleg01.R')) / 2 if m is None else head(m) for _, _, m in BONES])
+def joint(n, m, head):
+    if m: return head(m)
+    return (head('upperleg01.L') + head('upperleg01.R')) / 2 if n == 'hips' else (head('lowerarm01.' + n[-1]) + head('wrist.' + n[-1])) / 2
+J = np.array([joint(n, m, head) for n, _, m in BONES])
 owner = {m: i for i, (_, _, m) in enumerate(BONES) if m}
 def bone_of(b):
     while b:
@@ -59,7 +90,7 @@ def bone_of(b):
         b = sk['bones'][b]['parent']
     return 0
 W = np.zeros((len(V), len(BONES)))
-for b, ws in json.load(open(MH + 'rigs/default_weights.mhw'))['weights'].items():
+for b, ws in RIGW.items():
     for i, w in ws: W[i, bone_of(b)] += w
 body = np.array(F['body']); bi = np.unique(body)
 none = np.where(W.sum(1) < 1e-6)[0]
@@ -67,6 +98,10 @@ from scipy.spatial import cKDTree
 d, n = cKDTree(A[bi]).query(A[none], k=4)
 W[none] = (W[bi[n]] * (1 / (d + 1e-3))[:, :, None]).sum(1)
 W /= W.sum(1, keepdims=True)
+for s in 'LR':
+    e, h = J[ix('fore' + s)], J[ix('hand' + s)]; t = ((A - e) @ (h - e)) / ((h - e) @ (h - e)); wf = W[:, ix('fore' + s)].copy()
+    a, b = np.clip((t - 0.12) / 0.45, 0, 1), 0.6 * np.clip((t - 0.62) / 0.38, 0, 1)
+    W[:, ix('fore' + s)] = wf * (1 - a); W[:, ix('tw' + s)] = wf * a * (1 - b); W[:, ix('hand' + s)] += wf * a * b
 
 # ---------- Teile ausschneiden ----------
 SKIN, SHIRT, SLEEVE, SHORTS, SOCK, BOOT, HAIR, EYE = range(8)
@@ -314,20 +349,43 @@ print('Punkte', len(pos), 'Dreiecke', len(T))
 # ---------- Bewegungen übertragen ----------
 MAP = dict(hips='Hips', spine='LowerBack', chest='Spine1', neck='Neck1', head='Head')
 for s, S in (('L', 'Left'), ('R', 'Right')):
-    MAP |= {f'clav{s}': S + 'Shoulder', f'arm{s}': S + 'Arm', f'fore{s}': S + 'ForeArm', f'hand{s}': S + 'Hand', f'thigh{s}': S + 'UpLeg', f'shin{s}': S + 'Leg', f'foot{s}': S + 'Foot'}
+    MAP |= {f'clav{s}': S + 'Shoulder', f'arm{s}': S + 'Arm', f'fore{s}': S + 'ForeArm', f'hand{s}': S + 'FingerBase', f'thigh{s}': S + 'UpLeg', f'shin{s}': S + 'Leg', f'foot{s}': S + 'Foot'}
 NEXT = dict(arm='fore', fore='hand', thigh='shin', shin='foot')
 def align(a, b):
     a, b = unit(a), unit(b); c = np.cross(a, b); s = np.linalg.norm(c); return R.from_rotvec(c / (s + 1e-9) * np.arctan2(s, a @ b))
+def frame(a, b):
+    """Drehung, die x auf a und z auf die Senkrechte dazu in Richtung b legt"""
+    a = unit(a); b = unit(b - (b @ a) * a); return R.from_matrix(np.stack([a, np.cross(b, a), b], 1))
+# Ruhelage der Arme im Netz: Knochenrichtung und Scharnierachse des Ellbogens, dazu die Hand mit Daumenseite
+REST = {}
+for s in 'LR':
+    a, e, h = joints[ix('arm' + s)], joints[ix('fore' + s)], joints[ix('hand' + s)]; hinge = unit(np.cross(e - a, h - e)); d, th, _ = hand_frame(FLAT, s)
+    REST[s] = dict(arm=frame(e - a, hinge), fore=frame(h - e, hinge), hand=frame(d, th), axis=unit(h - e))
+def half_twist(s, rel):
+    """halbe Drehung der Hand um die Unterarmachse"""
+    q = rel.as_quat().reshape(-1, 4); a = 2 * np.arctan2(q[:, :3] @ REST[s]['axis'], q[:, 3]); a = (a + np.pi) % (2 * np.pi) - np.pi
+    return R.from_rotvec(REST[s]['axis'] * (a / 2)[:, None])
 def retarget(f, step=4):
     n, par, off, WR, PO = bvh.load(CMU + f)
     child = lambda j: next(i for i, p in enumerate(par) if p == j)
     G = []
+    # Der Ellbogen ist in den Aufnahmen ein Scharnier: Seine Achse steht in den Daten, sie muss auf die Achse des Modells
+    hinge = {}
+    for s, S in (('L', 'Left'), ('R', 'Right')):
+        rv = (WR[n.index(S + 'Arm')].inv() * WR[n.index(S + 'ForeArm')])[2:].as_rotvec(); hinge[s] = unit(rv[np.linalg.norm(rv, axis=1) > 0.15].mean(0))
     for nm in NAMES:
+        if nm[:2] == 'tw': q = G[ix('fore' + nm[-1])]; G.append(q * half_twist(nm[-1], q.inv() * G[ix('hand' + nm[-1])])); continue
         j = n.index(MAP[nm]); base = nm[:-1] if nm[-1] in 'LR' else nm
         q = WR[j]
-        if base in NEXT: q = q * align(joints[ix(NEXT[base] + nm[-1])] - joints[ix(nm)], off[child(j)])
-        elif base == 'hand': q = q * align(joints[ix(nm)] - joints[ix('fore' + nm[-1])], off[j])
+        if base in ('arm', 'fore', 'hand'):
+            out = np.array([1.0 if nm[-1] == 'L' else -1.0, 0, 0])
+            q = q * frame(out, np.array([0, 0, 1.0]) if base == 'hand' else hinge[nm[-1]]) * REST[nm[-1]][base].inv()
+        elif base in NEXT: q = q * align(joints[ix(NEXT[base] + nm[-1])] - joints[ix(nm)], off[child(j)])
         elif base == 'foot': pass
+        if base == 'hand':
+            # Die Handmarker übertreiben das Abknicken: nur die Drehung um den Unterarm ganz, den Knick zu 45 % übernehmen
+            fo = G[ix('fore' + nm[-1])]; rel = fo.inv() * q; tw = half_twist(nm[-1], rel); tw = tw * tw
+            q = fo * R.from_rotvec((rel * tw.inv()).as_rotvec() * 0.45) * tw
         G.append(q)
     fw = WR[0].apply([0, 0, 1]); yaw = np.arctan2(fw[:, 0], fw[:, 2])
     hh = np.median(PO[1:, 0, 1])
@@ -366,6 +424,9 @@ def shot(name, f, a, b, hit, step=4, turn=0):
 cycle('walk', '016/16_15.bvh', 32, 120, 150)
 cycle('jog', '016/16_35.bvh', 32, 78, 110)
 cycle('run', '016/16_45.bvh', 32, 70, 100)
+# Sprint: Arme schwingen kräftiger als in der Aufnahme eines lockeren Laufs
+for s in 'LR':
+    q = R.from_quat(clips['run']['q'][:, ix('arm' + s)]); m = q.mean(); clips['run']['q'][:, ix('arm' + s)] = (m * R.from_rotvec((m.inv() * q).as_rotvec() * 1.5)).as_quat()
 shot('shot', '011/11_01.bvh', 372, 478, 405)
 shot('pass', '010/10_01.bvh', 566, 662, 598)
 # Ruhestand: ruhigstes Stück von 3 Sekunden, hin und zurück abgespielt
@@ -374,7 +435,12 @@ idx = np.arange(k, k + 360, 12); idx = np.concatenate([idx, idx[::-1]]); IQ = lo
 clips['idle'] = dict(q=IQ, y=(H[idx, 1] / hh - 1) * HIPH, dur=6.0)
 
 b64 = lambda a, t: base64.b64encode(np.ascontiguousarray(a).astype(t).tobytes()).decode()
-out = dict(bones=[dict(n=n, p=-1 if p is None else ix(p), j=[round(float(x), 4) for x in joints[i]]) for i, (n, p, _) in enumerate(BONES)],
+# Hängende Arme für Jubel, Grätsche und Parade: Ellbogen beugt nach vorn, Daumen zeigt nach vorn
+hang = []
+for s in 'LR':
+    dn = np.array([0, -1.0, 0]); a, f = (frame(dn, np.array([-1.0, 0, 0])) * REST[s][k].inv() for k in ('arm', 'fore')); h = frame(dn, np.array([0, 0, 1.0])) * REST[s]['hand'].inv()
+    rel = f.inv() * h; hang.append({k: [round(float(x), 5) for x in q.as_quat().ravel()] for k, q in dict(arm=a, fore=f, hand=rel, tw=half_twist(s, rel)).items()})
+out = dict(hang=hang, bones=[dict(n=n, p=-1 if p is None else ix(p), j=[round(float(x), 4) for x in joints[i]]) for i, (n, p, _) in enumerate(BONES)],
     count=len(pos), pos=b64(np.round(pos * 10000), '<i2'), var=[b64(np.round(var[:, i] * 10000), '<i2') for i in range(3)],
     nrm=b64(np.round(C['nrm'] * 127), 'i1'), uv=b64(np.round(C['uv'] * 16000), '<i2'), part=b64(C['part'], 'u1'), si=b64(o, 'u1'), sw=b64(np.round(w4 * 255), 'u1'), idx=b64(T, '<u2'),
     clips={k: dict(n=len(c['q']), dur=c['dur'], hit=c.get('hit', 0), stride=c.get('stride', 0), q=b64(np.round(c['q'] * 32767), '<i2'), y=[round(float(x), 4) for x in c['y']]) for k, c in clips.items()})

@@ -6,6 +6,8 @@ import hairData from './hair.json';
 
 interface RawClip { n: number; dur: number; hit: number; stride: number; q: string; y: number[] }
 const raw = data as unknown as {
+  /** Drehungen der Arme, bis sie gerade herunterhängen (arm, fore) und Hand samt Unterarmdrehung dazu */
+  hang: { arm: number[]; fore: number[]; hand: number[]; tw: number[] }[];
   bones: { n: string; p: number; j: [number, number, number] }[];
   count: number; pos: string; var: string[]; nrm: string; uv: string; part: string; si: string; sw: string; idx: string;
   clips: Record<ClipName, RawClip>;
@@ -17,6 +19,7 @@ const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).bu
 
 export const BONES = raw.bones;
 export const N = BONES.length;
+export const HANG = raw.hang;
 export const PART = { skin: 0, shirt: 1, sleeve: 2, shorts: 3, sock: 4, boot: 5, hair: 6, eye: 7 } as const;
 export const CLIPS = Object.fromEntries(
   Object.entries(raw.clips).map(([k, c]) => [k, { ...c, q: Float32Array.from(new Int16Array(bytes(c.q)), (v) => v / 32767) }]),

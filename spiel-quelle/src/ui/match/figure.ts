@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { rand } from './levels/rng';
 import type { SPlayer } from '../../game/soccer';
-import { ATLAS, BONES, CLIPS, hairGeometry, humanGeometry, N, PART, type Clip } from './human';
+import { ATLAS, BONES, HANG, CLIPS, hairGeometry, humanGeometry, N, PART, type Clip } from './human';
 import { type Kit } from './kits';
 import { HAIRS, image, picture, TONES } from './looks';
 
@@ -14,14 +14,15 @@ const FACE = [0, 2, 1, 1, 0];
 const id = (n: string) => BONES.findIndex((b) => b.n === n);
 const B = {
   hips: id('hips'), spine: id('spine'), chest: id('chest'), neck: id('neck'), head: id('head'),
-  clav: [id('clavL'), id('clavR')], arm: [id('armL'), id('armR')], fore: [id('foreL'), id('foreR')],
+  clav: [id('clavL'), id('clavR')], arm: [id('armL'), id('armR')], fore: [id('foreL'), id('foreR')], tw: [id('twL'), id('twR')], hand: [id('handL'), id('handR')],
   thigh: [id('thighL'), id('thighR')], shin: [id('shinL'), id('shinR')], foot: [id('footL'), id('footR')],
 };
 /** Die Figur steht im Netz mit abgespreizten Armen: Drehung, bis sie herunterhängen */
-const DOWN = [0, 1].map((s) => {
-  const v = (b: number) => new THREE.Vector3(...BONES[b].j);
-  return new THREE.Quaternion().setFromUnitVectors(v(B.fore[s]).sub(v(B.arm[s])).normalize(), new THREE.Vector3(0, -1, 0));
-});
+const hang = (k: 'arm' | 'fore' | 'hand' | 'tw') => HANG.map((h) => new THREE.Quaternion().fromArray(h[k]));
+const DOWN = hang('arm');
+const DOWN_FORE = hang('fore');
+const DOWN_HAND = hang('hand');
+const DOWN_TW = hang('tw');
 const DOWN_INV = DOWN.map((q) => q.clone().invert());
 
 function atlas(kit: Kit, p: SPlayer) {
@@ -311,8 +312,10 @@ export class Figure {
   }
   private armTo(s: number, w: number, x: number, z: number, elbow: number) {
     this.bones[B.arm[s]].quaternion.slerp(euler(x, 0, z).multiply(DOWN[s]), w);
-    qa.copy(DOWN_INV[s]).multiply(euler(elbow)).multiply(DOWN[s]);
+    qa.copy(DOWN_INV[s]).multiply(euler(elbow)).multiply(DOWN_FORE[s]);
     this.bones[B.fore[s]].quaternion.slerp(qa, w);
+    this.bones[B.tw[s]].quaternion.slerp(DOWN_TW[s], w);
+    this.bones[B.hand[s]].quaternion.slerp(DOWN_HAND[s], w);
   }
 
   private applyAct(act: Act, w: number) {

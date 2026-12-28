@@ -148,12 +148,12 @@ def small(m, k):
     return m
 def person(B_, suit, pose, hairlen, nfine):
     Jp = lambda n: B_[sk['joints'][n]].mean(0); hd_ = lambda b: Jp(sk['bones'][b]['head'])
-    JB = np.array([(hd_('upperleg01.L') + hd_('upperleg01.R')) / 2 if m is None else hd_(m) for _, _, m in BONES])
+    JB = np.array([joint(n, m, hd_) for n, _, m in BONES])
     G = [R.identity() for _ in BONES]
     for s, sg in (('L', 1), ('R', -1)):
         a, f, h = ix('arm' + s), ix('fore' + s), ix('hand' + s); up, lo = [np.array(x, float) * [sg, 1, 1] for x in pose[:2]]
         if len(pose) > 2 and sg < 0: up, lo = [np.array(x, float) * [sg, 1, 1] for x in pose[2:]]
-        G[a] = align(JB[f] - JB[a], up); G[f] = G[h] = align(JB[h] - JB[f], lo)
+        G[a] = align(JB[f] - JB[a], up); G[f] = G[h] = G[ix('tw' + s)] = align(JB[h] - JB[f], lo)
         if up[1] > 0: G[ix('clav' + s)] = R.from_rotvec([0, 0, sg * .3])
     PB = JB.copy()
     for i, (_, p_, _) in enumerate(BONES):
