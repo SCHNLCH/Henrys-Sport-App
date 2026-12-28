@@ -1,6 +1,6 @@
 // Einfache 2D-Ansicht des Finales: Rückfall, wenn das Gerät kein WebGL kann.
 import { PITCH, type SoccerState } from '../../game/soccer';
-import { SKIN, type Kit } from './kits';
+import { FOCUS, SKIN, type Kit } from './kits';
 
 // ---------------- Zeichnen ----------------
 
@@ -148,12 +148,14 @@ export function draw2d(canvas: HTMLCanvasElement | null, s: SoccerState, kits: K
         const [sx, sy] = base;
         const run = Math.hypot(p.vx, p.vy) > 1 ? Math.sin(t * 12 + p.id) : 0;
         const ctrl = p.team === 0 && p.id === s.controlled;
-        // Schatten und Teamring
+        // Schatten, Ring nur unter der gesteuerten Figur
         g.fillStyle = 'rgba(0,0,0,0.35)';
         g.beginPath(); g.ellipse(sx, sy, 0.5 * sc, 0.16 * sc, 0, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = kit.ring;
-        g.lineWidth = ctrl ? Math.max(2.5, 0.1 * sc) : Math.max(1.2, 0.05 * sc);
-        g.beginPath(); g.ellipse(sx, sy, 0.6 * sc, 0.2 * sc, 0, 0, Math.PI * 2); g.stroke();
+        if (ctrl) {
+          g.strokeStyle = FOCUS;
+          g.lineWidth = Math.max(2.5, 0.1 * sc);
+          g.beginPath(); g.ellipse(sx, sy, 0.6 * sc, 0.2 * sc, 0, 0, Math.PI * 2); g.stroke();
+        }
         const shirt = p.gk ? kit.keeper : kit.shirt;
         const sleeve = p.gk ? kit.keeper : kit.sleeve;
         const Z = (z: number) => sy - z * sc;
@@ -193,7 +195,7 @@ export function draw2d(canvas: HTMLCanvasElement | null, s: SoccerState, kits: K
         g.beginPath(); g.arc(sx, Z(1.79), 0.15 * sc, Math.PI, 0); g.fill();
         if (ctrl) {
           const bob = Math.sin(t * 6) * 0.06 * sc;
-          g.fillStyle = kits[0].ring;
+          g.fillStyle = FOCUS;
           g.beginPath();
           g.moveTo(sx, Z(2.05) + bob);
           g.lineTo(sx - 0.16 * sc, Z(2.3) + bob);

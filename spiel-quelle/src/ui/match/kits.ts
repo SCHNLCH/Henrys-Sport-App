@@ -8,19 +8,19 @@ export interface Kit {
   sleeve: string;
   shorts: string;
   text: string;
-  ring: string;
   keeper: string;
   sponsor: string;
 }
 
 export const SKIN = ['#d49a70', '#c48a5c', '#9c6340', '#69412a', '#dda982'];
-const RING = ['#21e6ff', '#ff2d95'];
+/** Die eine Farbe im Spiel: deine Figur und der Passempfänger. Alles andere bleibt neutral. */
+export const FOCUS = '#ffbf02';
 const KEEPER = ['#c6ff3d', '#ff9d2e'];
 
 function build(colors: string[], shirt: string, sponsor: string, team: Team): Kit {
   const rest = colors.filter((c) => c !== shirt);
   const text = isDark(shirt) ? '#ffffff' : '#111111';
-  return { shirt, sleeve: rest[0] ?? shirt, shorts: rest[1] ?? rest[0] ?? shirt, text, ring: RING[team], keeper: KEEPER[team], sponsor };
+  return { shirt, sleeve: rest[0] ?? shirt, shorts: rest[1] ?? rest[0] ?? shirt, text, keeper: KEEPER[team], sponsor };
 }
 
 /** Spielkleidung beider Teams aus den gebauten Trikots */

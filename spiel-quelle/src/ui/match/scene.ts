@@ -7,7 +7,7 @@ import { PITCH, type SoccerEvent, type SoccerState } from '../../game/soccer';
 import { levelChosen, loadLevel, MAX_LEVEL, saveAutoLevel, saveLevel, type Quality } from '../../storage';
 import { Atmosphere } from './atmosphere';
 import { Figure } from './figure';
-import { SKIN, type Kit } from './kits';
+import { FOCUS, SKIN, type Kit } from './kits';
 import { World } from './levels/world';
 import { glowing, lit } from './levels/shading';
 
@@ -34,7 +34,6 @@ export interface DrillView {
   aim: { x: number; y: number; fx: number; fy: number } | null;
 }
 
-const DANGER = new THREE.Color('#ff2a2a');
 function canvasTexture(w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -292,14 +291,14 @@ export class MatchScene {
       this.scene.add(f.root);
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(0.62, 0.74, 28).rotateX(-Math.PI / 2),
-        glowing(new THREE.MeshBasicMaterial({ color: kits[p.team].ring, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }), 1, 0.7),
+        glowing(new THREE.MeshBasicMaterial({ color: FOCUS, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }), 1, 0.7),
       );
       ring.position.y = 0.03;
       this.rings.push(ring);
       this.scene.add(ring);
     }
     const dark = kits.some((k) => new THREE.Color(k.shirt).getHSL({ h: 0, s: 0, l: 0 }).l < 0.12);
-    const ref: Kit = { shirt: dark ? '#e4ff3a' : '#15171c', sleeve: dark ? '#15171c' : '#2a2e36', shorts: '#15171c', text: dark ? '#e4ff3a' : '#15171c', ring: '#ffffff', keeper: '#15171c', sponsor: '' };
+    const ref: Kit = { shirt: dark ? '#e4ff3a' : '#15171c', sleeve: dark ? '#15171c' : '#2a2e36', shorts: '#15171c', text: dark ? '#e4ff3a' : '#15171c', keeper: '#15171c', sponsor: '' };
     this.referee = new Figure(ref, { ...first.players[6], id: 23, name: undefined, shirt: undefined, gk: false });
     this.scene.add(this.referee.root);
     // weicher Kontaktschatten unter den Füßen, damit niemand schwebt
@@ -317,13 +316,13 @@ export class MatchScene {
     this.scene.add(this.blobs);
     this.marker = new THREE.Mesh(
       new THREE.ConeGeometry(0.28, 0.42, 4).rotateX(Math.PI),
-      glowing(new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), 1, 0.7),
+      glowing(new THREE.MeshBasicMaterial({ color: FOCUS, toneMapped: false }), 1, 0.7),
     );
     this.scene.add(this.marker);
-    // Wer hat den Ball? Volle Scheibe und Pfeil in der Farbe des Teams
+    // Weißer Pfeil: Dort ist der Ball. Goldene Scheibe: Gleich verlierst du ihn
     this.carrier = new THREE.Mesh(
       new THREE.CircleGeometry(0.98, 36).rotateX(-Math.PI / 2),
-      glowing(new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }), 1, 0.7),
+      glowing(new THREE.MeshBasicMaterial({ color: FOCUS, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }), 1, 0.7),
     );
     this.carrier.renderOrder = 1;
     this.scene.add(this.carrier);
@@ -332,7 +331,7 @@ export class MatchScene {
     // Kleiner Pfeil am Ring: dorthin läuft und passt deine Figur
     this.aim = new THREE.Mesh(
       new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.42, 0), new THREE.Vector2(0.42, 0), new THREE.Vector2(0, 0.72)])).rotateX(-Math.PI / 2),
-      glowing(new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), 1, 0.7),
+      glowing(new THREE.MeshBasicMaterial({ color: FOCUS, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), 1, 0.7),
     );
     this.scene.add(this.aim);
 
@@ -839,9 +838,9 @@ export class MatchScene {
     g.fillStyle = '#fff';
     g.fillText(`${score[0]} : ${score[1]}`, 256, 112);
     g.font = font(36);
-    g.fillStyle = this.kits[0].ring;
+    g.fillStyle = '#ffffff';
     g.fillText(this.names[0].slice(0, 10), 90, 38);
-    g.fillStyle = this.kits[1].ring;
+    g.fillStyle = '#ffffff';
     g.fillText(this.names[1], 430, 38);
     g.fillStyle = '#ffc83d';
     g.fillText(clock, 256, 38);
@@ -997,10 +996,9 @@ export class MatchScene {
       const ctrl = p.id === cur.controlled && this.view === 'play';
       const mat = ring.material;
       const hint = this.hint === p.id;
-      mat.opacity = ctrl ? 1 : hint ? 0.95 : cur.ball.owner === p.id ? 0.95 : 0.35;
-      mat.color.set(hint || ctrl ? '#ffffff' : this.kits[p.team].ring);
+      mat.opacity = ctrl ? 1 : 0.9;
       ring.scale.setScalar(ctrl ? 1.45 + Math.sin(this.t * 6) * 0.05 : 1);
-      ring.visible = this.view === 'play';
+      ring.visible = this.view === 'play' && (ctrl || hint);
       if (ctrl) this.marker.position.set(f.root.position.x, 2.75 + Math.sin(this.t * 5) * 0.1, f.root.position.z);
     });
     this.moveReferee(cur, simDt);
@@ -1014,7 +1012,7 @@ export class MatchScene {
     this.aim.visible = !this.drill && this.view === 'play' && cur.phase !== 'over';
     this.aim.position.set(at.x + me.fy * 1.25, 0.04, at.z - me.fx * 1.25);
     this.aim.rotation.y = Math.atan2(-me.fy, me.fx);
-    this.aim.material.color.set(this.pressing ? '#2bff88' : '#ffffff');
+    this.aim.material.opacity = this.pressing ? 1 : 0.8;
     this.marker.visible = !this.drill && this.view === 'play' && cur.phase !== 'over' && cur.ball.owner !== cur.controlled;
     this.marker.rotation.y = this.t * 2;
     if (!this.drill) this.keeperDives(cur);
@@ -1229,19 +1227,20 @@ export class MatchScene {
   pressing = false;
   private carrier!: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
   private pointer!: THREE.Mesh<THREE.ConeGeometry, THREE.MeshBasicMaterial>;
-  /** Ballführer kennzeichnen. Wird der Ball knapp, blinkt die Scheibe rot. */
+  /** Ballführer kennzeichnen. Wird der Ball knapp, blinkt eine Scheibe unter deiner Figur. */
   private showCarrier(s: SoccerState) {
     const o = s.ball.owner;
     const on = o !== null && !this.drill && this.view === 'play' && s.phase !== 'over';
-    this.carrier.visible = this.pointer.visible = on;
+    // Deine eigene Figur trägt schon den goldenen Pfeil
+    this.pointer.visible = on && o !== s.controlled;
+    this.carrier.visible = false;
     if (!on) return;
     const at = this.figures[o].root.position;
     const team = s.players[o].team;
     const risk = team === 0 ? clamp(s.duel * 1.6, 0, 1) : 0;
     this.carrier.position.set(at.x, 0.025, at.z);
-    this.carrier.material.color.set(this.kits[team].ring).lerp(DANGER, risk);
-    this.carrier.material.opacity = 0.5 + risk * 0.3 * (0.5 + 0.5 * Math.sin(this.t * 22));
-    this.pointer.material.color.copy(this.carrier.material.color);
+    this.carrier.visible = risk > 0.05;
+    this.carrier.material.opacity = risk * 0.8 * (0.5 + 0.5 * Math.sin(this.t * 22));
     this.pointer.position.set(at.x, 2.85 + Math.sin(this.t * 5) * 0.1, at.z);
     this.pointer.rotation.y = this.t * 2;
   }

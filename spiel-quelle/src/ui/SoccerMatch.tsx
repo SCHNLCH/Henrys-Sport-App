@@ -5,7 +5,7 @@ import { Meter } from '../game/meter';
 import { createPortal } from 'react-dom';
 import { SOCCER_AI_SKILL, SOCCER_BONUS_POINTS, SOCCER_GOALS_TO_WIN, SOCCER_TIME_LIMIT_S, type Difficulty } from '../game/config';
 import type { Jersey } from '../game/points';
-import { createSoccer, NO_INPUT, isClear, passTarget, PITCH, soccerBonus, soccerWinner, stepSoccer, type SoccerInput, type SoccerState, type Team } from '../game/soccer';
+import { createSoccer, NO_INPUT, isClear, passTarget, PITCH, soccerBonus, soccerWinner, stepSoccer, type SoccerInput, type SoccerState } from '../game/soccer';
 import type { SquadMember } from '../game/team';
 import type { Opponent } from '../game/tour';
 import { lightAt, WEATHER_TIP } from '../game/weather';
@@ -14,7 +14,7 @@ import { MatchLoading } from './MatchLoading';
 import { MeterBox } from './MeterBox';
 import { SoundButton } from './SoundButton';
 import { draw2d } from './match/canvas2d';
-import { kitsFor } from './match/kits';
+import { FOCUS, kitsFor } from './match/kits';
 import type { MatchScene } from './match/scene';
 import { crowdLevel, sfx, startCrowd, stopCrowd, unlockSound, warmCrowd } from './sound';
 
@@ -81,7 +81,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
   const [startMs, setStartMs] = useState(0);
   const [turnHint, setTurnHint] = useState(false);
   const [mode, setModeState] = useState<Mode>('loading');
-  const [hud, setHud] = useState({ score: [0, 0] as [number, number], time: 0, hasBall: true, clear: false, trick: true, goal: false, name: '', owner: null as Team | null, who: '' });
+  const [hud, setHud] = useState({ score: [0, 0] as [number, number], time: 0, hasBall: true, clear: false, trick: true, goal: false, name: '' });
   const [call, setCall] = useState<Call | null>(null);
   const [replay, setReplay] = useState(false);
   const [stick, setStick] = useState<{ x: number; y: number; sprint: boolean } | null>(null);
@@ -203,7 +203,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
           if (s0.phase === 'over') {
             sfx.finalWhistle();
             (soccerWinner(s0) === 0 ? sfx.win : sfx.lose)();
-            setHud({ score: [...s0.score] as [number, number], time: s0.time, hasBall: false, clear: false, trick: false, goal: false, name: '', owner: null, who: '' });
+            setHud({ score: [...s0.score] as [number, number], time: s0.time, hasBall: false, clear: false, trick: false, goal: false, name: '' });
             setMode('over');
             return;
           }
@@ -242,10 +242,9 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
         hudT -= dt;
         if (hudT <= 0) {
           hudT = 0.1;
-          const o = s.ball.owner;
-          setHud({ score: [...s.score] as [number, number], time: s.time, hasBall: ourBall(s), clear: isClear(s), trick: s.skillT <= 0 && s.stamina > 0.15, goal: s.phase === 'goal', name: s.players[s.controlled].name ?? '', owner: o === null ? null : s.players[o].team, who: o === null ? '' : s.players[o].name ?? `Nummer ${s.players[o].num}` });
+          setHud({ score: [...s.score] as [number, number], time: s.time, hasBall: ourBall(s), clear: isClear(s), trick: s.skillT <= 0 && s.stamina > 0.15, goal: s.phase === 'goal', name: s.players[s.controlled].name ?? '' });
           crowdLevel(s.phase === 'goal' ? 1 : Math.max(0.1, 1 - Math.min(s.ball.x, PITCH.L - s.ball.x) / 18), s.cond.rain, s.cond.snow);
-          drawRadar(radarRef.current, s, [kits[0].ring, kits[1].ring], scene?.angle === 'seite');
+          drawRadar(radarRef.current, s, scene?.angle === 'seite');
         }
       };
       raf = requestAnimationFrame(loop);
@@ -464,11 +463,9 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
             </span>
             <span className="sbname ai">{short?.[1] ?? foe}</span>
           </div>
-          {!replay && !hud.goal && hud.owner !== null && <div className={`onball ${hud.owner === 0 ? 'me' : 'ai'}`}>{hud.who}</div>}
           <button className="iconbtn pausebtn" onClick={() => setMode('pause')} aria-label="Pause">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
           </button>
-          {!replay && !hud.goal && <canvas ref={radarRef} className="radar" width={108} height={180} aria-hidden="true" />}
         </>
       )}
 
@@ -486,7 +483,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
         </button>
       )}
 
-      {playing && !replay && !hud.goal && hud.name && <span ref={nameRef} className="ctrlname">{hud.name}</span>}
+      {playing && !replay && !hud.goal && hud.name && <span ref={nameRef} key={hud.name} className="ctrlname">{hud.name}</span>}
 
       {playing && !replay && (
         <div className={`controls${hud.goal ? ' away' : ''}`}>
@@ -555,6 +552,8 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
       {mode === 'pause' && (
         <div className="matchcard full">
           <h2 className="display">Pause</h2>
+          <canvas ref={radarRef} className="radar" width={108} height={180} role="img" aria-label="Karte: Gold bist du, Weiß dein Team, Grau der Gegner" />
+          <p className="small">Gold bist du, Weiß dein Team, Grau der Gegner.</p>
           <button className="btn primary big" onClick={() => setMode('play')}>Weiterspielen</button>
           <div className="pauserow">
             <span>Ton</span>
@@ -595,7 +594,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
 /** Kleine Übersichtskarte: zeigt auch Spieler außerhalb des Bildes */
 const clampPct = (v: number) => Math.max(6, Math.min(94, v * 100));
 
-function drawRadar(c: HTMLCanvasElement | null, s: SoccerState, col: [string, string], side = false) {
+function drawRadar(c: HTMLCanvasElement | null, s: SoccerState, side = false) {
   const g = c?.getContext('2d');
   if (!c || !g) return;
   const [cw, ch] = side ? [180, 108] : [108, 180];
@@ -625,9 +624,9 @@ function drawRadar(c: HTMLCanvasElement | null, s: SoccerState, col: [string, st
     g.fill();
   };
   for (const p of s.players) {
-    if (p.id === s.controlled) dot(p.x, p.y, 8, '#fff');
-    dot(p.x, p.y, 5, col[p.team as Team]);
+    const me = p.id === s.controlled;
+    dot(p.x, p.y, me ? 8 : 5, me ? FOCUS : p.team === 0 ? '#fff' : '#8d877a');
   }
-  if (s.ball.owner !== null) dot(s.ball.x, s.ball.y, 7, col[s.players[s.ball.owner].team]);
-  dot(s.ball.x, s.ball.y, 4, '#fff');
+  dot(s.ball.x, s.ball.y, 5, '#000');
+  dot(s.ball.x, s.ball.y, 3.5, '#fff');
 }

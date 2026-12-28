@@ -7,7 +7,7 @@ export type DrillId = 'elfmeter' | 'parade' | 'passen' | 'zirkel' | 'lauf';
 export const DRILLS: { id: DrillId; name: string; gain: string; skills: Skill[]; team?: boolean; rounds: number; how: string }[] = [
   { id: 'elfmeter', name: 'Elfmeter schießen', gain: 'Schuss', skills: ['schuss'], rounds: 5, how: 'Halte den Finger aufs Tor und ziele. Der Zielkreis wackelt: Lass im richtigen Moment los. Zielst du zu lange, ahnt der Torwart die Ecke.' },
   { id: 'parade', name: 'Schüsse halten', gain: 'Abwehr und Paraden', skills: ['abwehr'], rounds: 6, how: 'Warte auf den Schuss. Tippe dann schnell auf den roten Kreis im Tor, bevor der Ball da ist.' },
-  { id: 'passen', name: 'Passen', gain: 'Geschick', skills: ['pass'], rounds: 8, how: 'Ziele mit dem Joystick auf den Mitspieler mit dem weißen Ring und drücke Pass. Pass auf, dass kein Gegner in der Bahn steht.' },
+  { id: 'passen', name: 'Passen', gain: 'Geschick', skills: ['pass'], rounds: 8, how: 'Ziele mit dem Joystick auf den Mitspieler mit dem goldenen Ring und drücke Pass. Pass auf, dass kein Gegner in der Bahn steht.' },
   { id: 'zirkel', name: 'Zirkeltraining', gain: 'Tempo und Kondition', skills: ['tempo', 'kondition'], rounds: 10, how: 'Lauf so schnell du kannst durch alle Tore aus Hütchen. Zieh den Joystick weit raus zum Sprinten. Ein verpasstes Tor kostet Zeit.' },
   { id: 'lauf', name: 'Mannschaftslauf', gain: 'Tempo und Kondition für alle elf', skills: ['tempo', 'kondition'], team: true, rounds: 24, how: 'Die ganze Mannschaft läuft im Takt. Tippe immer genau dann, wenn der Ring den Kreis trifft. Es wird schneller.' },
 ];
