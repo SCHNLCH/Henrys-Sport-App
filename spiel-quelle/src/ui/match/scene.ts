@@ -421,13 +421,13 @@ export class MatchScene {
           diffuseColor.rgb *= 0.34 + d1 * 0.86 + d2 * 0.42;
           // Pfützen sammeln sich in flachen Stellen, Schnee legt sich ungleichmäßig
           gWet = uWet * smoothstep(0.62 - uWet * 0.1, 0.42, d3 * 0.6 + d2 * 0.4);
-          diffuseColor.rgb *= 1.0 - uWet * 0.26 - gWet * 0.22;
+          diffuseColor.rgb *= 1.0 - uWet * 0.3 - gWet * 0.08;
           gSnow = smoothstep(0.0, 0.3, uSnow * 1.25 - (d1 * 0.45 + d2 * 0.35 + d3 * 0.3));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.85, 0.93) * (0.82 + d1 * 0.3), gSnow * 0.88);
           // im Schnee werden die Linien freigeräumt und rot nachgezogen
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.09, 0.07), line * smoothstep(0.35, 0.7, uSnow) * 0.95);`,
         )
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, 0.62, uWet * 0.6), 0.34, gWet * 0.6);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, 0.62, uWet * 0.6), 0.5, gWet * 0.25);')
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>

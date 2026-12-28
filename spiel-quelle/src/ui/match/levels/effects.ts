@@ -107,8 +107,11 @@ void main(){
   float cs = clamp(dot(-V, N), 0.0, 1.0), F = 0.02 + 0.98 * pow(1.0 - cs, 5.0);
   // Wasserfilm auf den Halmen spiegelt schwächer und breiter als eine Pfütze
   float film = 0.26 * uWetness * smoothstep(0.25, 0.75, n1.r * 0.6 + n2.r * 0.4), amt = mix(film, 1.0, pu);
+  // Zwischen Halmen gibt es kein Spiegelbild, nur einen weichen Schimmer vom Himmel
+  bool grass = onTurf(p.xz);
+  if (grass) amt = 0.2 * uWetness * (0.75 + 0.5 * n1.r);
   // Wo die Spiegelung unter 1 % bliebe, genügt das Himmelslicht; das spart den Strahl auf dem größten Teil des Rasens
-  bool ray = F * amt > 0.012;
+  bool ray = !grass && F * amt > 0.012;
   // erst im Tiefenbild suchen: Spieler, Tor, Banden
   vec3 R = vec3(0.0); float hit = 0.0, t = 0.12;
   if (ray) for (int i = 0; i < 18; i++) {
@@ -119,6 +122,7 @@ void main(){
     t *= 1.36;
   }
   R = hit >= 1.0 ? min(R, mix(0.9, 4.0, pu)) : ray ? mix(stands(p, d), min(R, mix(0.9, 4.0, pu)), hit) : uAmb;
+  if (grass) { vec3 k = skyAt(normalize(vec3(d.x, max(d.y, 0.35), d.z))); R = mix(vec3(dot(k, vec3(0.3, 0.6, 0.1))), k, 0.4); }
   float lit = farShade(p) * cloudShade(p);
   vec3 H = normalize(uSunW - V);
   float sp = pow(max(dot(N, H), 0.0), mix(60.0, 1400.0, pu)) * mix(0.35 - 0.31 * uNight, 26.0, pu);

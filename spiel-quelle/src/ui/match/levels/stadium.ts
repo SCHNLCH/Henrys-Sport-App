@@ -233,13 +233,12 @@ float lines(vec2 p){
   return d;
 }
 float hole(vec2 p, vec2 c, vec2 r){ vec2 q = (p - c) / r; return exp(-dot(q, q)); }
-/** Pfützen stehen dort, wo der Rasen abgespielt ist und das Feld leicht durchhängt */
+/** Pfützen stehen nur neben dem Platz: Der Rasen selbst hat Drainage und wird bloß nass */
+bool onTurf(vec2 p){ return abs(p.x) < 27.7 && abs(p.y) < 44.3; }
 float puddle(vec2 p){
+  if (onTurf(p)) return 0.0;
   float n = texture2D(tNoise, p / 43.0 + 0.13).r * 0.55 + texture2D(tNoise, p / 13.0).g * 0.45;
-  vec2 q = vec2(p.x, ${HZ.toFixed(1)} - abs(p.y));
-  float low = 0.10 * hole(q, vec2(0.0, 5.0), vec2(8.0, 6.0)) + 0.07 * hole(p, vec2(0.0), vec2(8.0));
-  if (abs(p.x) > 27.7 || abs(p.y) > 44.3) low += 0.09;
-  return smoothstep(0.70, 0.745, n + low);
+  return smoothstep(0.70, 0.76, n + 0.05);
 }`;
 
 const GROUND = /* glsl */ `
@@ -308,7 +307,8 @@ if (dampV > 0.001 && uSnowV < 0.5) {
   // Wasser zwischen den Halmen schluckt Licht: dunkler und satter
   float l0 = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
   diffuseColor.rgb = mix(diffuseColor.rgb, max(mix(vec3(l0), diffuseColor.rgb, 1.25), 0.0) * 0.62, dampV);
-  diffuseColor.rgb *= 1.0 - pu * 0.28;
+  // stellenweise nasser, ohne sichtbare Kante
+  diffuseColor.rgb *= 1.0 - pu * 0.28 - turf * dampV * 0.16 * smoothstep(0.35, 0.75, mac.g * 0.7 + mac.r * 0.3);
   roughnessFactor = mix(mix(roughnessFactor, mix(0.62, 0.86, uNight), dampV * 0.7), 0.07, pu);
   normal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, pu * 0.96));
   if (uL > 5.5) lvAO *= mix(1.0, 0.8, pu);

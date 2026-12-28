@@ -125,6 +125,12 @@ export function lit<T extends THREE.Material>(m: T, s: Surface = {}): T {
           ${s.body ?? ''}`,
         )
         .replace('#include <lights_fragment_maps>', maps)
+        // Einzelne Punkte ohne gültige Normale ergäben schwarze Flecken: dort nur Grundfarbe mit weichem Licht
+        .replace(
+          '#include <opaque_fragment>',
+          `if ( any( isnan( outgoingLight ) ) || any( isinf( outgoingLight ) ) ) outgoingLight = diffuseColor.rgb * 0.35;
+          #include <opaque_fragment>`,
+        )
         .replace(
           '#include <aomap_fragment>',
           `#include <aomap_fragment>
