@@ -557,7 +557,10 @@ h1, h2 { margin: 0; }
 .rename { display: grid; gap: 6px; margin-top: 18px; font-weight: 600; }
 .soccer::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(120% 90% at 50% 50%, transparent 60%, rgba(6, 6, 5, 0.42)); }
 .soccer > :not(canvas.pitch) { z-index: 2; }
+/* Karte in der Partie: oben rechts, quer unten in der Mitte. Dort liegt kein Daumen */
+.radar.ingame { position: absolute; top: calc(78px + env(safe-area-inset-top, 0px)); right: 12px; width: 64px; background: rgba(11, 11, 10, 0.6); pointer-events: none; }
 @media (orientation: landscape) { .radar { width: auto; height: 88px; }
+  .radar.ingame { top: auto; right: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 50%; translate: -50% 0; width: auto; height: 76px; }
   .scoreboard { left: max(14px, env(safe-area-inset-left, 0px)); right: auto; translate: none; transform: none; width: 272px; height: 46px; margin: 0; } }
 /* Handy quer: Knöpfe in die Ecke, inaktive fast unsichtbar, kleinere Anzeigen */
 @media (orientation: landscape) and (max-height: 520px) {

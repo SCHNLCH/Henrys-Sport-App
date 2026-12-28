@@ -1,6 +1,6 @@
 import { endWide, playWide, tellApp } from '../embed';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { loadMeter, loadSettings } from '../storage';
+import { loadMap, loadMeter, loadSettings } from '../storage';
 import { Meter } from '../game/meter';
 import { createPortal } from 'react-dom';
 import { SOCCER_AI_SKILL, SOCCER_BONUS_POINTS, SOCCER_GOALS_TO_WIN, SOCCER_TIME_LIMIT_S, type Difficulty } from '../game/config';
@@ -77,6 +77,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
   const modeRef = useRef<Mode>('loading');
   const skipRef = useRef(false);
   const [loaded, setLoaded] = useState(0);
+  const [showMap] = useState(loadMap);
   const [meter] = useState(() => (loadMeter() ? new Meter() : null));
   const [startMs, setStartMs] = useState(0);
   const [turnHint, setTurnHint] = useState(false);
@@ -468,6 +469,8 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
           </button>
         </>
       )}
+
+      {showMap && mode === 'play' && !replay && !hud.goal && <canvas ref={radarRef} className="radar ingame" width={108} height={180} aria-hidden="true" />}
 
       {call && mode === 'play' && !replay && (
         <div key={call.key} className={`goalbanner ${call.cls}`} onAnimationEnd={(e) => e.target === e.currentTarget && setCall(null)} role="status">

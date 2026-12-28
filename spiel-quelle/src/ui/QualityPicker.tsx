@@ -1,6 +1,6 @@
 import { LIGHTS, WEATHER_TIP, WEATHERS } from '../game/weather';
 import { useEffect, useState } from 'react';
-import { loadLevel, loadMeter, MAX_LEVEL, QUALITIES, saveLevel, saveMeter, type Settings } from '../storage';
+import { loadLevel, loadMap, loadMeter, MAX_LEVEL, QUALITIES, saveLevel, saveMap, saveMeter, type Settings } from '../storage';
 
 interface Props {
   settings: Settings;
@@ -23,11 +23,13 @@ function Pick<T extends string>({ label, options, value, onPick }: { label: stri
 export function QualityPicker({ settings, onSettings }: Props) {
   const [level, setLevel] = useState(() => loadLevel());
   const [meter, setMeter] = useState(loadMeter);
+  const [map, setMap] = useState(loadMap);
   // Regler gibt es im Spiel und im Account, Tasten 0 bis 7 in der Partie: alle zeigen denselben Stand
   useEffect(() => {
     const sync = () => {
       setLevel(loadLevel());
       setMeter(loadMeter());
+      setMap(loadMap());
     };
     window.addEventListener('grafikstufe', sync);
     return () => window.removeEventListener('grafikstufe', sync);
@@ -40,6 +42,7 @@ export function QualityPicker({ settings, onSettings }: Props) {
         <input type="range" min={0} max={MAX_LEVEL} step={1} value={level} aria-valuetext={`Stufe ${level}: ${LEVEL_NAMES[level]}`} onChange={(e) => saveLevel(Number(e.target.value))} />
       </label>
       <p className="muted small tip">{LEVEL_NAMES[level]}</p>
+      <Pick label="Karte im Spiel" options={ON_OFF} value={map ? 'an' : 'aus'} onPick={(v) => saveMap(v === 'an')} />
       <Pick label="Messanzeige" options={ON_OFF} value={meter ? 'an' : 'aus'} onPick={(v) => saveMeter(v === 'an')} />
       {meter && <p className="muted small tip">Zeigt in der Partie, wie flüssig dein Handy die Grafik schafft.</p>}
     </>

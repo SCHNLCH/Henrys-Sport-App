@@ -119,6 +119,13 @@ export const saveLevel = (n: number) => {
 
 /** Messanzeige in der Partie: zeigt Bilder je Sekunde zum Abfotografieren */
 const METER = 'fussball-deal.messen.v1';
+/** Kleine Karte in der Partie: an, solange sie niemand ausschaltet */
+const MAP = 'fussball-deal.karte.v1';
+export const loadMap = (): boolean => read(MAP) !== 'false';
+export const saveMap = (on: boolean) => {
+  write(MAP, on);
+  window.dispatchEvent(new Event('grafikstufe'));
+};
 export const loadMeter = (): boolean => read(METER) === 'true';
 export const saveMeter = (on: boolean) => {
   write(METER, on);
