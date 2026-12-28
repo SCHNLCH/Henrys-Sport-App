@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { rand, seed } from './levels/rng';
 import { PITCH, type SoccerEvent, type SoccerState } from '../../game/soccer';
-import { loadLevel, MAX_LEVEL, saveLevel, type Quality } from '../../storage';
+import { levelChosen, loadLevel, MAX_LEVEL, saveAutoLevel, saveLevel, type Quality } from '../../storage';
 import { Atmosphere } from './atmosphere';
 import { Figure } from './figure';
 import { SKIN, type Kit } from './kits';
@@ -34,6 +34,7 @@ export interface DrillView {
   aim: { x: number; y: number; fx: number; fy: number } | null;
 }
 
+const DANGER = new THREE.Color('#ff2a2a');
 function canvasTexture(w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -316,9 +317,24 @@ export class MatchScene {
     this.scene.add(this.blobs);
     this.marker = new THREE.Mesh(
       new THREE.ConeGeometry(0.28, 0.42, 4).rotateX(Math.PI),
-      glowing(new THREE.MeshBasicMaterial({ color: kits[0].ring, toneMapped: false }), 1, 0.7),
+      glowing(new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), 1, 0.7),
     );
     this.scene.add(this.marker);
+    // Wer hat den Ball? Volle Scheibe und Pfeil in der Farbe des Teams
+    this.carrier = new THREE.Mesh(
+      new THREE.CircleGeometry(0.98, 36).rotateX(-Math.PI / 2),
+      glowing(new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }), 1, 0.7),
+    );
+    this.carrier.renderOrder = 1;
+    this.scene.add(this.carrier);
+    this.pointer = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.62, 4).rotateX(Math.PI), glowing(new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), 1, 0.7));
+    this.scene.add(this.pointer);
+    // Kleiner Pfeil am Ring: dorthin läuft und passt deine Figur
+    this.aim = new THREE.Mesh(
+      new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.42, 0), new THREE.Vector2(0.42, 0), new THREE.Vector2(0, 0.72)])).rotateX(-Math.PI / 2),
+      glowing(new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), 1, 0.7),
+    );
+    this.scene.add(this.aim);
 
     this.ball = new THREE.Mesh(new THREE.SphereGeometry(0.21, 24, 18), new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.45 }));
     this.ball.castShadow = true;
@@ -915,7 +931,8 @@ export class MatchScene {
   /** Animationen auslösen. quiet = Wiederholung (ohne Konfetti und Wackeln) */
   event(e: SoccerEvent, s: SoccerState, quiet = false) {
     if (!quiet) this.world?.event(e, s);
-    if (e.type === 'kick') this.figures[e.by].play(e.kind === 'shot' ? 'kick' : 'pass', e.kind === 'shot' ? 0.55 : 0.42);
+    if (e.type === 'kick') this.figures[e.by].play(e.kind === 'pass' ? 'pass' : 'kick', e.kind === 'pass' ? 0.42 : 0.55);
+    else if (e.type === 'skill') this.figures[e.by].play('spin', 0.42);
     else if (e.type === 'tackle') this.figures[e.by].play('slide', 0.55);
     else if (e.type === 'post' && !quiet) this.shake = 0.35;
     else if (e.type === 'goal') {
@@ -967,7 +984,7 @@ export class MatchScene {
       const f = this.figures[i];
       const q = prev.players[i];
       // nach dem Tor springen alle auf ihre Position: nicht dorthin gleiten
-const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
+      const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
       const x = wx(lerp(from.y, p.y, alpha));
       const z = wz(lerp(from.x, p.x, alpha));
       const toCam = this.view === 'celebrate' && i === this.star;
@@ -981,8 +998,8 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
       const mat = ring.material;
       const hint = this.hint === p.id;
       mat.opacity = ctrl ? 1 : hint ? 0.95 : cur.ball.owner === p.id ? 0.95 : 0.35;
-      mat.color.set(hint ? '#ffffff' : this.kits[p.team].ring);
-      ring.scale.setScalar(ctrl ? 1.25 + Math.sin(this.t * 6) * 0.06 : 1);
+      mat.color.set(hint || ctrl ? '#ffffff' : this.kits[p.team].ring);
+      ring.scale.setScalar(ctrl ? 1.45 + Math.sin(this.t * 6) * 0.05 : 1);
       ring.visible = this.view === 'play';
       if (ctrl) this.marker.position.set(f.root.position.x, 2.75 + Math.sin(this.t * 5) * 0.1, f.root.position.z);
     });
@@ -991,7 +1008,14 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
       this.showDrill(this.drill);
       this.referee.root.visible = false;
     }
-    this.marker.visible = !this.drill && this.view === 'play' && cur.phase !== 'over';
+    this.showCarrier(cur);
+    const me = cur.players[cur.controlled];
+    const at = this.figures[cur.controlled].root.position;
+    this.aim.visible = !this.drill && this.view === 'play' && cur.phase !== 'over';
+    this.aim.position.set(at.x + me.fy * 1.25, 0.04, at.z - me.fx * 1.25);
+    this.aim.rotation.y = Math.atan2(-me.fy, me.fx);
+    this.aim.material.color.set(this.pressing ? '#2bff88' : '#ffffff');
+    this.marker.visible = !this.drill && this.view === 'play' && cur.phase !== 'over' && cur.ball.owner !== cur.controlled;
     this.marker.rotation.y = this.t * 2;
     if (!this.drill) this.keeperDives(cur);
 
@@ -1200,6 +1224,28 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
     this.confetti.instanceMatrix.needsUpdate = true;
   }
 
+  private aim!: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMaterial>;
+  /** Der Mensch hält den Knopf und stellt den Gegner */
+  pressing = false;
+  private carrier!: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
+  private pointer!: THREE.Mesh<THREE.ConeGeometry, THREE.MeshBasicMaterial>;
+  /** Ballführer kennzeichnen. Wird der Ball knapp, blinkt die Scheibe rot. */
+  private showCarrier(s: SoccerState) {
+    const o = s.ball.owner;
+    const on = o !== null && !this.drill && this.view === 'play' && s.phase !== 'over';
+    this.carrier.visible = this.pointer.visible = on;
+    if (!on) return;
+    const at = this.figures[o].root.position;
+    const team = s.players[o].team;
+    const risk = team === 0 ? clamp(s.duel * 1.6, 0, 1) : 0;
+    this.carrier.position.set(at.x, 0.025, at.z);
+    this.carrier.material.color.set(this.kits[team].ring).lerp(DANGER, risk);
+    this.carrier.material.opacity = 0.5 + risk * 0.3 * (0.5 + 0.5 * Math.sin(this.t * 22));
+    this.pointer.material.color.copy(this.carrier.material.color);
+    this.pointer.position.set(at.x, 2.85 + Math.sin(this.t * 5) * 0.1, at.z);
+    this.pointer.rotation.y = this.t * 2;
+  }
+
   /** Bildposition unter den Füßen eines Spielers (Anteile 0 bis 1), für das Namensschild */
   footOf(id: number): { x: number; y: number } {
     const v = this.figures[id].root.position.clone().project(this.camera);
@@ -1256,8 +1302,8 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
         // Beim Angriff liegt der Ball links der Mitte und höher im Bild: So bleibt der Raum vor ihm frei von den Knöpfen
         const lead = clamp(-s.ball.vx * 0.2, -3, 3) + (s.ball.lastTouch === 0 ? -4.5 : s.ball.lastTouch === 1 ? 2 : 0);
         const z = clamp(b.z + lead, -L / 2 + 5, L / 2 - 8);
-        pos.set(b.x * 0.66 + 35, 20, z);
-        look.set(b.x * 0.84 + 1.2, 0, z);
+        pos.set(b.x * 0.66 + 37, 16.5, z);
+        look.set(b.x * 0.84 + 0.6, 0, z);
         fov = 28;
       } else {
         pos.set(b.x * 0.78, 16, Math.min(b.z + 17.5, L / 2 + 13));
@@ -1321,15 +1367,28 @@ const from = Math.hypot(p.x - q.x, p.y - q.y) > 2 ? p : q;
   private since = 99;
   private limit = 1;
   /** Ab Stufe 1: Auflösung laufend so regeln, dass 60 Bilder je Sekunde gehalten werden, nach unten wie nach oben */
+  /** wie oft hintereinander Sparen nicht gereicht hat */
+  private heavy = 0;
+  /** gemessene Bildzeit ohne Neustart nach jedem Sparen */
+  private real = 1 / 60;
   private pace(dt: number) {
     if (dt <= 0 || ++this.frames < 30) return; // Start und Umbau zählen nicht
     this.avg += (Math.min(dt, 0.035) - this.avg) * 0.05;
+    this.real += (Math.min(dt, 0.05) - this.real) * 0.04;
     this.since += dt;
     this.calmFor = this.avg < 0.0176 ? this.calmFor + dt : 0;
     if (this.avg > 0.0192) {
       // gerade erst erhöht und schon zu langsam: Das war die Grenze dieses Geräts
       if (this.since < 5) this.limit = Math.max(0.5, this.world!.scale * 0.93);
-      this.world!.slower();
+      // Fünfmal gespart (oder nichts mehr zu sparen) und trotzdem unter 36 Bildern: schlichtere Stufe, außer jemand hat sie selbst gewählt
+      const spent = !this.world!.slower();
+      this.heavy = this.real > 0.028 ? this.heavy + 1 : 0;
+      if ((spent || this.heavy >= 5) && this.heavy && !this.fixed && !levelChosen()) {
+        this.heavy = 0;
+        this.real = 1 / 60;
+        this.level = Math.max(0, this.stage - 2);
+        saveAutoLevel(this.stage);
+      }
       this.avg = 1 / 60;
       this.frames = this.calmFor = 0;
     } else if (this.calmFor > 5) {

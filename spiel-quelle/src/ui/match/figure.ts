@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import { rand } from './levels/rng';
 import type { SPlayer } from '../../game/soccer';
-import { ATLAS, BONES, CLIPS, HAIRS, humanGeometry, N, PART, type Clip } from './human';
-import { SKIN, type Kit } from './kits';
+import { ATLAS, BONES, CLIPS, hairGeometry, humanGeometry, N, PART, type Clip } from './human';
+import { type Kit } from './kits';
+import { HAIRS, image, picture, TONES } from './looks';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const HAIR = ['#20150d', '#4a2c14', '#a87a35', '#0e0d0d', '#5e2a14'];
-/** passend zu SKIN: Gesichtstyp (0 bis 2) */
+const HAIR = ['#5c4330', '#8d6240', '#dcb478', '#3b332e', '#a0603a'];
+/** je Hautbild: Gesichtstyp (0 bis 2) */
 const FACE = [0, 2, 1, 1, 0];
 const id = (n: string) => BONES.findIndex((b) => b.n === n);
 const B = {
@@ -23,9 +24,7 @@ const DOWN = [0, 1].map((s) => {
 });
 const DOWN_INV = DOWN.map((q) => q.clone().invert());
 
-const shade = (c: string, f: number) => `#${new THREE.Color(c).multiplyScalar(f).getHexString()}`;
-
-function atlas(kit: Kit, p: SPlayer, look: { skin: string; hair: string; style: number }) {
+function atlas(kit: Kit, p: SPlayer) {
   const c = document.createElement('canvas');
   c.width = c.height = 1024;
   const g = c.getContext('2d')!;
@@ -34,7 +33,6 @@ function atlas(kit: Kit, p: SPlayer, look: { skin: string; hair: string; style: 
   const second = p.gk ? '#1a2032' : kit.sleeve;
   const shorts = p.gk ? '#1a2032' : kit.shorts;
   const text = p.gk ? '#111111' : kit.text;
-  const rnd = (i: number) => Math.abs(Math.sin(p.id * 91.7 + i * 12.9898) * 43758.5) % 1;
   const area = (part: number, draw: (w: number, h: number) => void) => {
     const [x, y, w, h] = ATLAS[part];
     g.save();
@@ -45,34 +43,13 @@ function atlas(kit: Kit, p: SPlayer, look: { skin: string; hair: string; style: 
     draw(w, h);
     g.restore();
   };
-  const folds = (n: number, w: number, y0: number, y1: number, k = 1) => {
-    for (let i = 0; i < n; i++) {
-      const x = rnd(i) * w;
-      const y = y0 + rnd(i + 50) * (y1 - y0);
-      g.save();
-      g.translate(x, y);
-      g.rotate(-0.5 + rnd(i + 99));
-      const s = g.createLinearGradient(-22, 0, 22, 0);
-      const col = i % 2 ? '0,0,0' : '255,255,255';
-      s.addColorStop(0, `rgba(${col},0)`);
-      s.addColorStop(0.5, `rgba(${col},${0.13 * k})`);
-      s.addColorStop(1, `rgba(${col},0)`);
-      g.fillStyle = s;
-      g.beginPath();
-      g.ellipse(0, 0, 22, 85, 0, 0, 7);
-      g.fill();
-      g.restore();
-    }
-  };
-
   area(PART.shirt, (w, h) => {
     g.fillStyle = main;
     g.fillRect(0, 0, w, h);
     g.fillStyle = second;
     for (const x of [256, 768]) g.fillRect(x - 24, 190, 48, h);
-    g.fillRect(0, 0, w, 30);
+    g.fillRect(0, 0, w, 16); // Kragen
     g.fillRect(0, h - 26, w, 12);
-    folds(34, w, 150, h);
     g.fillStyle = text;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -111,7 +88,6 @@ function atlas(kit: Kit, p: SPlayer, look: { skin: string; hair: string; style: 
     g.fillRect(-4, -2, w + 8, h + 4);
     g.fillStyle = p.gk ? kit.keeper : main === shorts ? kit.sleeve : main;
     g.fillRect(w - 16, 0, 24, h);
-    folds(9, w, 40, h - 40, 1.1);
   });
   area(PART.sock, (w, h) => {
     g.fillStyle = main;
@@ -134,27 +110,9 @@ function atlas(kit: Kit, p: SPlayer, look: { skin: string; hair: string; style: 
     g.lineTo(w * 0.4, h * 0.75);
     g.fill();
   });
-  area(PART.hair, (w, h) => {
-    g.fillStyle = look.style === 4 ? shade(look.skin, 0.42) : look.hair;
-    g.fillRect(-4, -2, w + 8, h + 4);
-    for (let i = 0; i < 90; i++) {
-      g.fillStyle = i % 2 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.2)';
-      g.fillRect(rnd(i) * w, 0, 1 + rnd(i + 7) * 2, h);
-    }
-  });
-  area(PART.eye, (w, h) => {
-    g.fillStyle = '#e9e7e2';
-    g.fillRect(-4, -2, w + 8, h + 4);
-    g.fillStyle = ['#3b2413', '#2f4a63', '#3a4a2a'][FACE[(p.id * 2 + p.team) % SKIN.length] ? 0 : p.id % 3];
-    g.beginPath();
-    g.arc(w / 2, h / 2, w * 0.215, 0, 7);
-    g.fill();
-    g.fillStyle = '#080605';
-    g.beginPath();
-    g.arc(w / 2, h / 2, w * 0.1, 0, 7);
-    g.fill();
-  });
-  area(PART.skin, (w, h) => drawFace(g, w, h, look, rnd));
+  // Schatten in den Falten
+  g.globalCompositeOperation = 'multiply';
+  g.drawImage(image('schatten'), 0, 0, 1024, 1024);
 
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -163,63 +121,43 @@ function atlas(kit: Kit, p: SPlayer, look: { skin: string; hair: string; style: 
   return t;
 }
 
-/** Gesicht von vorn. Bildfeld: 17 cm breit, 25 cm hoch */
-function drawFace(g: CanvasRenderingContext2D, w: number, h: number, look: { skin: string; hair: string; style: number }, rnd: (i: number) => number) {
-  g.fillStyle = look.skin;
-  g.fillRect(-4, -2, w + 8, h + 4);
-  const m = w / 2;
-  const soft = (x: number, y: number, rx: number, ry: number, col: string, a: number) => {
-    g.save();
-    g.translate(x, y);
-    g.scale(rx, ry);
-    const s = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-    const k = new THREE.Color(col).convertLinearToSRGB();
-    const rgb = `${Math.round(k.r * 255)},${Math.round(k.g * 255)},${Math.round(k.b * 255)}`;
-    s.addColorStop(0, `rgba(${rgb},${a})`);
-    s.addColorStop(1, `rgba(${rgb},0)`);
-    g.fillStyle = s;
-    g.fillRect(-1, -1, 2, 2);
-    g.restore();
+/** Haut und Augen aus dem Hautbild, Stofffalten als Neigung, Glanz je nach Stoff */
+const SURFACE = /* glsl */ `
+uniform sampler2D tSkin, tFold;
+vec3 creased(vec3 n, vec2 uv, float k){
+  vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);
+  vec2 s0 = dFdx(uv), s1 = dFdy(uv);
+  vec3 a = cross(q1, n), b = cross(n, q0);
+  vec3 T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y;
+  float d = max(dot(T, T), dot(B, B));
+  vec2 f = (texture2D(tFold, uv).xy * 2.0 - 1.0) * k;
+  return d == 0.0 ? n : normalize(n * sqrt(max(0.05, 1.0 - dot(f, f))) + (T * f.x + B * f.y) * inversesqrt(d));
+}`;
+function dressed(map: THREE.Texture, skin: THREE.Texture, fold: THREE.Texture) {
+  const m = new THREE.MeshStandardMaterial({ map, roughness: 0.68 });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { tSkin: { value: skin }, tFold: { value: fold } });
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\n#define SKINNED ( vMapUv.y > 1.5 )`)
+      .replace('void main() {', `${SURFACE}\nvoid main() {`)
+      .replace(
+        '#include <map_fragment>',
+        `vec4 clothC = texture2D(map, vMapUv), skinC = texture2D(tSkin, vMapUv);
+        diffuseColor *= SKINNED ? skinC : clothC;`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        vec2 at = fract(vMapUv);
+        if (SKINNED) roughnessFactor = at.x > 0.56 && at.x < 0.78 && at.y > 0.17 && at.y < 0.38 ? 0.12 : 0.5;
+        else roughnessFactor = at.x > 0.66 && at.y < 0.5 ? 0.34 : 0.78;`,
+      )
+      .replace('#include <normal_fragment_maps>', `if (!SKINNED) normal = creased(normal, vMapUv, 1.0);\n#include <normal_fragment_maps>`);
   };
-  const eye = FACE_Y.eye * h;
-  const mouth = FACE_Y.mouth * h;
-  const dark = shade(look.skin, 0.45);
-  for (const s of [-1, 1]) {
-    soft(m + s * 62, eye + 2, 46, 24, dark, 0.45);
-    soft(m + s * 74, eye + 78, 44, 36, '#c4523c', 0.13);
-    soft(m + s * 17, FACE_Y.nose * h + 6, 11, 8, dark, 0.75);
-    // Braue
-    g.strokeStyle = look.style === 4 ? '#1c120b' : shade(look.hair, 0.85);
-    g.globalAlpha = 0.85;
-    g.lineWidth = 9 + rnd(3) * 4;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(m + s * 32, eye - 35);
-    g.quadraticCurveTo(m + s * 64, eye - 46 - rnd(5) * 5, m + s * 94, eye - 29);
-    g.stroke();
-    g.globalAlpha = 1;
-  }
-  if (rnd(8) > 0.45) {
-    // Bartschatten
-    soft(m, mouth + 34, 92, 62, look.hair, 0.42);
-    soft(m, mouth - 20, 46, 13, look.hair, 0.38);
-  }
-  const lip = new THREE.Color(look.skin).lerp(new THREE.Color('#8c2f2b'), 0.42);
-  g.fillStyle = `#${lip.getHexString()}`;
-  g.beginPath();
-  g.ellipse(m, mouth, 40, 13, 0, 0, 7);
-  g.fill();
-  g.strokeStyle = shade(look.skin, 0.25);
-  g.lineWidth = 3;
-  g.beginPath();
-  g.moveTo(m - 38, mouth - 1);
-  g.quadraticCurveTo(m, mouth + 4, m + 38, mouth - 1);
-  g.stroke();
+  return m;
 }
-/** Höhen im Bildfeld (0 = oben) */
-const FACE_Y = { eye: 0.56, nose: 0.71, mouth: 0.803 };
 
-export type Act = { kind: 'kick' | 'pass' | 'slide' | 'dive' | 'cheer' | 'sad'; t: number; dur: number; side: number };
+export type Act = { kind: 'kick' | 'pass' | 'slide' | 'dive' | 'cheer' | 'sad' | 'spin'; t: number; dur: number; side: number };
 
 const qa = new THREE.Quaternion();
 const qb = new THREE.Quaternion();
@@ -265,6 +203,8 @@ export class Figure {
   private act: Act | null = null;
   private scale: number;
   mesh: THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  hair: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
+  private own: THREE.Texture[];
 
   constructor(kit: Kit, p: SPlayer) {
     this.bones = BONES.map(() => new THREE.Bone());
@@ -273,12 +213,20 @@ export class Figure {
       this.bones[i].position.set(b.j[0] - o[0], b.j[1] - o[1], b.j[2] - o[2]);
       if (b.p >= 0) this.bones[b.p].add(this.bones[i]);
     });
-    const tone = (p.id * 2 + p.team) % SKIN.length;
+    const tone = (p.id * 2 + p.team) % TONES;
     const face = FACE[tone];
-    const hair = face === 0 ? HAIR[(p.id * 3 + p.team) % HAIR.length] : HAIR[p.id % 2 ? 0 : 3];
-    const style = (p.id + p.team * 2) % HAIRS;
-    const mat = new THREE.MeshStandardMaterial({ map: atlas(kit, p, { skin: SKIN[tone], hair, style }), roughness: 0.68 });
-    this.mesh = new THREE.SkinnedMesh(humanGeometry(face, style), mat);
+    // dunkle Hauttypen: kurz geschoren oder Locken; helle: vier Schnitte und kurz geschoren
+    const style = face === 1 ? [4, 3, 4, 1][(p.id + p.team) % 4] : [0, 1, 2, 0, 4, 2, 1][(p.id * 3 + p.team * 2) % 7];
+    this.own = [atlas(kit, p), picture(`haut${tone}`), picture('falten', false)];
+    this.mesh = new THREE.SkinnedMesh(humanGeometry(face), dressed(this.own[0], this.own[1], this.own[2]));
+    if (style < HAIRS - 1) {
+      const map = picture(`haar${style}`);
+      this.own.push(map);
+      const color = face === 0 ? HAIR[(p.id * 3 + p.team) % HAIR.length] : HAIR[3];
+      this.hair = new THREE.Mesh(hairGeometry(face, style), new THREE.MeshStandardMaterial({ map, color, alphaTest: 0.35, bumpMap: map, bumpScale: 2.5, side: THREE.DoubleSide, roughness: 0.62 }));
+      this.hair.receiveShadow = true;
+      this.bones[B.head].add(this.hair);
+    }
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.9);
@@ -395,6 +343,10 @@ export class Figure {
         this.to(B.thigh[s], w, s ? -0.7 : 0.1);
         this.to(B.shin[s], w, s ? 1.1 : 0.3);
       }
+    } else if (act.kind === 'spin') {
+      // Drehung um den Ball, Arme halten die Balance
+      this.root.rotation.y = this.yaw + k * k * (3 - 2 * k) * Math.PI * 2;
+      for (const s of [0, 1]) this.armTo(s, w * 0.7, -0.1, out[s] * 0.9, -0.5);
     } else if (act.kind === 'cheer') {
       const beat = act.t * 5.2;
       const hop = Math.max(0, Math.sin(beat));
@@ -426,7 +378,9 @@ export class Figure {
 
   dispose() {
     this.mesh.geometry.dispose();
-    this.mesh.material.map?.dispose();
+    this.own.forEach((t) => t.dispose());
+    this.hair?.geometry.dispose();
+    this.hair?.material.dispose();
     this.mesh.material.dispose();
     this.mesh.skeleton.dispose();
   }

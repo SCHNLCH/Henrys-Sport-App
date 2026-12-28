@@ -39,6 +39,8 @@ export interface SPlayer {
   run?: { x: number; y: number; pace: number; t: number };
   /** Halt auf dem Platz, 1 = trocken */
   grip: number;
+  /** Sekunden bis zum nächsten Zweikampf: nach Ballverlust oder verfehlter Grätsche */
+  stun: number;
 }
 
 export interface Ball {
@@ -54,12 +56,17 @@ export interface Ball {
   /** Spieler, der den Ball gerade nicht annehmen darf (eben geschossen), und wie lange noch */
   blockId: number | null;
   blockT: number;
+  /** Sekunden, in denen die Gegner den gespielten Pass noch nicht lesen */
+  readT: number;
+  /** Sekunden, in denen der freigespitzelte Ball niemandem gehört */
+  freeT: number;
 }
 
 export type SoccerEvent =
   /** by = letzter Spieler am Ball (null, wenn unbekannt) */
   | { type: 'goal'; team: Team; by: number | null }
-  | { type: 'kick'; team: Team; kind: 'shot' | 'pass'; by: number }
+  | { type: 'kick'; team: Team; kind: 'shot' | 'pass' | 'clear'; by: number }
+  | { type: 'skill'; team: Team; by: number }
   | { type: 'tackle'; team: Team; by: number }
   | { type: 'save'; team: Team; by: number }
   | { type: 'post' }
@@ -84,6 +91,14 @@ export interface SoccerState {
   receiver: number | null;
   /** Knopf kurz vor der Ballannahme gedrückt: wird direkt danach ausgeführt */
   queued: { kind: 'shoot' | 'pass' | 'through'; t: number } | null;
+  /** Zweikampf um den Ball: 0 = sicher, 1 = verloren */
+  duel: number;
+  /** Sekunden bis zum nächsten Trick */
+  skillT: number;
+  /** Sekunden, in denen der Antritt nach dem Trick noch wirkt */
+  burstT: number;
+  /** Sekunden, in denen der neue Ballführer den Ball nicht verlieren kann */
+  guard: number;
   skill: number;
   weather: Weather;
   /** Startwert der Partie: bestimmt, wann das Wetter umschlägt */
@@ -106,16 +121,38 @@ export interface SoccerInput {
   through?: boolean;
   /** anderen Feldspieler steuern (nur ohne Ball) */
   swap?: boolean;
+  /** Knopf halten ohne Ball: den Ballführer von selbst stellen, der Joystick lenkt mit */
+  press?: boolean;
+  /** Knopf halten ohne Ball: der nächste Mitspieler geht mit auf den Ballführer */
+  second?: boolean;
+  /** Trick: kurze Drehung mit Antritt am Gegner vorbei (nur mit Ball) */
+  skill?: boolean;
 }
 export const NO_INPUT: SoccerInput = { mx: 0, my: 0, shoot: false, pass: false };
 
 const SPEED = { human: 7.6, ai: 7.2, withBall: 0.86, gk: 6 };
 /** [ANNAHME] Sprint: Tempo, Verbrauch und Erholung pro Sekunde */
 const SPRINT = { boost: 1.25, drain: 0.36, recover: 0.2 };
+/** [ANNAHME] Trick: Pause bis zum nächsten, Dauer und Stärke des Antritts, Reichweite, Chance je nach Gegner, Ausdauer */
+const SKILL = { pause: 2.5, burst: 0.45, boost: 1.45, reach: 2.6, stun: 0.8, cost: 0.15 };
+/** [ANNAHME] So weit vor der Mittellinie wird aus dem Schuss ein Befreiungsschlag */
+const CLEAR_LINE = 6;
+/** [ANNAHME] So viel stärker drückt der gerufene zweite Mann */
+const SECOND = { speed: 1.05, duel: 0.6 };
+/** [ANNAHME] Stellen per Knopf läuft von selbst, dafür ist der Zweikampf schwächer als von Hand (3) */
+const PRESS = 0.75;
 const GRAVITY = 20;
 const KICKOFF_T = 1.2;
 /** [ANNAHME] So lange steht der gewählte Spieler nach dem Loslassen, bevor er von selbst läuft */
 const AUTO_AFTER = 0.3;
+/** [ANNAHME] Zweikampf. Sekunden, bis der Ball weg ist, wenn der Gegner davor, daneben oder dahinter steht */
+const DUEL = { front: 0.6, side: 1.5, back: 6, reach: 1.35, calm: 1.2, guard: 0.9, stun: 1.1, miss: 0.7 };
+/** Mindestens so viele Sekunden früher am Ball, bevor die Steuerung ungefragt wechselt */
+const SWITCH = { loose: 0.35, defend: 0.9, pause: 1.1 };
+/** [ANNAHME] Pass: Reaktionszeit der Gegner und wie nah der Ball an ihnen vorbeirollen muss, damit sie ihn erwischen */
+const PASS = { read: 0.45, reach: 1.35, cut: 0.6 };
+/** [ANNAHME] So schnell springt der Ball nach einem Zweikampf von der Seite oder von hinten frei */
+const POKE = 7;
 const GOAL_T = 2.8; // Zeit für den Jubel
 
 // Aufstellung 4-3-3 (Team 0, Anteile von Länge/Breite): Torwart, 4 Abwehr, 3 Mittelfeld, 3 Sturm
@@ -166,12 +203,13 @@ export function createSoccer(skill = SOCCER_AI_SKILL[AI_DIFFICULTY], squads: (Sq
         homeX,
         homeY,
         grip: 1,
+        stun: 0,
       });
     });
   }
   const s: SoccerState = {
     players,
-    ball: { x: PITCH.L / 2, y: PITCH.W / 2, z: 0, vx: 0, vy: 0, vz: 0, owner: null, lastTouch: null, lastTouchId: null, blockId: null, blockT: 0 },
+    ball: { x: PITCH.L / 2, y: PITCH.W / 2, z: 0, vx: 0, vy: 0, vz: 0, owner: null, lastTouch: null, lastTouchId: null, blockId: null, blockT: 0, readT: 0, freeT: 0 },
     score: [0, 0],
     time: 0,
     phase: 'kickoff',
@@ -179,10 +217,14 @@ export function createSoccer(skill = SOCCER_AI_SKILL[AI_DIFFICULTY], squads: (Sq
     kickoffTeam: 0,
     controlled: 9,
     switchT: 0,
+    skillT: 0,
+    burstT: 0,
     stamina: 1,
     idleT: 0,
     receiver: null,
     queued: null,
+    duel: 0,
+    guard: 0,
     skill,
     ...sky,
     cond: DRY,
@@ -199,6 +241,7 @@ function resetKickoff(s: SoccerState, team: Team): SoccerState {
     p.y = p.homeY;
     p.vx = p.vy = 0;
     p.run = undefined;
+    p.stun = 0;
     p.fx = dirSign(p.team);
     p.fy = 0;
     // in der eigenen Hälfte bleiben; wer nicht anstößt, wartet außerhalb des Mittelkreises
@@ -209,11 +252,13 @@ function resetKickoff(s: SoccerState, team: Team): SoccerState {
   const striker = s.players.find((p) => p.team === team && p.num === 9)!;
   striker.x = PITCH.L / 2 - dirSign(team) * 0.7;
   striker.y = PITCH.W / 2;
-  s.ball = { x: PITCH.L / 2, y: PITCH.W / 2, z: 0, vx: 0, vy: 0, vz: 0, owner: striker.id, lastTouch: team, lastTouchId: striker.id, blockId: null, blockT: 0 };
+  s.ball = { x: PITCH.L / 2, y: PITCH.W / 2, z: 0, vx: 0, vy: 0, vz: 0, owner: striker.id, lastTouch: team, lastTouchId: striker.id, blockId: null, blockT: 0, readT: 0, freeT: 0 };
   s.kickoffTeam = team;
   s.phase = 'kickoff';
   s.receiver = null;
   s.queued = null;
+  s.duel = 0;
+  s.guard = DUEL.guard;
   s.phaseT = KICKOFF_T;
   s.controlled = team === 0 ? striker.id : s.players.find((p) => p.team === 0 && p.num === 9)!.id;
   return s;
@@ -239,6 +284,7 @@ function kick(s: SoccerState, p: SPlayer, dx: number, dy: number, power: number,
   b.lastTouchId = p.id;
   b.blockId = p.id;
   b.blockT = 0.35;
+  b.readT = 0;
   s.receiver = null;
   s.switchT = 0; // Ball ist unterwegs: sofort den passenden Spieler anwählen
 }
@@ -303,13 +349,40 @@ function bestPassTarget(s: SoccerState, p: SPlayer, prefX = 0, prefY = 0): SPlay
       return along > 1 && along < d && Math.abs((o.x - p.x) * dy - (o.y - p.y) * dx) / d < 1.2 + along * 0.05;
     }).length;
     const want = prefX || prefY ? (dx * sign * prefX + dy * prefY) / (d * (len(prefX, prefY) || 1)) : 0;
-    const score = forward * 1.2 + Math.min(nearestOpp, 6) * 0.35 - d * 0.035 + want * 2.2 - blocked * 1.6;
+    const score = forward * 1.2 + Math.min(nearestOpp, 6) * 0.35 - d * 0.035 + want * 3.4 - blocked * 1.6;
     if (score > bestScore) {
       bestScore = score;
       best = m;
     }
   }
   return best;
+}
+
+/** In der eigenen Hälfte wird „Schuss“ zu „Klären“ */
+export const isClear = (s: SoccerState) => s.ball.owner === s.controlled && s.players[s.controlled].x < PITCH.L / 2 - CLEAR_LINE;
+
+/** Befreiungsschlag: hoch und weit nach vorne, der Joystick bestimmt die Seite */
+function clearBall(s: SoccerState, p: SPlayer, my: number, charge: number) {
+  kick(s, p, dirSign(p.team), my * 0.8, 21 + 7 * charge, 10);
+  s.events.push({ type: 'kick', team: p.team, kind: 'clear', by: p.id });
+}
+
+function skillMove(s: SoccerState, p: SPlayer, mx: number, my: number, rng: Rng) {
+  if (s.skillT > 0 || s.stamina < SKILL.cost) return;
+  s.skillT = SKILL.pause;
+  s.stamina -= SKILL.cost;
+  s.burstT = SKILL.burst;
+  s.duel = 0;
+  const m = len(mx, my);
+  const x = m > 0.2 ? mx / m : p.fx;
+  const y = m > 0.2 ? my / m : p.fy;
+  const v = SPEED.human * SKILL.boost * SPEED.withBall;
+  p.vx = x * v;
+  p.vy = y * v;
+  // Gute Gegner fallen seltener darauf herein
+  for (const o of s.players)
+    if (o.team !== p.team && !o.gk && len(o.x - p.x, o.y - p.y) < SKILL.reach && rng() < 1.15 - s.skill * 0.6) o.stun = SKILL.stun;
+  s.events.push({ type: 'skill', team: p.team, by: p.id });
 }
 
 function pass(s: SoccerState, p: SPlayer, target: SPlayer, ahead = 0) {
@@ -323,6 +396,7 @@ function pass(s: SoccerState, p: SPlayer, target: SPlayer, ahead = 0) {
   if (d > 24) kick(s, p, tx - p.x, ty - p.y, d * 0.9 * quick, 9);
   else kick(s, p, tx - p.x, ty - p.y, clamp(5.5 + d * 1.1, 10, 32) * quick * effects(s.cond).pass, 0.3);
   s.receiver = target.id;
+  s.ball.readT = PASS.read;
   s.events.push({ type: 'kick', team: p.team, kind: 'pass', by: p.id });
 }
 
@@ -516,9 +590,11 @@ export function stepSoccer(prev: SoccerState, input: SoccerInput, dt: number, rn
     // Zeit bis zum Ball; beim Verteidigen zählt der Punkt etwas näher am eigenen Tor
     const cost = (p: SPlayer) => (owner ? len(p.x - (b.x - 2), p.y - b.y) / SPEED.human : intercept(s, p, SPEED.human).t);
     const best = mine.map((p) => ({ p, c: cost(p) })).sort((x, y) => x.c - y.c)[0];
-    if (best.p.id !== s.controlled && cost(s.players[s.controlled]) - best.c > 0.3) {
+    // Wer gerade lenkt, behält seinen Spieler, solange ein anderer nicht klar besser steht
+    const lead = owner && len(input.mx, input.my) > 0.12 ? SWITCH.defend : SWITCH.loose;
+    if (best.p.id !== s.controlled && cost(s.players[s.controlled]) - best.c > lead) {
       s.controlled = best.p.id;
-      s.switchT = 0.5; // kein Flackern
+      s.switchT = SWITCH.pause; // kein Flackern
     }
   }
   if (input.swap && !(owner && owner.team === 0)) {
@@ -532,17 +608,20 @@ export function stepSoccer(prev: SoccerState, input: SoccerInput, dt: number, rn
   if (s.queued && (s.queued.t -= dt) <= 0) s.queued = null;
   if (!owner && (input.shoot || input.pass || input.through)) s.queued = { kind: input.shoot ? 'shoot' : input.pass ? 'pass' : 'through', t: 0.6 };
   if (owner && owner.team === 1) s.queued = null;
-  const sprinting = !!input.sprint && s.stamina > 0 && len(input.mx, input.my) > 0.3;
+  s.skillT = Math.max(0, s.skillT - dt);
+  s.burstT = Math.max(0, s.burstT - dt);
+  const sprinting = s.stamina > 0 && ((!!input.sprint && len(input.mx, input.my) > 0.3) || (!!input.press && owner?.team === 1));
   s.stamina = clamp(s.stamina + (sprinting ? -SPRINT.drain * (1 - 0.35 * edge(s.players[s.controlled], 'kondition')) : SPRINT.recover) * dt, 0, 1);
 
   s.idleT = len(input.mx, input.my) > 0.12 ? 0 : s.idleT + dt;
-  const auto = s.idleT > AUTO_AFTER;
+  const auto = s.idleT > AUTO_AFTER && !(input.press && owner?.team === 1);
 
   // Pro Team: wer geht zum Ball, wer sichert dahinter ab?
   const chaser: Record<Team, number> = { 0: -1, 1: -1 };
   const second: Record<Team, number> = { 0: -1, 1: -1 };
   for (const t of [0, 1] as Team[]) {
     if (owner && owner.team === t) continue;
+    if (!owner && b.readT > 0 && b.lastTouch !== t) continue;
     const field = s.players.filter((p) => p.team === t && !p.gk && !(t === 0 && p.id === s.controlled));
     const cost = new Map(field.map((p) => [p.id, owner ? len(p.x - b.x - b.vx * 0.35, p.y - b.y - b.vy * 0.35) : intercept(s, p, SPEED.ai).t]));
     field.sort((a, c) => cost.get(a.id)! - cost.get(c.id)!);
@@ -570,20 +649,26 @@ export function stepSoccer(prev: SoccerState, input: SoccerInput, dt: number, rn
   for (const p of s.players) {
     const isHuman = p.team === 0 && p.id === s.controlled;
     const hasBall = b.owner === p.id;
-    const speed = (isHuman ? SPEED.human * (sprinting ? SPRINT.boost : 1) : SPEED.ai * (p.team === 1 ? s.skill + 0.12 : 0.95)) * (hasBall ? SPEED.withBall : 1) * ground.speed * (1 + edge(p, 'tempo') * 0.14);
+    p.stun = Math.max(0, p.stun - dt);
+    const speed = (p.stun > 0 ? 0.7 : 1) * (isHuman ? SPEED.human * (hasBall && s.burstT > 0 ? SKILL.boost : sprinting ? SPRINT.boost : 1) : SPEED.ai * (p.team === 1 ? s.skill + 0.12 : 0.95)) * (hasBall ? SPEED.withBall : 1) * ground.speed * (1 + edge(p, 'tempo') * 0.14);
 
     if (isHuman) {
       const m = len(input.mx, input.my);
       const mx = m > 1 ? input.mx / m : input.mx;
       const my = m > 1 ? input.my / m : input.my;
-      const k = Math.min(1, dt * 12 * p.grip);
+      const k = Math.min(1, dt * 17 * p.grip);
       let gx = mx * speed;
       let gy = my * speed;
       // Ohne Joystick läuft er von selbst weiter: mit Ball nach vorne, ohne Ball stellen oder anbieten
-      const alone = auto && (owner || s.ball.lastTouch !== 0);
+      const chase = !!input.press && owner?.team === 1;
+      const alone = chase || (auto && (owner || s.ball.lastTouch !== 0));
       if (alone) {
         if (hasBall) dribble(s, p, speed * 0.8, dt, 16);
-        else if (owner && owner.team === 1) press(s, p, 1.6, speed * 0.9, dt);
+        else if (chase) {
+          press(s, p, 0.9, speed, dt);
+          p.vx += gx * 0.25 * k;
+          p.vy += gy * 0.25 * k;
+        } else if (owner && owner.team === 1) press(s, p, 1.6, speed * 0.9, dt);
         else if (!owner) {
           const at = intercept(s, p, speed);
           moveToward(p, at.x, at.y, speed, dt);
@@ -596,7 +681,7 @@ export function stepSoccer(prev: SoccerState, input: SoccerInput, dt: number, rn
         const dy = at.y - p.y;
         const d = len(dx, dy) || 1;
         const v = Math.min(speed, d * 5);
-        const help = m < 0.25 ? 1 : 0.55;
+        const help = m < 0.25 ? 1 : 0.4;
         gx = gx * (1 - help) + (dx / d) * v * help;
         gy = gy * (1 - help) + (dy / d) * v * help;
       }
@@ -606,20 +691,26 @@ export function stepSoccer(prev: SoccerState, input: SoccerInput, dt: number, rn
       }
       const q = hasBall ? s.queued?.kind : undefined;
       if (hasBall) s.queued = null;
-      if (hasBall && (input.shoot || q === 'shoot')) shoot(s, p, clamp(my, -1, 1), 0.9, rng, clamp(input.power ?? 0.5, 0, 1));
+      if (hasBall && input.skill) skillMove(s, p, mx, my, rng);
+      if (hasBall && (input.shoot || q === 'shoot') && isClear(s)) clearBall(s, p, clamp(my, -1, 1), clamp(input.power ?? 0.5, 0, 1));
+      else if (hasBall && (input.shoot || q === 'shoot')) shoot(s, p, clamp(my, -1, 1), 0.9, rng, clamp(input.power ?? 0.5, 0, 1));
       else if (hasBall && (input.pass || input.through || q)) {
         const t = bestPassTarget(s, p, mx, my);
         if (t) pass(s, p, t, input.through || q === 'through' ? 8 : 0);
-      } else if (!hasBall && (input.shoot || input.pass) && owner && owner.team === 1) {
+      } else if (!hasBall && input.shoot && owner && owner.team === 1) {
         // Grätsche: nah dran = gute Chance
-        if (len(owner.x - p.x, owner.y - p.y) < 2.2 * ground.slide && rng() < 0.7) steal(s, p);
+        // Grätsche von hinten gelingt selten; daneben heißt kurz aus dem Spiel
+        if (p.stun <= 0 && s.guard <= 0 && len(owner.x - p.x, owner.y - p.y) < 2.2 * ground.slide) {
+          if (rng() < (facing(owner, p) < -0.35 ? 0.3 : 0.7)) steal(s, p);
+          else p.stun = DUEL.miss;
+        }
       }
     } else if (p.gk) {
       aiKeeper(s, p, dt, rng);
     } else if (hasBall) {
       aiWithBall(s, p, speed, dt, rng);
     } else if (chaser[p.team] === p.id) {
-      if (owner) press(s, p, p.team === 0 && distTo(s.players[s.controlled], b) < 3 ? 2.2 : 0, speed, dt);
+      if (owner) press(s, p, p.team === 0 && !input.second && distTo(s.players[s.controlled], b) < 3 ? 2.2 : 0, p.team === 0 && input.second ? speed * SECOND.speed : speed, dt);
       else {
         const at = intercept(s, p, speed);
         moveToward(p, at.x, at.y, speed, dt);
@@ -651,41 +742,84 @@ export function stepSoccer(prev: SoccerState, input: SoccerInput, dt: number, rn
     p.x = clamp(p.x + p.vx * dt, -0.5, PITCH.L + 0.5);
     p.y = clamp(p.y + p.vy * dt, 0.3, PITCH.W - 0.3);
     const v = len(p.vx, p.vy);
-    if (v > 0.5) {
+    const m = len(input.mx, input.my);
+    if (p.id === s.controlled && m > 0.25) {
+      // schaut sofort dorthin, wohin der Joystick zeigt
+      p.fx = input.mx / m;
+      p.fy = input.my / m;
+    } else if (v > 0.5) {
       p.fx = p.vx / v;
       p.fy = p.vy / v;
     }
   }
 
-  // Zweikämpfe: Gegner nah am Ballführer kann den Ball erobern
-  if (b.owner !== null) {
-    const o = s.players[b.owner];
-    for (const p of s.players) {
-      if (p.team === o.team) continue;
-      const d = len(p.x - o.x, p.y - o.y);
-      // selbst verteidigen lohnt sich: Mitspieler und der Automatik-Lauf erobern seltener den Ball
-      const rate = p.team === 1 ? 1.6 * s.skill : p.id === s.controlled && !auto ? 2.2 : 0.6;
-      // Abwehr erobert öfter, Geschick am Ball schützt davor
-      const def = (1 + edge(p, 'abwehr') * 0.7) * (1 - 0.35 * edge(o, 'pass'));
-      if (d < 1.25 && rng() < rate * def * dt) {
-        steal(s, p);
-        break;
-      }
-    }
-  }
+  duels(s, auto, input, dt);
 
   advanceBall(s, dt);
   checkPickup(s, rng);
   return s;
 }
 
-function steal(s: SoccerState, p: SPlayer) {
+/** Wo steht q aus Sicht von p? 1 = genau davor, -1 = im Rücken */
+function facing(p: SPlayer, q: Spot): number {
+  const d = len(q.x - p.x, q.y - p.y) || 1;
+  return ((q.x - p.x) * p.fx + (q.y - p.y) * p.fy) / d;
+}
+
+/**
+ * Zweikampf ohne Glück: Wer nah am Ballführer steht, drückt den Ball nach und nach weg.
+ * Von vorne geht das schnell, von der Seite langsam. Mit dem Rücken zum Gegner schirmt man den Ball ab.
+ */
+function duels(s: SoccerState, auto: boolean, input: SoccerInput, dt: number) {
   const b = s.ball;
+  s.guard = Math.max(0, s.guard - dt);
+  if (b.owner === null) {
+    s.duel = 0;
+    return;
+  }
+  const o = s.players[b.owner];
+  let best: SPlayer | null = null;
+  let push = 0;
+  for (const p of s.players) {
+    if (p.team === o.team || p.stun > 0 || len(p.x - o.x, p.y - o.y) > DUEL.reach) continue;
+    // Abschirmen kann nur, wer auch lenkt: der Automatik-Lauf ist leichte Beute
+    const f = o.id === s.controlled && auto ? 1 : facing(o, p);
+    const time = f > 0.5 ? DUEL.front : f > -0.35 ? DUEL.side : DUEL.back;
+    // selbst verteidigen lohnt sich: Mitspieler und der Automatik-Lauf brauchen länger
+    const who = p.team === 1 ? s.skill + 0.3 : p.id === s.controlled && !auto ? (input.press ? PRESS : 3) : input.second ? SECOND.duel : 0.6;
+    const rate = (who * (1 + edge(p, 'abwehr') * 0.5) * (1 - 0.35 * edge(o, 'pass'))) / time;
+    if (rate > push) {
+      push = rate;
+      best = p;
+    }
+  }
+  if (!best || s.guard > 0) s.duel = Math.max(0, s.duel - dt / DUEL.calm);
+  else if ((s.duel += push * dt) >= 1) steal(s, best, facing(o, best) <= 0.5);
+}
+
+/** loose: der Ball springt sichtbar frei, statt sofort am Fuß des Gegners zu kleben */
+function steal(s: SoccerState, p: SPlayer, loose = false) {
+  const b = s.ball;
+  const from = b.owner;
+  if (b.owner !== null) s.players[b.owner].stun = DUEL.stun;
+  s.duel = 0;
+  s.guard = DUEL.guard;
   b.owner = p.id;
   b.lastTouch = p.team;
   b.lastTouchId = p.id;
   b.blockId = null;
   s.events.push({ type: 'tackle', team: p.team, by: p.id });
+  if (!loose || from === null) return;
+  const o = s.players[from];
+  const d = len(p.x - o.x, p.y - o.y) || 1;
+  b.owner = null;
+  b.vx = o.vx * 0.4 + ((p.x - o.x) / d) * POKE;
+  b.vy = o.vy * 0.4 + ((p.y - o.y) / d) * POKE;
+  b.blockId = from;
+  b.blockT = 0.7;
+  b.freeT = 0.25;
+  s.guard = 0;
+  s.receiver = null;
 }
 
 function aiWithBall(s: SoccerState, p: SPlayer, speed: number, dt: number, rng: Rng) {
@@ -746,11 +880,17 @@ function aiKeeper(s: SoccerState, p: SPlayer, dt: number, rng: Rng) {
 function advanceBall(s: SoccerState, dt: number) {
   const b = s.ball;
   if (b.blockT > 0) b.blockT -= dt;
+  if (b.readT > 0) b.readT -= dt;
+  if (b.freeT > 0) b.freeT -= dt;
   if (b.owner !== null) {
     const o = s.players[b.owner];
-    b.x = o.x + o.fx * 0.75;
-    b.y = o.y + o.fy * 0.75;
-    b.z = 0;
+    // Der Ball rollt zum neuen Ballführer, statt zu springen. Im Lauf legt er ihn sich ein Stück vor.
+    const v = len(o.vx, o.vy);
+    const lead = 0.62 + Math.min(0.3, v * 0.035) * (0.5 + 0.5 * Math.sin(s.time * 11));
+    const k = Math.min(1, dt * 22);
+    b.x += o.vx * dt + (o.x + o.fx * lead - b.x - o.vx * dt) * k;
+    b.y += o.vy * dt + (o.y + o.fy * lead - b.y - o.vy * dt) * k;
+    b.z = Math.max(0, b.z - dt * 8);
     b.vx = o.vx;
     b.vy = o.vy;
     b.vz = 0;
@@ -809,14 +949,16 @@ const KEEPER_SAVE = { human: 0.45, ai: 0.5 };
 
 function checkPickup(s: SoccerState, rng: Rng) {
   const b = s.ball;
-  if (b.owner !== null || s.phase !== 'play') return;
+  if (b.owner !== null || b.freeT > 0 || s.phase !== 'play') return;
   let best: SPlayer | null = null;
   let bestD = Infinity;
   for (const p of s.players) {
     if (b.blockId === p.id && b.blockT > 0) continue;
     const d = len(p.x - b.x, p.y - b.y);
     const inOwnBox = Math.abs(b.x - ownGoalX(p.team)) < PITCH.boxDepth && Math.abs(b.y - PITCH.W / 2) < PITCH.boxW / 2;
-    const reach = p.gk && inOwnBox ? 1.5 : 1.0;
+    // Beim Pass: der Empfänger streckt sich, ein Gegner muss wirklich im Weg stehen
+    const onPass = s.receiver !== null && s.players[s.receiver].team !== p.team && len(b.vx, b.vy) > 6;
+    const reach = p.gk && inOwnBox ? 1.5 : p.id === s.receiver ? PASS.reach : onPass ? PASS.cut : 1.0;
     const maxZ = p.gk && inOwnBox ? 2.5 : 1.0;
     if (d < reach && b.z < maxZ && d < bestD) {
       best = p;
@@ -837,6 +979,8 @@ function checkPickup(s: SoccerState, rng: Rng) {
       }
     }
     if (best.gk && speed > 11 && b.lastTouch !== best.team) s.events.push({ type: 'save', team: best.team, by: best.id });
+    s.duel = 0;
+    s.guard = DUEL.guard;
     b.owner = best.id;
     b.lastTouch = best.team;
     b.lastTouchId = best.id;

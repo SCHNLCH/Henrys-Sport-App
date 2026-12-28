@@ -1,5 +1,6 @@
 // LEVEL 1 und 2: Stadion, Tore, Ball und Stadt aus kleinen Teilen in echten Maßen (Meter), Oberflächen ab LEVEL 2.
 // Achsen wie in scene.ts: x quer zum Feld, z entlang des Feldes, das gegnerische Tor liegt bei -z.
+import fanData from '../fans.json';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -268,20 +269,21 @@ if (uL < 1.5) {
   vec3 V3 = normalize(cameraPosition - lvPos);
   float sheen = 0.5 + 0.5 * lay * clamp(V3.z * 1.5 + V3.x * 0.9, -1.0, 1.0) * 0.8;
   vec3 g0 = mix(vec3(0.026, 0.078, 0.014), vec3(0.046, 0.128, 0.022), sheen);
-  g0 *= mix(1.0, 0.45 + h1.a * 1.25, 0.35 + 0.65 * f1) * (0.72 + h2.a * 0.5) * (0.86 + h3.a * 0.28);
+  g0 *= mix(1.0, 0.45 + h1.a * 1.25, 0.35 + 0.65 * f1) * (0.86 + h2.a * 0.26) * (0.86 + h3.a * 0.28);
   g0 = mix(g0, g0 * vec3(1.5, 1.08, 0.75), smoothstep(0.45, 0.85, mac.g) * 0.4);
   g0 *= 0.82 + mac.r * 0.36;
   vec3 straw = vec3(0.118, 0.122, 0.045) * (0.6 + h1.a * 0.8);
   vec4 er = texture2D(tBeton, gp * 0.33);
   vec3 earth = vec3(0.118, 0.094, 0.058) * (0.55 + er.a * 0.75) * (0.8 + mid.a * 0.4);
-  vec3 alb = mix(mix(g0, straw, worn * 0.62), earth, mud);
+  vec3 alb = mix(mix(g0, straw, worn * 0.3), earth, mud * 0.22); // gepflegter Rasen: nur leicht abgespielt
+  mud *= 0.22;
   // aufgesprühte Farbe sitzt auf den Halmen und ist dort dünner, wo viel gelaufen wird
   float ln = 1.0 - smoothstep(0.0675 - aa, 0.0675 + aa, ld + (mid.a - 0.5) * 0.02 + (h1.a - 0.5) * 0.045 * f1);
   ln *= mix(1.0, 0.45 + h1.a * 0.8, f1 * 0.7) * (1.0 - mud * 0.55);
   alb = mix(alb, vec3(0.80, 0.81, 0.76), clamp(ln, 0.0, 1.0) * 0.94);
   diffuseColor.rgb = alb;
-  vec3 gr = vec3(h1.r * 2.0 - 1.0, 0.0, (h1.g * 2.0 - 1.0) * lay) * f1 * (1.0 - mud * 0.7) + vec3(er.r * 2.0 - 1.0, 0.0, er.g * 2.0 - 1.0) * mud * 1.2 * fine(lvPx, 0.33) + vec3(h2.g * 2.0 - 1.0, 0.0, h2.r * 2.0 - 1.0) * 0.35 * fine(lvPx, 0.22);
-  normal = bump(vec3(0.0, 1.0, 0.0), gr, 0.85 * (1.0 - uWetV * 0.35));
+  vec3 gr = vec3(h1.r * 2.0 - 1.0, 0.0, (h1.g * 2.0 - 1.0) * lay) * f1 * (1.0 - mud * 0.7) + vec3(er.r * 2.0 - 1.0, 0.0, er.g * 2.0 - 1.0) * mud * 1.2 * fine(lvPx, 0.33) + vec3(h2.g * 2.0 - 1.0, 0.0, h2.r * 2.0 - 1.0) * 0.12 * fine(lvPx, 0.22);
+  normal = bump(vec3(0.0, 1.0, 0.0), gr, 0.66 * (1.0 - uWetV * 0.35));
   roughnessFactor = mix(0.93 - h1.a * 0.16, 0.98, mud);
   lvAO = mix(1.0, mix(0.45, 1.0, h1.b) * (0.62 + h1.a * 0.5), f1);
 } else if (out0 > 0.5) {
@@ -406,41 +408,36 @@ function dotPerson(pose: 'klatscht' | 'jubelt' | 'schal' | 'steht'): Part {
   add(new THREE.CylinderGeometry(0.09, 0.075, 0.2, 5, 1, true).translate(0, 1.61, -0.02), 1);
   add(new THREE.ConeGeometry(0.115, 0.12, 5, 1, true).translate(0, 1.76, 0), 2);
   for (const s of [-1, 1]) tube3(V(s * 0.215, 1.4, 0), pose === 'steht' ? V(s * 0.25, 0.86, -0.06) : pose === 'klatscht' ? V(s * 0.08, 1.28, -0.3) : V(s * 0.35, 1.88, -0.07), 0.05, pose === 'steht' ? 0 : 1);
-  if (pose === 'schal') add(new THREE.BoxGeometry(0.78, 0.17, 0.02).translate(0, 1.88, -0.09), 4);
-  return merge(parts);
+  if (pose === 'schal') add(new THREE.BoxGeometry(0.9, 0.17, 0.02).translate(0, 1.82, -0.09), 4);
+  const g = merge(parts);
+  g.setAttribute('shade', new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(1), 1));
+  return g;
 }
 
+type RawFan = { n: number; pos: string; nrm: string; part: string; shade: string; idx: string };
+const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
+/** Mensch aus fans.json (gebaut mit tools/build-human.py): fein rund 1160 Dreiecke, sonst 290 */
 function personGeometry(pose: 'klatscht' | 'jubelt' | 'schal' | 'steht', far: boolean): Part {
-  const S = far ? 4 : 6;
-  const parts: Part[] = [];
-  const add = (g: Part, part: number) => {
-    const f = g.index ? g.toNonIndexed() : g;
-    f.deleteAttribute('uv');
-    f.setAttribute('part', new THREE.Float32BufferAttribute(new Float32Array(f.getAttribute('position').count).fill(part), 1));
-    parts.push(f);
-  };
-  const limb = (a: THREE.Vector3, b: THREE.Vector3, r: number, r2: number, part: number) => {
-    const d = b.clone().sub(a);
-    const g = new THREE.CylinderGeometry(r2, r, d.length(), far ? 3 : 5, 1, true);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
-    add(g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), part);
-  };
-  const lathe = (p: number[][], part: number) => add(new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), S).scale(1, 1, 0.62), part);
-  lathe(far ? [[0.17, 0.82], [0.21, 1.2], [0.235, 1.4], [0.06, 1.52]] : [[0.165, 0.8], [0.17, 0.95], [0.2, 1.18], [0.235, 1.36], [0.2, 1.45], [0.075, 1.51], [0.055, 1.57]], 0);
-  for (const s of [-1, 1]) limb(V(s * 0.09, 0, 0), V(s * 0.1, 0.86, 0), 0.07, 0.1, 3);
-  add(new THREE.SphereGeometry(0.108, S + 1, far ? 4 : 5).scale(0.86, 1.18, 1).translate(0, 1.66, -0.01), 1);
-  add(new THREE.SphereGeometry(0.114, S + 1, far ? 2 : 3, 0, Math.PI * 2, 0, Math.PI * 0.52).rotateX(0.45).scale(0.9, 1.14, 1.04).translate(0, 1.68, 0.012), 2);
-  for (const s of [-1, 1]) {
-    const sh = V(s * 0.215, 1.4, 0);
-    const [el, ha] = pose === 'steht' ? [V(s * 0.27, 1.12, 0.02), V(s * 0.23, 0.86, -0.08)]
-      : pose === 'klatscht' ? [V(s * 0.27, 1.16, -0.12), V(s * 0.05, 1.3, -0.32)]
-      : pose === 'jubelt' ? [V(s * 0.36, 1.62, -0.05), V(s * 0.33, 1.9 + (s > 0 ? 0.06 : 0), -0.08)] : [V(s * 0.38, 1.6, -0.06), V(s * 0.36, 1.86, -0.08)];
-    limb(sh, el, 0.06, 0.05, 0);
-    limb(el, ha, 0.045, 0.036, 1);
-    if (!far) add(new THREE.SphereGeometry(0.045, 4, 3).translate(ha.x, ha.y, ha.z), 1);
-  }
-  if (pose === 'schal') add(new THREE.BoxGeometry(0.78, 0.17, 0.02, 3, 1, 1).translate(0, 1.88, -0.09), 4);
-  return merge(parts);
+  const f = (fanData as unknown as Record<string, RawFan[]>)[pose][far ? 1 : 0];
+  const g = new THREE.BufferGeometry();
+  const pos = Float32Array.from(new Int16Array(bytes(f.pos)), (v) => v / 10000);
+  const part = Float32Array.from(new Uint8Array(bytes(f.part)));
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(new Int8Array(bytes(f.nrm)), (v) => v / 127), 3));
+  g.setAttribute('part', new THREE.BufferAttribute(part, 1));
+  g.setAttribute('shade', new THREE.BufferAttribute(Float32Array.from(new Uint8Array(bytes(f.shade)), (v) => v / 160), 1));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(f.idx)), 1));
+  if (pose !== 'schal') return g;
+  // Schal zwischen den Händen, in der Mitte leicht durchhängend
+  let [n, y, z, x] = [0, 0, 0, 0];
+  for (let i = 0; i < part.length; i++) if (part[i] === 1 && pos[i * 3 + 1] > 1.72) (n++, (y += pos[i * 3 + 1]), (z += pos[i * 3 + 2]), (x = Math.max(x, Math.abs(pos[i * 3]))));
+  const s = new THREE.BoxGeometry(x * 2.1, 0.17, 0.02, far ? 2 : 8, 1, 1).translate(0, y / n, z / n - 0.03);
+  const a = s.getAttribute('position');
+  for (let i = 0; i < a.count; i++) a.setY(i, a.getY(i) - 0.07 * (1 - (a.getX(i) / x) ** 2));
+  s.deleteAttribute('uv');
+  s.setAttribute('part', new THREE.Float32BufferAttribute(new Float32Array(a.count).fill(4), 1));
+  s.setAttribute('shade', new THREE.Float32BufferAttribute(new Float32Array(a.count).fill(1), 1));
+  return merge([g.toNonIndexed() as Part, s.toNonIndexed() as Part]);
 }
 
 /** Stücke von rund 18 m, damit alles außerhalb des Bildes gar nicht erst gezeichnet wird und ferne Stücke gröber sein dürfen */
@@ -634,15 +631,16 @@ export function buildWorld(kits: [Kit, Kit], mats: Mats, boards: THREE.Texture, 
   const crowdMat = lit(new THREE.MeshLambertMaterial(), {
     fast: true,
     uniforms: { uJoy: U.uJoy },
-    vertexPars: 'attribute float part; attribute vec4 look; uniform float uTime, uJoy; varying vec3 vWear;',
+    vertexPars: 'attribute float part, shade; attribute vec4 look; uniform float uTime, uJoy; varying vec3 vWear;',
     vertex: /* glsl */ `
       float ph = look.w;
       vWear = part < 0.5 ? instanceColor.rgb : part < 1.5 ? look.rgb : part < 2.5 ? vec3(0.02, 0.014, 0.01) * (0.5 + ph * 3.0) : part < 3.5 ? mix(vec3(0.02, 0.026, 0.05), vec3(0.09, 0.08, 0.07), fract(ph * 7.0)) : mix(instanceColor.rgb, vec3(0.8), step(0.5, fract(position.x * 3.0)));
+      vWear *= shade;
       float hop = abs(sin(uTime * (4.0 + ph * 3.0) + ph * 6.28)) * uJoy;
       transformed.y += hop * (0.4 + ph);
       if (position.y > 1.0) transformed.x += sin(uTime * (1.2 + ph * 1.6) + ph * 20.0) * 0.045 * (position.y - 1.0) * (1.0 + uJoy * 4.0);`,
     pars: 'varying vec3 vWear;',
-    body: `diffuseColor.rgb = vWear; if (uL > 1.5) { vec4 m = texture2D(tNoise, lvPos.xz * 0.9 + lvPos.y * 1.3); diffuseColor.rgb *= 0.72 + m.g * 0.5; }`,
+    body: `diffuseColor.rgb = vWear; if (uL > 1.5) { vec4 m = texture2D(tNoise, lvPos.xz * 0.9 + lvPos.y * 1.3); diffuseColor.rgb *= 0.86 + m.g * 0.26; }`,
   });
   const crowd: THREE.InstancedMesh[] = [];
   const poses = ['klatscht', 'jubelt', 'steht', 'schal'] as const;
@@ -656,6 +654,7 @@ export function buildWorld(kits: [Kit, Kit], mats: Mats, boards: THREE.Texture, 
       const lods = bodies[k].map((b) => {
         const g = new THREE.BufferGeometry();
         for (const [n, a] of Object.entries(b.attributes)) g.setAttribute(n, a);
+        g.setIndex(b.index);
         return g;
       });
       const mesh = new THREE.InstancedMesh(lods[2], crowdMat, list.length);
@@ -674,7 +673,7 @@ export function buildWorld(kits: [Kit, Kit], mats: Mats, boards: THREE.Texture, 
         const kit = kits[rand() < Math.max(0.06, Math.min(0.94, 0.5 + z / 40)) ? 0 : 1];
         const r = rand();
         c.set(r < 0.46 ? kit.shirt : r < 0.6 ? kit.sleeve : ['#2c3557', '#cfd3da', '#5a5f6b', '#171a22', '#7b6b55', '#3d5870', '#e4dccb', '#6e2230'][Math.floor(rand() * 8)]);
-        mesh.setColorAt(i, c.multiplyScalar(0.38 + rand() * 0.26));
+        mesh.setColorAt(i, c.multiplyScalar(0.5 + rand() * 0.3));
         c.set(SKIN[Math.floor(rand() * SKIN.length)]);
         look.set([c.r * 0.85, c.g * 0.85, c.b * 0.85, rand()], i * 4);
       });

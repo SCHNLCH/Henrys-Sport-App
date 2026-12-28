@@ -1,6 +1,6 @@
 # Grafikstufen 0 bis 7
 
-Umschalten: Tasten 0 bis 7 in der Partie, Regler „Stufe“ unter Grafik oder `?level=5` in der Adresse. Vorgabe ist 0 (`TOP_LEVEL` in `src/storage.ts`).
+Umschalten: Tasten 0 bis 7 in der Partie, Regler „Stufe“ unter Grafik oder `?level=5` in der Adresse. Vorgabe ist 7 (`TOP_LEVEL` in `src/storage.ts`). Schafft ein Gerät das nicht flüssig, geht das Spiel selbst in Zweierschritten herunter und merkt sich das (`saveAutoLevel`). Eine selbst gewählte Stufe bleibt unangetastet.
 Spielregeln, Tempo und Steuerung sind auf allen Stufen gleich. Stufe 8 (Bewegungsunschärfe) und 9 (Farbabmischung) sind auf Wunsch entfallen.
 
 | Stufe | Inhalt | Datei in `src/ui/match/levels/` |
@@ -29,6 +29,10 @@ Spielregeln, Tempo und Steuerung sind auf allen Stufen gleich. Stufe 8 (Bewegung
 - `pace()` in `scene.ts` regelt: erst Auflösung bis 70 %, dann Schattenkarten, Zuschauer, Wolkenschritte, dann Auflösung bis 50 %. Bei ruhigem Lauf geht es wieder nach oben.
 - Zuschauer, Sitze und Spieler haben gröbere Netze für die Ferne (`lod.ts`, `World.detail`), Ränge sind in 18-m-Stücke geteilt.
 - Dunst und Wolken rechnen in halber Auflösung, der Spiegelstrahl nur dort, wo man ihn sieht.
+
+## Figuren und Zuschauer
+`tools/build-human.py` (mit `build-look.py`) baut `human.json`, `hair.json`, `fans.json` und `bilder/*.webp`. `looks.ts` lädt die Bilder vor dem Spiel. Haut und Trikot teilen sich ein Material: Bildhöhe über 1,5 heißt Haut (`SKIN_V`).
+Zuschauer: rund 800 Dreiecke nah, 260 mittel, 50 fern. Ein volles Bild hat quer rund 1,7 Millionen Dreiecke.
 
 ## Vorbereitung und Messanzeige
 `MatchScene.prepare()` baut die Welt hinter dem Ladebild auf, übersetzt alle Grafikprogramme im Hintergrund und zeichnet ein volles Bild. Im Spiel darf danach kein neues Programm mehr entstehen: `node tests/warm.cjs 7` (und `0`) muss „Neue Programme im Spiel: 0“ melden.

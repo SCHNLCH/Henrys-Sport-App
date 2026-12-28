@@ -48,7 +48,7 @@ export class World {
   private wet: Pass;
   private mixer: Pass;
   private low = hdr();
-  private final = new Pass(GRADE, { tHdr: { value: null }, uExposure: U.uExposure, uSharp: { value: 0 } });
+  private final = new Pass(GRADE, { tHdr: { value: null }, uExposure: U.uExposure, uSharp: { value: 0 }, uPop: { value: 0 } });
   /** Anteil der Bildschirmauflösung, in der die Welt gerechnet wird; der letzte Durchgang schärft nach */
   scale = 1;
   private most = 1;
@@ -108,9 +108,12 @@ export class World {
   }
 
   /** Zu langsam: erst Bildpunkte bis 70 %, dann Schattengröße, Zuschauer und Wolken, zuletzt bis 50 % */
-  slower() {
-    if (this.scale > 0.7) this.zoom(Math.max(0.7, this.scale * 0.88));
-    else if (!this.reduce()) this.zoom(Math.max(0.5, this.scale * 0.88));
+  slower(): boolean {
+    const before = this.scale;
+    if (before > 0.7) this.zoom(Math.max(0.7, before * 0.88));
+    else if (this.reduce()) return true;
+    else this.zoom(Math.max(0.5, before * 0.88));
+    return this.scale < before; // false = nichts mehr zu holen
   }
   /** Luft nach oben: wieder mehr Bildpunkte, aber nicht über limit */
   faster(limit: number): boolean {
@@ -165,7 +168,7 @@ export class World {
     };
     for (const m of this.built.crowd) {
       const h = high(m, 1.75);
-      m.geometry = m.userData.lods[h > 110 ? 0 : h > 60 ? 1 : 2];
+      m.geometry = m.userData.lods[h > 190 ? 0 : h > 44 ? 1 : 2];
     }
     for (const m of this.built.seats) m.geometry = m.userData.lods[high(m, 0.8) > 45 ? 0 : 1];
     this.d.figures.forEach((f, i) => {
@@ -199,9 +202,9 @@ export class World {
     U.uJoy.value = f.joy;
     U.uNight.value = THREE.MathUtils.smoothstep(f.day, 0.9, 1.9);
     U.uSnowV.value = f.cur.cond.cover;
-    // LEVEL 6: Platz nach dem Regen, auch wenn es gerade trocken ist. Nur Optik, der Ball rollt wie immer.
-    U.uWetV.value = this.level >= 6 ? Math.max(f.cur.cond.wet, 0.8 * (1 - Math.min(1, f.cur.cond.cover * 2))) : f.cur.cond.wet;
-    U.uExposure.value = [0.98, 0.98, 1.45, 1.6, 1.6, 1.6, 1.8, 1.8][this.level] * (this.level >= 3 ? 1 - 0.5 * f.cur.cond.cover : 1);
+    // Nass ist der Platz nur, wenn es wirklich regnet oder geregnet hat
+    U.uWetV.value = f.cur.cond.wet;
+    U.uExposure.value = [0.98, 0.98, 1.45, 1.2, 1.15, 1.15, 1.2, 1.2][this.level] * (this.level >= 3 ? 1 - 0.5 * f.cur.cond.cover : 1);
     U.uActive.value.copy(this.d.figures[f.cur.controlled].root.position);
     this.built.nearSide.visible = !f.side;
     this.built.emit.uLamps.value = this.d.air.lamps;
@@ -269,6 +272,7 @@ export class World {
       r.render(this.dust.scene, camera);
       r.autoClear = auto;
     }
+    this.final.u.uPop.value = this.level >= 3 ? 1 : 0;
     this.final.u.tHdr.value = cur.texture;
     this.final.draw(r, null);
   }
@@ -303,26 +307,24 @@ const v1 = new THREE.Vector3();
 /** LEVEL 2 für die Spieler: Maschenstoff auf Trikot, Hose und Stutzen, feine Haut, Rasenflecken an Knien und Hose */
 function dress(f: Figure, mats: Mats) {
   const m = f.mesh.material;
+  if (f.hair) {
+    lit(f.hair.material);
+    f.hair.material.needsUpdate = true;
+  }
   lit(m, {
     uniforms: { tStoff: mats.detail.stoff, tLeder: mats.detail.leder },
     pars: 'uniform sampler2D tStoff, tLeder; varying vec3 vRest;',
     vertexPars: 'varying vec3 vRest;',
     vertex: 'vRest = position;',
     body: /* glsl */ `if (uL > 1.5) {
-      vec2 au = vMapUv; bool shirt = au.y > 0.5; bool cloth = shirt || (au.x > 0.345 && au.x < 0.655);
+      vec2 au = vMapUv; bool skin = au.y > 1.5; bool shirt = au.y > 0.5 && !skin; bool cloth = shirt || (!skin && au.x > 0.345 && au.x < 0.655);
       vec2 cu = shirt ? au * vec2(26.0, 26.0) : vRest.xy * 34.0;
       float pf = fine(max(length(dFdx(cu)), length(dFdy(cu))), 1.0);
       vec4 w = mix(texture2D(tLeder, cu * 0.6), texture2D(tStoff, cu), cloth ? 1.0 : 0.0); vec4 n1 = texture2D(tNoise, vRest.xy * 1.7 + vRest.z), n2 = texture2D(tNoise, vRest.xy * 0.6 + 0.4);
       vec2 b = (w.rg * 2.0 - 1.0) * pf;
-      vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
-      // große Falten: Neigung aus dem Rauschfeld
-      float fold = cloth ? (n1.r * 0.6 + n2.g) * 0.05 : 0.0;
-      vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1);
-      vec3 gd = sign(det) * (dFdx(fold) * r1 + dFdy(fold) * r2);
-      normal = normalize(abs(det) * normal - gd * 0.9);
       vec3 tx = normalize(cross(vec3(0.0, 1.0, 0.0), normal) + 1e-4), ty = cross(normal, tx);
       normal = normalize(normal - (tx * b.x + ty * b.y) * (cloth ? 0.42 : 0.16));
-      if (cloth) { diffuseColor.rgb *= mix(1.0, 0.74 + w.a * 0.42, pf) * (0.86 + n1.r * 0.26); roughnessFactor = max(roughnessFactor, 0.74) - uWetV * 0.25; lvAO = mix(1.0, w.b, pf * 0.7); }
+      if (cloth) { diffuseColor.rgb *= mix(1.0, 0.74 + w.a * 0.42, pf) * (0.95 + n1.r * 0.1); roughnessFactor = max(roughnessFactor, 0.74) - uWetV * 0.25; lvAO = mix(1.0, w.b, pf * 0.7); }
       float soil = smoothstep(0.55, 0.75, n1.g * 0.6 + n2.r * 0.4) * smoothstep(1.05, 0.35, vRest.y);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.07, 0.03), soil * 0.45);
     }`,

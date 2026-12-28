@@ -66,9 +66,15 @@ describe('Fußball 11 gegen 11', () => {
     }
   });
 
-  it('KI schießt auch Tore, wenn der Mensch nichts tut', () => {
+  it('KI kommt zum Schuss, wenn der Mensch nichts tut, und trifft, wenn er nie schießt', () => {
+    let shots = 0;
     let against = 0;
-    for (const seed of [7, 8, 9]) against += run(seed, 240, () => NO_INPUT, 0.73).s.score[1];
+    const slow = (s: SoccerState) => ({ ...botInput(s), mx: botInput(s).mx * 0.7, my: botInput(s).my * 0.7, shoot: false });
+    for (const seed of [7, 8, 9]) {
+      run(seed, 180, () => NO_INPUT, 0.73, (s) => (shots += s.events.filter((e) => e.type === 'kick' && e.team === 1 && e.kind === 'shot').length));
+      against += run(seed, 240, slow, 0.73).s.score[1];
+    }
+    expect(shots).toBeGreaterThan(0);
     expect(against).toBeGreaterThan(0);
   });
 
@@ -127,6 +133,7 @@ describe('Fußball 11 gegen 11', () => {
     let still = 0;
     for (let i = 0; i < 1200; i++) {
       s = stepSoccer(s, NO_INPUT, DT, () => 0.99);
+      s.guard = 1; // ungestört, es geht nur ums Laufen
       kinds.push(...s.events.map((e) => e.type));
       if (i === 120) expect(s.players[id].x).toBeGreaterThan(x + 4);
       if (i > 60 && Math.hypot(s.players[id].vx, s.players[id].vy) < 0.6) still++;
@@ -244,5 +251,156 @@ describe('Fußball 11 gegen 11', () => {
       kinds.push(...s.events.map((e) => (e.type === 'kick' ? e.kind : e.type)));
     }
     expect(kinds[0]).toBe('shot');
+  });
+
+  /** Eigener Ballführer steht, ein Gegner klebt an ihm: davor (1), daneben (0) oder dahinter (-1). Sekunden bis zum Ballverlust. */
+  const held = (side: number, guard = 0) => {
+    let s: SoccerState = { ...createSoccer(0.65), phase: 'play', guard };
+    const id = s.controlled;
+    const foe = 11 + 6;
+    for (let i = 0; i < 600; i++) {
+      s.players = s.players.map((p) => (p.id === id ? { ...p, x: 40, y: 27, vx: 0, vy: 0, fx: 1, fy: 0 } : p.id === foe ? { ...p, x: 40 + side, y: 27 + (side ? 0 : 1), vx: 0, vy: 0 } : p.team === 1 ? { ...p, x: 80, y: 1 } : p));
+      s = stepSoccer(s, { ...NO_INPUT, mx: 0.3 }, DT, () => 0.99);
+      if (s.ball.owner === foe) return i * DT;
+    }
+    return Infinity;
+  };
+
+  it('Zweikampf: von vorne schnell verloren, von der Seite langsamer, mit dem Rücken abgeschirmt', () => {
+    expect(held(1)).toBeGreaterThan(0.4);
+    expect(held(1)).toBeLessThan(1.2);
+    expect(held(0)).toBeGreaterThan(held(1) * 1.8);
+    expect(held(-1)).toBeGreaterThan(4);
+  });
+
+  it('Nach der Annahme ist der Ball kurz sicher, nach dem Ballgewinn kommt er nicht sofort zurück', () => {
+    expect(held(1, 0.9)).toBeGreaterThan(held(1) + 0.8);
+    let s: SoccerState = { ...createSoccer(0.65), phase: 'play', guard: 0, duel: 0.999 };
+    const id = s.controlled;
+    const foe = 11 + 6;
+    s.players = s.players.map((p) => (p.id === foe ? { ...p, x: s.players[id].x + 0.8, y: s.players[id].y } : p));
+    s = stepSoccer(s, { ...NO_INPUT, mx: 0.3 }, DT, () => 0.99);
+    expect(s.ball.owner).toBe(foe);
+    expect(s.players[id].stun).toBeGreaterThan(0.8);
+    expect(s.guard).toBeGreaterThan(0.6);
+  });
+
+  it('Auf Normal verliert man den Ball selten durch Abnahme, und der Ball springt nie weit', () => {
+    let lost = 0;
+    let own = 0;
+    let jump = 0;
+    for (const seed of [1, 2, 3]) {
+      let last: SoccerState | null = null;
+      run(seed, 120, botInput, 0.65, (s) => {
+        if (s.ball.owner !== null && s.players[s.ball.owner].team === 0) own += DT;
+        lost += s.events.filter((e) => e.type === 'tackle' && e.team === 1).length;
+        if (last && s.time - last.time < 0.02) jump = Math.max(jump, Math.hypot(s.ball.x - last.ball.x, s.ball.y - last.ball.y));
+        last = s;
+      });
+    }
+    expect(lost / (own / 60)).toBeLessThan(22); // sturer Lauf in den Gegner, vorher rund 40
+    expect(jump).toBeLessThan(0.9);
+  });
+
+  it('Der gesteuerte Spieler dreht sofort um und erreicht schnell volles Tempo', () => {
+    let s: SoccerState = { ...createSoccer(), phase: 'play' };
+    const id = s.controlled;
+    for (let i = 0; i < 40; i++) s = stepSoccer(s, { ...NO_INPUT, mx: 1 }, DT, () => 0.99);
+    const v = s.players[id].vx;
+    s = stepSoccer(s, { ...NO_INPUT, mx: -1 }, DT, () => 0.99);
+    expect(s.players[id].fx).toBe(-1);
+    for (let i = 0; i < 11; i++) s = stepSoccer(s, { ...NO_INPUT, mx: -1 }, DT, () => 0.99);
+    expect(s.players[id].vx).toBeLessThan(-v * 0.8);
+  });
+
+  it('Pässe: auch blind gespielte kommen meistens an', () => {
+    let sent = 0;
+    let got = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      let last: SoccerState | null = null;
+      run(seed, 150, (s) => ({ ...botInput(s), pass: s.ball.owner === s.controlled && s.time % 1.5 < DT }), 0.65, (s) => {
+        sent += s.events.filter((e) => e.type === 'kick' && e.kind === 'pass').length;
+        if (last && last.ball.owner === null && last.receiver !== null && s.ball.owner === last.receiver) got++;
+        last = s;
+      });
+    }
+    expect(sent).toBeGreaterThan(40);
+    expect(got / sent).toBeGreaterThan(0.58); // blind im Takt gespielt; alter Stand im selben Test: 0,45
+  });
+
+  it('Zweikampf von der Seite: der Ball springt frei und klebt nicht am Gegner', () => {
+    let s: SoccerState = { ...createSoccer(0.65), phase: 'play', guard: 0, duel: 0.999 };
+    const id = s.controlled;
+    s.players = s.players.map((p) => (p.id === 17 ? { ...p, x: s.players[id].x, y: s.players[id].y + 0.8 } : p));
+    s = stepSoccer(s, { ...NO_INPUT, mx: 0.3 }, DT, () => 0.99);
+    expect(s.events.some((e) => e.type === 'tackle')).toBe(true);
+    expect(s.ball.owner).toBeNull();
+    expect(Math.hypot(s.ball.vx, s.ball.vy)).toBeGreaterThan(4);
+  });
+
+  it('Grätsche halten: der gewählte Spieler läuft von selbst zum Ballführer', () => {
+    let s: SoccerState = { ...createSoccer(0.3), phase: 'play' };
+    const foe = 17;
+    const me = s.controlled;
+    s.ball = { ...s.ball, owner: foe, lastTouch: 1 };
+    s.players = s.players.map((p) => (p.id === foe ? { ...p, x: s.players[me].x + 12, y: s.players[me].y } : p));
+    const gap = () => Math.hypot(s.players[me].x - s.players[foe].x, s.players[me].y - s.players[foe].y);
+    const from = gap();
+    for (let i = 0; i < 40 && s.ball.owner === foe; i++) s = stepSoccer({ ...s, controlled: me, switchT: 1 }, { ...NO_INPUT, press: true }, DT, () => 0.99);
+    expect(gap()).toBeLessThan(from - 4);
+  });
+
+  describe('Knöpfe', () => {
+    /** Mensch am Ball, ein Gegner direkt davor */
+    const duelAt = (x: number): SoccerState => {
+      const s: SoccerState = { ...createSoccer(0.65), phase: 'play' };
+      const id = s.controlled;
+      return {
+        ...s,
+        ball: { ...s.ball, owner: id, lastTouch: 0 },
+        players: s.players.map((p) => (p.id === id ? { ...p, x, y: 27 } : p.id === 17 ? { ...p, x: x + 1.6, y: 27 } : p.team === 1 && !p.gk ? { ...p, x: 80, y: 3 } : p)),
+      };
+    };
+
+    it('Trick: Antritt, Gegner steht kurz neben sich, danach Pause', () => {
+      let s = stepSoccer(duelAt(45), { ...NO_INPUT, mx: 1, skill: true }, DT, () => 0);
+      expect(s.events.some((e) => e.type === 'skill')).toBe(true);
+      expect(s.players[17].stun).toBeGreaterThan(0.5);
+      expect(s.stamina).toBeLessThan(0.9);
+      s = stepSoccer(s, { ...NO_INPUT, mx: 1, skill: true }, DT, () => 0);
+      expect(s.events.some((e) => e.type === 'skill')).toBe(false);
+    });
+
+    it('Trick ohne Ball bewirkt nichts', () => {
+      const s = duelAt(45);
+      const n = stepSoccer({ ...s, ball: { ...s.ball, owner: 17, lastTouch: 1 } }, { ...NO_INPUT, skill: true }, DT, () => 0);
+      expect(n.events.some((e) => e.type === 'skill')).toBe(false);
+    });
+
+    it('Schuss in der eigenen Hälfte klärt, vorne schießt er', () => {
+      const kind = (x: number) => stepSoccer(duelAt(x), { ...NO_INPUT, mx: 1, shoot: true }, DT, () => 0.5).events.find((e) => e.type === 'kick');
+      expect(kind(15)).toMatchObject({ kind: 'clear' });
+      expect(kind(65)).toMatchObject({ kind: 'shot' });
+      let s = stepSoccer(duelAt(15), { ...NO_INPUT, mx: 1, shoot: true }, DT, () => 0.5);
+      for (let i = 0; i < 90 && s.ball.owner === null; i++) s = stepSoccer(s, NO_INPUT, DT, () => 0.5);
+      expect(s.ball.x).toBeGreaterThan(PITCH.L / 2 - 6);
+    });
+
+    it('2. Mann: der nächste Mitspieler rückt näher an den Ballführer', () => {
+      const gap = (second: boolean) => {
+        let s = duelAt(40);
+        const me = s.controlled;
+        s = { ...s, skill: 0, guard: 9, ball: { ...s.ball, owner: 17, lastTouch: 1 } };
+        let sum = 0;
+        for (let i = 0; i < 180; i++) {
+          s = stepSoccer({ ...s, controlled: me, switchT: 1, guard: 9 }, { ...NO_INPUT, press: true, second }, DT, () => 0.99);
+          if (s.ball.owner === null || i < 60) continue;
+          const o = s.players[s.ball.owner];
+          sum += Math.min(...s.players.filter((p) => p.team === 0 && !p.gk && p.id !== me).map((p) => Math.hypot(p.x - o.x, p.y - o.y)));
+        }
+        return sum;
+      };
+      expect(gap(true)).toBeLessThan(gap(false));
+    });
   });
 });

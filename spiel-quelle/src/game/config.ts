@@ -61,4 +61,4 @@ export const SOCCER_TIME_LIMIT_S = 300;
 /** [ANNAHME] Läuft die Zeit ab, bekommt wer führt den Extrapunkt (bei Gleichstand niemand) */
 export const SOCCER_BONUS_ON_TIMEOUT_TO_LEADER = true;
 /** KI-Stärke im Finale (gemessen: ein ungenau spielendes Testskript gewinnt leicht fast immer, normal meistens, schwer untrainiert 2 von 10 und mit trainierter Mannschaft 10 von 10) */
-export const SOCCER_AI_SKILL: Record<Difficulty, number> = { leicht: 0.55, normal: 0.65, schwer: 0.73 };
+export const SOCCER_AI_SKILL: Record<Difficulty, number> = { leicht: 0.55, normal: 0.65, schwer: 0.8 };

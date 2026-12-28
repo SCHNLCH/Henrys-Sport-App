@@ -14,8 +14,8 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
     let raf = 0;
     let dead = false;
     let dispose = () => {};
-    void import('./match/scene')
-      .then(({ MatchScene }) => {
+    void Promise.all([import('./match/scene'), import('./match/looks').then((m) => m.loadLooks())])
+      .then(([{ MatchScene }]) => {
         if (dead || !canvasRef.current) return;
         const s = createSoccer();
         const scene = new MatchScene(canvasRef.current, kitsFor({}, {}).kits, ['Du', 'KI'], s, 2, loadSettings().quality);

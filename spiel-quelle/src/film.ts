@@ -5,6 +5,7 @@ import { createSoccer, NO_INPUT, PITCH, stepSoccer, type SoccerInput, type Socce
 import { clubById, defaultLineup, newTeam, squadOf } from './game/team';
 import { MatchScene, type View } from './ui/match/scene';
 import { kitsFor } from './ui/match/kits';
+import { loadLooks } from './ui/match/looks';
 
 const DT = 1 / 60;
 const q = new URLSearchParams(location.search);
@@ -119,4 +120,4 @@ const film = {
   },
 };
 export type Film = typeof film;
-(window as unknown as { film: Film }).film = film;
+void loadLooks().then(() => ((window as unknown as { film: Film }).film = film));

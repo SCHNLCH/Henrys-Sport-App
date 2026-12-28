@@ -15,9 +15,9 @@ export const OPPONENTS: Opponent[] = [
   { name: 'Waldgeister', colors: ['Braun', 'Gelb'], skill: 0.6, theme: 'abend' },
   { name: 'Dünenflitzer', colors: ['Gelb', 'Schwarz'], skill: 0.64, theme: 'tag' },
   { name: 'Frostfüchse', colors: ['Weiß', 'Hellblau'], skill: 0.68, theme: 'nacht' },
-  { name: 'Nebelkrähen', colors: ['Schwarz', 'Grau'], skill: 0.71, theme: 'nacht' },
-  { name: 'Vulkanelf', colors: ['Rot', 'Orange'], skill: 0.74, theme: 'abend' },
-  { name: 'Sternenjäger', colors: ['Lila', 'Pink'], skill: 0.77, theme: 'nacht' },
+  { name: 'Nebelkrähen', colors: ['Schwarz', 'Grau'], skill: 0.73, theme: 'nacht' },
+  { name: 'Vulkanelf', colors: ['Rot', 'Orange'], skill: 0.78, theme: 'abend' },
+  { name: 'Sternenjäger', colors: ['Lila', 'Pink'], skill: 0.82, theme: 'nacht' },
 ];
 
 export interface Tour {

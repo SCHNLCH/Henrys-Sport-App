@@ -95,14 +95,22 @@ export const QUALITIES: { id: Quality; label: string }[] = [
   { id: 'sparsam', label: 'Sparsam' },
 ];
 
-/** Grafikstufe 0 bis 7. ?level=5 in der Adresse geht vor, sonst gilt die zuletzt gewählte. */
+/** Grafikstufe 0 bis 7. ?level=5 in der Adresse geht vor, dann die selbst gewählte, sonst die beste, die dieses Gerät flüssig schafft. */
 const LEVEL = 'fussball-deal.level.v1';
-export const TOP_LEVEL = 0;
+const AUTO = 'fussball-deal.level.auto.v1';
+export const TOP_LEVEL = 7;
 export const MAX_LEVEL = 7;
 export const loadLevel = (low = false): number => {
-  const v = new URLSearchParams(location.search).get('level') ?? read(LEVEL) ?? (low ? '0' : String(TOP_LEVEL));
+  const v = new URLSearchParams(location.search).get('level') ?? read(LEVEL) ?? (low ? '0' : (read(AUTO) ?? String(TOP_LEVEL)));
   const n = Number(v);
   return Number.isInteger(n) && n >= 0 ? Math.min(n, MAX_LEVEL) : 0;
+};
+/** true, wenn jemand die Stufe selbst festgelegt hat: Dann ändert das Spiel sie nicht */
+export const levelChosen = () => new URLSearchParams(location.search).has('level') || read(LEVEL) !== null;
+/** Vom Spiel gefunden: So weit musste es auf diesem Gerät herunter */
+export const saveAutoLevel = (n: number) => {
+  write(AUTO, n);
+  window.dispatchEvent(new Event('grafikstufe'));
 };
 export const saveLevel = (n: number) => {
   write(LEVEL, n);

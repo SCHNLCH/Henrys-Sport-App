@@ -1,7 +1,9 @@
 """Baut src/ui/match/human.json: Spielfigur (MakeHuman, CC0) und Bewegungen (CMU Mocap, frei nutzbar).
-Aufruf: python3 tools/build-human.py <makehuman-Ordner> <cmu-mocap-Ordner>   (braucht numpy scipy shapely networkx trimesh rtree fast-simplification)"""
+Aufruf: python3 tools/build-human.py <makehuman-Ordner> <cmu-mocap-Ordner> <Ordner data aus dem Paket makehuman-data 1.1.1 (Haut, Haare, Augen, Brauen)>
+(braucht numpy scipy shapely networkx trimesh rtree fast-simplification pillow)
+Schreibt human.json, hair.json, fans.json und bilder/*.jpg|png."""
 import base64, json, os, sys
-import numpy as np, trimesh, fast_simplification
+import networkx, numpy as np, trimesh, fast_simplification
 from scipy.spatial.transform import Rotation as R
 sys.path.insert(0, os.path.dirname(__file__))
 import bvh
@@ -10,15 +12,20 @@ MH, CMU = sys.argv[1] + '/makehuman/data/', sys.argv[2] + '/data/'
 OUT = os.path.join(os.path.dirname(__file__), '../src/ui/match/human.json')
 
 # ---------- Grundmodell: junger, sportlicher Mann in drei Gesichtstypen ----------
-V, F, g = [], {}, None
+V, F, g, VT, FT = [], {}, None, [], {}
+LOOK = sys.argv[3] + '/'
 for l in open(MH + '3dobjs/base.obj'):
     if l[:2] == 'v ': V.append([float(x) for x in l.split()[1:4]])
+    elif l[:3] == 'vt ': VT.append([float(x) for x in l.split()[1:3]])
     elif l[:2] == 'g ': g = l[2:].strip()
     elif l[:2] == 'f ':
         q = [int(x.split('/')[0]) - 1 for x in l.split()[1:]]
         F.setdefault(g, []).append([q[0], q[1], q[2]])
         if len(q) == 4: F[g].append([q[0], q[2], q[3]])
-V = np.array(V)
+        u = [int(x.split('/')[1]) - 1 for x in l.split()[1:]]
+        FT.setdefault(g, []).append([u[0], u[1], u[2]])
+        if len(u) == 4: FT[g].append([u[0], u[2], u[3]])
+V = np.array(V); VT = np.array(VT)
 
 def target(name):
     d = np.zeros_like(V)
@@ -85,6 +92,41 @@ def weld(m, eps):
         if to[a] == a and to[b] == b: to[b] = a
     f = to[m.faces]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
     m = trimesh.Trimesh(v, f, process=False); m.remove_unreferenced_vertices(); return m
+# ---------- Haut: Bildfeld 1024 x 1024, links der Kopf, rechts Arme, Hände, Beine, darunter das Auge ----------
+HU, HV, HS = 0.625, 0.135, 1024 / 0.69          # Kopf im Originalbild ab u, v (unten); Pixel je Einheit
+BX, BS = int(HS * 0.375), (1024 - int(HS * 0.375)) / 0.8
+EYEBOX = (BX + 20, 640, 200)
+def pack(uv, head):
+    """Originalkoordinaten (v nach oben) -> Pixel im neuen Bild (y nach unten)"""
+    return np.where(head[..., None], np.stack([(uv[..., 0] - HU) * HS, 1024 - (uv[..., 1] - HV) * HS], -1), np.stack([BX + uv[..., 0] * BS, (1 - uv[..., 1]) * BS], -1))
+USED = []
+_bt, _btu = np.array(F['body']), np.array(FT['body'])
+_inc = [[] for _ in range(len(V))]
+for i, f in enumerate(_bt):
+    for k in f: _inc[k].append(i)
+_bt3 = A[_bt]; _bkd = cKDTree(A[np.unique(_bt)]); _bid = np.unique(_bt)
+def close(pts, cand):
+    c = trimesh.triangles.closest_point(_bt3[cand], np.repeat(pts[None], len(cand), 0))
+    b = np.nan_to_num(trimesh.triangles.points_to_barycentric(_bt3[cand], c), nan=1 / 3)
+    return np.linalg.norm(c - pts, axis=1), (VT[_btu[cand]] * b[:, :, None]).sum(1)
+def skin_uv(v, tri):
+    """je Dreieck und Ecke: nächster Punkt der Haut, aber auf derselben Seite der Bildnaht wie die Mitte"""
+    out = np.zeros((len(tri), 3, 2)); hd_ = np.zeros(len(tri), bool)
+    mid = v[tri].mean(1); near_ = _bkd.query(mid, k=4)[1]; nv = _bkd.query(v, k=5)[1]
+    cv = [None] * len(v)
+    for i in range(len(v)):
+        cand = np.unique(np.concatenate([_inc[_bid[j]] for j in nv[i]]).astype(int)); cv[i] = close(v[i], cand)
+    for i in range(len(tri)):
+        ca = np.unique(np.concatenate([_inc[_bid[j]] for j in near_[i]]).astype(int)); d, u = close(mid[i], ca); u0 = u[np.argmin(d)]
+        bt = ca[np.argmin(d)]; E3 = _bt3[bt][1:] - _bt3[bt][0]; E2 = VT[_btu[bt]][1:] - VT[_btu[bt]][0]; Jm = np.linalg.pinv(E3) @ E2   # Abbildung Raum -> Bild an der Mitte
+        hd_[i] = u0[0] > HU and 0.14 < u0[1] < 0.82
+        for k in range(3):
+            d, u = cv[tri[i, k]]; ok = d < d.min() + 0.03; w_ = u[ok]; out[i, k] = w_[np.argmin(np.linalg.norm(w_ - u0, axis=1))]
+            r3 = v[tri[i, k]] - mid[i]
+            if np.linalg.norm(out[i, k] - u0) > 2.0 * np.linalg.norm(r3) * np.linalg.norm(Jm, 2) + 0.002: out[i, k] = u0 + r3 @ Jm   # über die Bildnaht hinaus: gerade weiter statt quer durchs Bild
+    px = pack(out, np.repeat(hd_[:, None], 3, 1)); USED.append(px)
+    return px / 1024
+
 P = {k: [] for k in ('pos', 'nrm', 'uv', 'part', 'w', 'var')}; TRI = []; count = 0
 ref = {}
 def add(m, src, part, move=None, uv=None, smooth=0, thick=0.0):
@@ -126,6 +168,14 @@ def add(m, src, part, move=None, uv=None, smooth=0, thick=0.0):
         if ex:
             q = np.vstack([q, q[ex] + [1, 0]]); idx = np.concatenate([idx, ex])
     pt = np.full(len(idx), part)
+    if part == SKIN:
+        cu = skin_uv(v, tri); key_ = {}; q2, i2 = [], []
+        for a_ in range(len(tri)):
+            for k in range(3):
+                kk = (tri[a_, k], *np.round(cu[a_, k] * 512).astype(int))
+                if kk not in key_: key_[kk] = len(i2); i2.append(tri[a_, k]); q2.append(cu[a_, k])
+                tri[a_, k] = key_[kk]
+        q, idx = np.array(q2), np.array(i2); pt = np.full(len(idx), part)
     if part == SHIRT:
         sl = is_sleeve(v0[idx][tri].mean(1)); own = {}; ex = []
         for r in np.where(sl)[0]:
@@ -134,7 +184,11 @@ def add(m, src, part, move=None, uv=None, smooth=0, thick=0.0):
                 if i not in own: own[i] = len(idx) + len(ex); ex.append(i)
                 tri[r, k] = own[i]
         t_ = np.max([np.where(np.sign(v0[idx][ex][:, 0]) == sg, ((v0[idx][ex] - sh(s)[0]) @ unit(sh(s)[1] - sh(s)[0])) / (0.74 * np.linalg.norm(sh(s)[1] - sh(s)[0])), 0) for s, sg in (('L', 1), ('R', -1))], axis=0)
-        q = np.vstack([q, np.stack([np.full(len(ex), .5), np.clip(1 - t_, 0, 1)], 1)]); idx = np.concatenate([idx, idx[ex]]); pt = np.concatenate([pt, np.full(len(ex), SLEEVE)])
+        ar = np.zeros(len(ex))
+        for s, sg in (('L', 1), ('R', -1)):
+            a_, e_, _h = sh(s); r_ = v0[idx][ex] - a_; ok = np.sign(v0[idx][ex][:, 0]) == sg; ax_ = unit(e_ - a_); r_ = r_ - (r_ @ ax_)[:, None] * ax_
+            ar[ok] = np.abs(np.arctan2(r_[ok, 2], r_[ok, 1])) / np.pi
+        q = np.vstack([q, np.stack([np.clip(ar, .04, .96), np.clip(1 - t_, 0, 1)], 1)]); idx = np.concatenate([idx, idx[ex]]); pt = np.concatenate([pt, np.full(len(ex), SLEEVE)])
     P['pos'].append(v[idx]); P['nrm'].append(N[idx]); P['uv'].append(q); P['part'].append(pt); P['w'].append(w[idx]); P['var'].append(np.stack([x[idx] for x in var], 1))
     TRI.append(tri + count); count += len(idx)
     print(['Haut', 'Trikot', 'Ärmel', 'Hose', 'Stutzen', 'Schuh', 'Haar', 'Auge'][part], len(m.faces))
@@ -146,7 +200,8 @@ HEM, WAIST = hip[1] - 0.55, hip[1] + 0.75
 NECK_O, NECK_N = neck + [0, 0.02, 0.0], unit([0, 1, 0.55])
 
 # Kopf und Hals: Gesicht dicht, Hinterkopf grob
-hm = cut(mesh(bodyF), neck + [0, -0.55, 0], [0, 1, 0])
+hm = cut(mesh(bodyF), neck + [0, -0.42, 0], [0, 1, 0])
+hm = cut(hm, NECK_O - NECK_N * 0.2, NECK_N)   # endet knapp unter dem Kragen, sonst sticht die Schulter durchs Trikot
 hm = cut(cut(hm, [1.35, 0, 0], [-1, 0, 0]), [-1.35, 0, 0], [1, 0, 0])
 # innere Mundhöhle weglassen: nur nach außen sichtbare Flächen
 hm = max(hm.split(only_watertight=False), key=lambda x: len(x.faces))
@@ -154,21 +209,11 @@ face_uv_box = [hd[0] - 0.85, hd[0] + 0.85, hd[1] - 0.75, hd[1] + 1.75]
 def face_uv(v): return np.stack([(v[:, 0] - face_uv_box[0]) / 1.7, (v[:, 1] - face_uv_box[2]) / 2.5], 1)
 zf = hd[2] + 0.25
 front, back = cut(hm, [0, 0, zf], [0, 0, 1]), cut(hm, [0, 0, zf], [0, 0, -1])
-hr = reduce(hm.copy(), 2600)
-add(hr, bodyF, SKIN, uv=face_uv)
+hr = reduce(hm.copy(), 4200)
+def tuck(v, N): return v - N * (0.05 * np.clip(1 - ((v - NECK_O) @ NECK_N) / 0.3, 0, 1))[:, None]   # Hals verschwindet sauber im Kragen
+add(hr, bodyF, SKIN, move=tuck)
 
-# Haar: Schale über der Kopfhaut
-top = hd[1]
-EAR = [0, top + 0.62, hd[2] - 0.15]
-scalp = hr.copy()
-fr = cut(cut(scalp, EAR, [0, 0, 1]), [0, top + 0.98, hd[2] + 0.95], unit([0, 1, -0.42]))   # Stirn und Schläfen
-bk = cut(cut(scalp, EAR, [0, 0, -1]), [0, top + 0.02, hd[2] - 0.75], unit([0, 1, -0.75]))   # Nacken
-scalp = trimesh.util.concatenate([fr, bk]); scalp.merge_vertices(); scalp = max(scalp.split(only_watertight=False), key=lambda x: len(x.faces))
-def rim_uv(v):
-    e = scalp.edges_sorted; u, c = np.unique(e, axis=0, return_counts=True); d, _ = cKDTree(scalp.vertices[np.unique(u[c == 1])]).query(v)
-    return np.stack([(v[:, 0] * 1.3 + 5) % 1, np.clip(d / 0.55, 0, 1)], 1)
-add(scalp, bodyF, HAIR, thick=0.03, smooth=2, uv=rim_uv)
-for s in 'lr': add(mesh(F[f'helper-{s}-eye']), bodyF, EYE, uv=lambda v: np.stack([(v[:, 0] - v[:, 0].mean()) / 0.3 + 0.5, (v[:, 1] - v[:, 1].mean()) / 0.3 + 0.5], 1))
+for s in 'lr': add(mesh(F[f'helper-{s}-eye']), bodyF, EYE, uv=lambda v: (np.stack([(v[:, 0] - v[:, 0].mean()) / 0.3 + 0.5, 0.5 - (v[:, 1] - v[:, 1].mean()) / 0.3], 1).clip(0.03, 0.97) * EYEBOX[2] + EYEBOX[:2]) / 1024)
 
 # Trikot
 def both(m, o, n): return [cut(m, o, n), cut(m, o, -np.array(n, float))]
@@ -178,27 +223,49 @@ rest = cut(cut(torso, [1.9, 0, 0], [-1, 0, 0]), [-1.9, 0, 0], [1, 0, 0])
 for s, sg in (('L', 1), ('R', -1)):
     a, e, h = sh(s); ax = unit(e - a); L = np.linalg.norm(e - a)
     arm = cut(cut(torso, [1.9 * sg, 0, 0], [sg, 0, 0]), a + ax * L * 0.74, -ax)
-    piece.append(arm)
+    piece += both(arm, a + ax * 0.35, ax)      # gerade Naht zwischen Trikot und Ärmel
 torso = trimesh.util.concatenate([rest] + piece); torso.merge_vertices()
-def is_sleeve(v): return np.max([((v - sh(s)[0]) @ unit(sh(s)[1] - sh(s)[0]) > 0.35) & (v[:, 0] * sg > 1.86) for s, sg in (('L', 1), ('R', -1))], axis=0)
+def is_sleeve(v): return np.max([((v - sh(s)[0]) @ unit(sh(s)[1] - sh(s)[0]) > 0.35) & (v[:, 0] * sg > 1.9) for s, sg in (('L', 1), ('R', -1))], axis=0)
 def loose(v, N):
     low = np.clip((WAIST + 2.2 - v[:, 1]) / 2.4, 0, 1)[:, None]
     n = N * [1, 0.2, 1]
     out = v + n * (0.05 + 0.16 * low)
     for s in 'LR':
         a, e, h = sh(s); ax = unit(e - a); t = np.clip(((v - a) @ ax) / 1.6, 0, 1) * (np.abs(v[:, 0]) > 1.7)
-        out += N * (0.13 * t)[:, None] * (np.sign(v[:, 0]) == np.sign(a[0]))[:, None]
+        out += N * (0.05 * t + 0.13 * t * t)[:, None] * (np.sign(v[:, 0]) == np.sign(a[0]))[:, None]
     return out
 def shirt_uv(v):
     th = np.arctan2(v[:, 0] / 1.45, (v[:, 2] - 0.25) / 1.0) / (2 * np.pi)
-    return np.stack([th % 1, np.clip((v[:, 1] - HEM) / (neck[1] + 0.1 - HEM), 0, 1)], 1)
-add(torso, tights, SHIRT, move=loose, uv=shirt_uv, smooth=5, thick=0.03)
+    return np.stack([th % 1, np.clip((v[:, 1] - HEM) / (neck[1] + 0.1 - HEM), 0, .955)], 1)
+add(torso, tights, SHIRT, move=loose, uv=shirt_uv, smooth=8, thick=0.03)
+# Kragen: glatter Ring entlang des Halsausschnitts
+def collar(m):
+    e = m.edges_sorted; u, c = np.unique(e, axis=0, return_counts=True); g_ = networkx.Graph([tuple(x) for x in u[c == 1]])
+    loop = max(networkx.connected_components(g_), key=lambda s_: m.vertices[list(s_)][:, 1].mean() + (len(s_) > 12) * 100 - (np.abs(m.vertices[list(s_)][:, 0]).mean() > 1) * 200)
+    q = m.vertices[list(loop)]; mid = q.mean(0); X = np.array([1.0, 0, 0]); Zc = np.cross(X, NECK_N); r = q - mid
+    an = np.arctan2(r @ X, r @ Zc); ra = np.linalg.norm(r - (r @ NECK_N)[:, None] * NECK_N, axis=1); hh = r @ NECK_N
+    th = np.linspace(-np.pi, np.pi, 40, endpoint=False); ks = lambda y: np.array([(np.exp(5 * (np.cos(an - t) - 1)) * y).sum() / np.exp(5 * (np.cos(an - t) - 1)).sum() for t in th])
+    R0, H0 = ks(ra), ks(hh); rows = []
+    for dr, dh in ((.14, -.22), (.145, -.02), (.10, .07), (.03, .06), (.0, -.06)):
+        rows.append(mid + ((R0 + dr) * np.sin(th))[:, None] * X + ((R0 + dr) * np.cos(th))[:, None] * Zc + (H0 + dh)[:, None] * NECK_N)
+    n = len(th); f = [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + j] for i in range(4) for j in range(n)] + [[i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(4) for j in range(n)]
+    o = trimesh.Trimesh(np.concatenate(rows), f, process=False)
+    if ((o.triangles_center[:n] - mid) * o.face_normals[:n]).sum() < 0: o.invert()
+    return o
+_sh = trimesh.Trimesh(P['pos'][-1], TRI[-1] - TRI[-1].min(), process=False); _sh.merge_vertices()
+def weldless(m, *a): return m
+_w, weld = weld, weldless
+add(collar(_sh), tights, SOCK, uv=lambda v: np.zeros((len(v), 2))); weld = _w
+_wc = P['w'][-1]; _r = _wc.reshape(5, -1, _wc.shape[1])          # Gewichte rundum glätten, sonst wellt sich der Kragen
+_r = _r.mean(0); _k = np.exp(5 * (np.cos(np.subtract.outer(*[np.arange(len(_r)) * 2 * np.pi / len(_r)] * 2)) - 1)); _r = _k @ _r; _r /= _r.sum(1, keepdims=True); P['w'][-1] = np.tile(_r, (5, 1))
+_q = _k / _k.sum(1, keepdims=True); P['var'][-1] = np.tile(np.einsum('ab,bcd->acd', _q, P['var'][-1].reshape(5, 40, 3, 3).mean(0)), (5, 1, 1))
+P['part'][-1][:] = SHIRT; P['uv'][-1] = np.tile([.13, .99], (len(P['uv'][-1]), 1))
 ARM = {}
 for s in 'LR':
     a, e, h = sh(s); ax = unit(e - a); L = np.linalg.norm(e - a); fx = unit(h - e); FL = np.linalg.norm(h - e)
     m = trimesh.util.concatenate([near(mesh(bodyF), a, e, 1.1), near(mesh(bodyF), e, h, 1.2)]); m.merge_vertices(); m.update_faces(m.unique_faces())
     m = cut(cut(m, a + ax * L * 0.6, ax), [1.9 * np.sign(a[0]), 0, 0], [np.sign(a[0]), 0, 0])
-    add(reduce(max(m.split(only_watertight=False), key=lambda x: len(x.faces)), 720), bodyF, SKIN)
+    add(reduce(max(m.split(only_watertight=False), key=lambda x: len(x.faces)), 720), bodyF, SKIN, move=lambda v, N, a=a, ax=ax, L=L: v - N * (0.16 * np.clip((0.80 - ((v - a) @ ax) / L) / 0.08, 0, 1))[:, None])   # unter dem Ärmel schmaler
 # Hose
 for s, sg in (('L', 1), ('R', -1)):
     a, k, f = J[ix('thigh' + s)], J[ix('shin' + s)], J[ix('foot' + s)]
@@ -311,4 +378,5 @@ out = dict(bones=[dict(n=n, p=-1 if p is None else ix(p), j=[round(float(x), 4) 
     count=len(pos), pos=b64(np.round(pos * 10000), '<i2'), var=[b64(np.round(var[:, i] * 10000), '<i2') for i in range(3)],
     nrm=b64(np.round(C['nrm'] * 127), 'i1'), uv=b64(np.round(C['uv'] * 16000), '<i2'), part=b64(C['part'], 'u1'), si=b64(o, 'u1'), sw=b64(np.round(w4 * 255), 'u1'), idx=b64(T, '<u2'),
     clips={k: dict(n=len(c['q']), dur=c['dur'], hit=c.get('hit', 0), stride=c.get('stride', 0), q=b64(np.round(c['q'] * 32767), '<i2'), y=[round(float(x), 4) for x in c['y']]) for k, c in clips.items()})
+exec(open(os.path.join(os.path.dirname(__file__), 'build-look.py')).read())
 json.dump(out, open(OUT, 'w')); print('Datei %d KB' % (os.path.getsize(OUT) // 1024))

@@ -46,7 +46,7 @@ export function QualityPicker({ settings, onSettings }: Props) {
   );
 }
 const ON_OFF: { id: 'aus' | 'an'; label: string }[] = [{ id: 'aus', label: 'Aus' }, { id: 'an', label: 'An' }];
-const LEVEL_NAMES = ['Wie bisher, läuft auf jedem Handy', 'Neues Stadion', 'Echte Oberflächen', 'Tiefe Sonne und lange Schatten', 'Himmel und Dunst', 'Wolken', 'Nasser Platz', 'Halme und Wasser spritzen beim Schuss'];
+const LEVEL_NAMES = ['Wie bisher, läuft auf jedem Handy', 'Neues Stadion', 'Echte Oberflächen', 'Tiefe Sonne und lange Schatten', 'Himmel und Dunst', 'Wolken', 'Pfützen und Spiegelungen bei Regen', 'Halme und Wasser spritzen beim Schuss'];
 
 /** Wetter und Licht: fest gewählt oder langsam wechselnd */
 export function WeatherPicker({ settings, onSettings }: Props) {

@@ -5,7 +5,7 @@ import { Meter } from '../game/meter';
 import { createPortal } from 'react-dom';
 import { SOCCER_AI_SKILL, SOCCER_BONUS_POINTS, SOCCER_GOALS_TO_WIN, SOCCER_TIME_LIMIT_S, type Difficulty } from '../game/config';
 import type { Jersey } from '../game/points';
-import { createSoccer, NO_INPUT, passTarget, PITCH, soccerBonus, soccerWinner, stepSoccer, type SoccerInput, type SoccerState, type Team } from '../game/soccer';
+import { createSoccer, NO_INPUT, isClear, passTarget, PITCH, soccerBonus, soccerWinner, stepSoccer, type SoccerInput, type SoccerState, type Team } from '../game/soccer';
 import type { SquadMember } from '../game/team';
 import type { Opponent } from '../game/tour';
 import { lightAt, WEATHER_TIP } from '../game/weather';
@@ -44,6 +44,13 @@ const REPLAY_SPEED = 0.6;
 type Mode = 'loading' | 'intro' | 'play' | 'pause' | 'over';
 interface Call { text: string; sub?: string; cls: string; key: number }
 
+/** Angriff oder Abwehr? Bei freiem Ball zählt, wer ihn zuletzt hatte */
+const ourBall = (s: SoccerState) => (s.ball.owner !== null ? s.players[s.ball.owner].team === 0 : s.ball.lastTouch === 0);
+/** kürzer gedrückt = getippt */
+const TAP_MS = 220;
+/** [ANNAHME] So lange gilt nach einem Ballwechsel noch der Knopf, den der Daumen treffen wollte */
+const GRACE_MS = 250;
+
 /** 11 gegen 11 im 3D-Stadion */
 export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onSound, cup, heading, short, squads, onDone }: Props) {
   const foe = cup?.name ?? 'KI';
@@ -56,8 +63,13 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
   const stateRef = useRef<SoccerState>(null!);
   stateRef.current ??= createSoccer(cup?.skill ?? SOCCER_AI_SKILL[difficulty], squads, { weather: sky.weather, seed: sky.seed });
   const inputRef = useRef<SoccerInput>({ ...NO_INPUT });
-  const kicks = useRef({ shoot: false, pass: false, through: false, swap: false, power: 0.5 });
+  const kicks = useRef({ shoot: false, pass: false, through: false, swap: false, skill: false, power: 0.5 });
+  /** gehaltene Knöpfe: der große (Sprint oder Stellen) und der zweite Mann */
+  const held = useRef({ big: false, second: false });
   const chargeStart = useRef<number | null>(null);
+  const bigStart = useRef<number | null>(null);
+  /** seit wann das Team den Ball hat oder nicht: kurz nach dem Wechsel gilt noch der alte Knopf */
+  const side = useRef({ mine: true, at: 0 });
   const sceneRef = useRef<MatchScene | null>(null);
   /** Joystick relativ zum Bild; quer schaut die Kamera von der Seite, Angriff geht nach rechts */
   const steer = (right: number, up: number) => (sceneRef.current?.angle === 'seite' ? { mx: right, my: -up } : { mx: up, my: right });
@@ -69,7 +81,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
   const [startMs, setStartMs] = useState(0);
   const [turnHint, setTurnHint] = useState(false);
   const [mode, setModeState] = useState<Mode>('loading');
-  const [hud, setHud] = useState({ score: [0, 0] as [number, number], time: 0, hasBall: true, goal: false, name: '' });
+  const [hud, setHud] = useState({ score: [0, 0] as [number, number], time: 0, hasBall: true, clear: false, trick: true, goal: false, name: '', owner: null as Team | null, who: '' });
   const [call, setCall] = useState<Call | null>(null);
   const [replay, setReplay] = useState(false);
   const [stick, setStick] = useState<{ x: number; y: number; sprint: boolean } | null>(null);
@@ -115,8 +127,10 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
       const step = (now: number) => {
         const s = stateRef.current;
         const k = kicks.current;
-        const n = stepSoccer(s, { ...inputRef.current, ...k }, DT, Math.random);
-        kicks.current = { shoot: false, pass: false, through: false, swap: false, power: 0.5 };
+        const h = held.current;
+        const n = stepSoccer(s, { ...inputRef.current, ...k, sprint: inputRef.current.sprint || h.big, press: h.big, second: h.second }, DT, Math.random);
+        kicks.current = { shoot: false, pass: false, through: false, swap: false, skill: false, power: 0.5 };
+        if (ourBall(n) !== side.current.mine) side.current = { mine: ourBall(n), at: now };
         prev = s;
         stateRef.current = n;
         if (import.meta.env.DEV) (window as unknown as { __finale?: SoccerState }).__finale = n; // nur für Tests
@@ -131,7 +145,8 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
             setCall({ text: 'Tor!', sub, cls: e.team === 0 ? 'me' : 'ai', key: now });
             sfx.goal(e.team === 0);
             if (navigator.vibrate) navigator.vibrate(e.team === 0 ? [60, 40, 120] : 80);
-          } else if (e.type === 'kick') sfx.kick(e.kind === 'shot');
+          } else if (e.type === 'kick') sfx.kick(e.kind !== 'pass');
+          else if (e.type === 'skill') sfx.touch();
           else if (e.type === 'tackle') sfx.tackle(n.cond.wet);
           else if (e.type === 'post') {
             sfx.post();
@@ -152,6 +167,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
           buffer = [];
           prev = n;
         }
+        if (s.ball.owner === null && n.ball.owner !== null && n.phase === 'play') sfx.touch();
         if (s.phase === 'kickoff' && n.phase === 'play') sfx.whistle();
         if (n.ball.owner === null && n.ball.z === 0 && s.ball.vz < -3) sfx.bounce(-s.ball.vz, n.cond.cover);
       };
@@ -187,7 +203,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
           if (s0.phase === 'over') {
             sfx.finalWhistle();
             (soccerWinner(s0) === 0 ? sfx.win : sfx.lose)();
-            setHud({ score: [...s0.score] as [number, number], time: s0.time, hasBall: false, goal: false, name: '' });
+            setHud({ score: [...s0.score] as [number, number], time: s0.time, hasBall: false, clear: false, trick: false, goal: false, name: '', owner: null, who: '' });
             setMode('over');
             return;
           }
@@ -208,6 +224,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
         if (scene) {
           Object.assign(inputRef.current, steer(rawStick.current.right, rawStick.current.up));
           scene.hint = m === 'play' && s.phase === 'play' ? passTarget(s, inputRef.current) : null;
+          scene.pressing = held.current.big && !ourBall(s);
           scene.daylight = lightAt(sky.light, sky.seed, s.time);
           scene.setScore(s.score, clock);
           scene.render(prev, s, m === 'play' ? Math.min(1, acc / DT) : 1, dt, m === 'pause' ? 0 : dt);
@@ -219,14 +236,14 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
         } else draw2d(canvasRef.current, s, kits, cam2d, dt);
 
         // Ladering am Schussknopf direkt setzen, ohne React
-        const held = chargeStart.current === null ? 0 : Math.min(1, (now - chargeStart.current) / 1000 / CHARGE_S);
+        const load = chargeStart.current === null ? 0 : Math.min(1, (now - chargeStart.current) / 1000 / CHARGE_S);
         staminaRef.current?.style.setProperty('--stamina', String(s.stamina));
-        chargeRef.current?.style.setProperty('--charge', String(held));
+        chargeRef.current?.style.setProperty('--charge', String(load));
         hudT -= dt;
         if (hudT <= 0) {
           hudT = 0.1;
           const o = s.ball.owner;
-          setHud({ score: [...s.score] as [number, number], time: s.time, hasBall: o !== null ? s.players[o].team === 0 : s.ball.lastTouch === 0, goal: s.phase === 'goal', name: s.players[s.controlled].name ?? '' });
+          setHud({ score: [...s.score] as [number, number], time: s.time, hasBall: ourBall(s), clear: isClear(s), trick: s.skillT <= 0 && s.stamina > 0.15, goal: s.phase === 'goal', name: s.players[s.controlled].name ?? '', owner: o === null ? null : s.players[o].team, who: o === null ? '' : s.players[o].name ?? `Nummer ${s.players[o].num}` });
           crowdLevel(s.phase === 'goal' ? 1 : Math.max(0.1, 1 - Math.min(s.ball.x, PITCH.L - s.ball.x) / 18), s.cond.rain, s.cond.snow);
           drawRadar(radarRef.current, s, [kits[0].ring, kits[1].ring], scene?.angle === 'seite');
         }
@@ -234,7 +251,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
       raf = requestAnimationFrame(loop);
     };
 
-    void Promise.all([import('./match/scene'), document.fonts?.ready])
+    void Promise.all([import('./match/scene'), import('./match/looks').then((m) => m.loadLooks()), document.fonts?.ready])
       .then(async ([{ MatchScene }]) => {
         if (dead || !canvasRef.current) return;
         scene = new MatchScene(canvasRef.current, kits, short ?? [myName, foe], stateRef.current, lightAt(sky.light, sky.seed, 0), loadSettings().quality, true);
@@ -270,18 +287,63 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
     return () => document.removeEventListener('visibilitychange', onHide);
   }, []);
 
+  const attacking = () => (performance.now() - side.current.at < GRACE_MS ? !side.current.mine : side.current.mine);
+  /** Schuss oder Klären; ohne Ball Grätsche */
   const pressShoot = () => {
     const s = stateRef.current;
+    if (attacking() !== ourBall(s)) return; // Ball hat gerade gewechselt: der Daumen meinte den alten Knopf
     if (s.ball.owner === s.controlled) chargeStart.current = performance.now();
-    else kicks.current.shoot = true; // ohne Ball: sofort grätschen
+    else kicks.current.shoot = true; // Grätsche, oder den ankommenden Ball direkt abnehmen
   };
-  const pressPass = () => (kicks.current.pass = true);
   const releaseShoot = () => {
     if (chargeStart.current === null) return;
     const t = Math.min(1, (performance.now() - chargeStart.current) / 1000 / CHARGE_S);
     chargeStart.current = null;
+    // Ball beim Aufladen verloren: nicht aus Versehen grätschen
+    if (stateRef.current.ball.owner !== stateRef.current.controlled) return;
     kicks.current = { ...kicks.current, shoot: true, power: 0.35 + 0.65 * t };
   };
+  /** Pass; ohne Ball anderen Spieler nehmen */
+  const pressPass = () => {
+    if (attacking()) kicks.current.pass = true;
+    else kicks.current.swap = true;
+  };
+  /** Steilpass; ohne Ball den zweiten Mann schicken, solange gehalten wird */
+  const pressThrough = () => {
+    if (attacking()) kicks.current.through = true;
+    else held.current.second = true;
+  };
+  const releaseThrough = () => (held.current.second = false);
+  /** Halten = Sprint, ohne Ball Gegner stellen. Tippen mit Ball = Trick. Zeit der Berührung selbst, damit Ruckler aus Tippen kein Halten machen */
+  const pressBig = (at: number) => {
+    bigStart.current = at;
+    held.current.big = true;
+  };
+  const releaseBig = (now: number) => {
+    const at = bigStart.current;
+    bigStart.current = null;
+    held.current.big = false;
+    if (at !== null && now - at < TAP_MS && stateRef.current.ball.owner === stateRef.current.controlled) kicks.current.skill = true;
+  };
+  const dropBig = () => {
+    bigStart.current = null;
+    held.current = { big: false, second: false };
+  };
+  const hold = (down: (at: number) => void, up: (at: number) => void) => ({
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      down(e.timeStamp);
+    },
+    onPointerUp: (e: React.PointerEvent) => up(e.timeStamp),
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+  });
+
+  // Knöpfe verschwinden bei Pause, Tor und Wiederholung: nichts darf gedrückt hängen bleiben
+  useEffect(() => {
+    dropBig();
+    chargeStart.current = null;
+  }, [mode, replay, hud.goal]);
 
   // Tastatur (Computer)
   useEffect(() => {
@@ -289,7 +351,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
     const update = () => {
       const on = (...k: string[]) => (k.some((x) => keys.has(x)) ? 1 : 0);
       rawStick.current = { right: on('arrowright', 'd') - on('arrowleft', 'a'), up: on('arrowup', 'w') - on('arrowdown', 's') };
-      inputRef.current = { ...inputRef.current, ...steer(rawStick.current.right, rawStick.current.up), sprint: keys.has('shift') };
+      inputRef.current = { ...inputRef.current, ...steer(rawStick.current.right, rawStick.current.up), sprint: false };
     };
     const down = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
@@ -305,7 +367,9 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
         skipRef.current = true;
         pressShoot();
       } else if (k === 'x') pressPass();
-      else if (k === 'c') kicks.current.through = true;
+      else if (k === 'c') pressThrough();
+      else if (k === 'shift') pressBig(e.timeStamp);
+      else if (k === 'e') kicks.current.skill = true;
       else if (k === 'q' || k === 'tab') {
         e.preventDefault();
         kicks.current.swap = true;
@@ -317,11 +381,14 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
     };
     const up = (e: KeyboardEvent) => {
       if (e.key === ' ') releaseShoot();
+      else if (e.key === 'Shift') releaseBig(e.timeStamp);
+      else if (e.key.toLowerCase() === 'c') releaseThrough();
       keys.delete(e.key.toLowerCase());
       update();
     };
     const blur = () => {
       keys.clear();
+      dropBig();
       update();
     };
     window.addEventListener('keydown', down);
@@ -361,8 +428,9 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
     const d = Math.hypot(dx, dy);
     if (d > r) { dx = (dx / d) * r; dy = (dy / d) * r; }
     setStick({ x: dx, y: dy, sprint: d > r * 1.45 });
-    const dead = d < 6 ? 0 : 1;
-    rawStick.current = { right: (dx / r) * dead, up: (-dy / r) * dead };
+    // volles Tempo schon nach gut der Hälfte des Weges: kurze Daumenbewegung genügt
+    const m = d < 5 ? 0 : Math.min(1, d / (r * 0.58)) / Math.min(d, r);
+    rawStick.current = { right: dx * m, up: -dy * m };
     inputRef.current = { ...inputRef.current, ...steer(rawStick.current.right, rawStick.current.up), sprint: d > r * 1.45 };
   };
 
@@ -396,6 +464,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
             </span>
             <span className="sbname ai">{short?.[1] ?? foe}</span>
           </div>
+          {!replay && !hud.goal && hud.owner !== null && <div className={`onball ${hud.owner === 0 ? 'me' : 'ai'}`}>{hud.who}</div>}
           <button className="iconbtn pausebtn" onClick={() => setMode('pause')} aria-label="Pause">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
           </button>
@@ -435,24 +504,18 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
             </span>
           </div>
           <div className="kickbtns">
-            <button className={`kick steil${hud.hasBall ? '' : ' off'}`} onPointerDown={(e) => { e.preventDefault(); if (hud.hasBall) kicks.current.through = true; }}>
-              Steil
-            </button>
-            <button className={`kick wechsel${hud.hasBall ? ' off' : ''}`} onPointerDown={(e) => { e.preventDefault(); kicks.current.swap = true; }}>
-              Wechsel
-            </button>
-            <button className={`kick pass${hud.hasBall ? '' : ' off'}`} onPointerDown={(e) => { e.preventDefault(); pressPass(); }}>
-              Pass
-            </button>
-            <button
-              className={`kick shot${hud.hasBall ? '' : ' tackle'}`}
-              onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); pressShoot(); }}
-              onPointerUp={releaseShoot}
-              onPointerCancel={releaseShoot}
-              onContextMenu={(e) => e.preventDefault()}
-            >
+            <button className={`kick b-shot${hud.hasBall ? '' : ' def'}`} {...hold(pressShoot, releaseShoot)} onPointerCancel={releaseShoot}>
               <span ref={chargeRef} className="charge" aria-hidden="true" />
-              {hud.hasBall ? 'Schuss' : 'Grätsche'}
+              {!hud.hasBall ? 'Grätsche' : hud.clear ? 'Klären' : 'Schuss'}
+            </button>
+            <button className={`kick b-through${hud.hasBall ? '' : ' def'}`} {...hold(pressThrough, releaseThrough)} onPointerCancel={releaseThrough}>
+              {hud.hasBall ? 'Steil' : '2. Mann'}
+            </button>
+            <button className={`kick b-pass${hud.hasBall ? '' : ' def'}`} onPointerDown={(e) => { e.preventDefault(); pressPass(); }} onContextMenu={(e) => e.preventDefault()}>
+              {hud.hasBall ? 'Pass' : 'Wechsel'}
+            </button>
+            <button className={`kick b-big${hud.hasBall ? '' : ' def'}`} {...hold(pressBig, releaseBig)} onPointerCancel={dropBig}>
+              <span>Sprint<small className={hud.hasBall && !hud.trick ? 'wait' : ''}>{hud.hasBall ? '+ Trick' : '+ Stellen'}</small></span>
             </button>
           </div>
         </div>
@@ -468,16 +531,18 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
           </div>
           <p className="rule">Wer zuerst {SOCCER_GOALS_TO_WIN} Tore schießt, {cup ? 'gewinnt.' : `bekommt ${SOCCER_BONUS_POINTS} Extrapunkt.`}</p>
           <dl className="howto touchhelp">
-            <div><dt>Links weit ziehen</dt><dd>Sprinten</dd></div>
+            <div><dt>Sprint halten</dt><dd>Rennen, Stellen</dd></div>
+            <div><dt>Sprint tippen</dt><dd>Trick am Ball</dd></div>
             <div><dt>Schuss halten</dt><dd>Mehr Kraft</dd></div>
-            <div><dt>Handy quer</dt><dd>Seitenblick</dd></div>
+            <div><dt>2. Mann halten</dt><dd>Mitspieler hilft</dd></div>
           </dl>
           <dl className="howto keyhelp">
             <div><dt>Pfeiltasten</dt><dd>Laufen</dd></div>
-            <div><dt>Leertaste halten</dt><dd>Schuss</dd></div>
-            <div><dt>X, C</dt><dd>Pass, Steilpass</dd></div>
-            <div><dt>Umschalttaste</dt><dd>Sprinten</dd></div>
-            <div><dt>Q</dt><dd>Spieler wechseln</dd></div>
+            <div><dt>Leertaste halten</dt><dd>Schuss, Grätsche</dd></div>
+            <div><dt>X</dt><dd>Pass, Wechsel</dd></div>
+            <div><dt>C</dt><dd>Steil, 2. Mann</dd></div>
+            <div><dt>Umschalttaste</dt><dd>Sprint, Stellen</dd></div>
+            <div><dt>E</dt><dd>Trick</dd></div>
           </dl>
           <p className="rule">{WEATHER_TIP[sky.weather]}</p>
           {changed && <p className="small">Die Farben sind zu ähnlich. {cup ? 'Der Gegner' : 'Die KI'} spielt im Ausweichtrikot.</p>}
@@ -563,5 +628,6 @@ function drawRadar(c: HTMLCanvasElement | null, s: SoccerState, col: [string, st
     if (p.id === s.controlled) dot(p.x, p.y, 8, '#fff');
     dot(p.x, p.y, 5, col[p.team as Team]);
   }
+  if (s.ball.owner !== null) dot(s.ball.x, s.ball.y, 7, col[s.players[s.ball.owner].team]);
   dot(s.ball.x, s.ball.y, 4, '#fff');
 }

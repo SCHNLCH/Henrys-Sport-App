@@ -9,7 +9,7 @@ import { loadSettings } from '../storage';
 import { MatchLoading } from './MatchLoading';
 import { kitsFor } from './match/kits';
 import type { DrillView, MatchScene } from './match/scene';
-import { sfx, unlockSound } from './sound';
+import { sfx, unlockSound, warmCrowd } from './sound';
 
 interface Props {
   id: DrillId;
@@ -70,6 +70,7 @@ export function TrainingGame({ id, team, slot, jersey, onReward, onClose }: Prop
   const rewardRef = useRef(onReward);
   rewardRef.current = onReward;
 
+  useEffect(warmCrowd, []);
   useEffect(() => {
     tellApp(true);
     let raf = 0;
@@ -128,7 +129,7 @@ export function TrainingGame({ id, team, slot, jersey, onReward, onClose }: Prop
       }
       raf = requestAnimationFrame(loop(now, acc, hudT));
     };
-    void Promise.all([import('./match/scene'), document.fonts?.ready])
+    void Promise.all([import('./match/scene'), import('./match/looks').then((m) => m.loadLooks()), document.fonts?.ready])
       .then(async ([{ MatchScene }]) => {
         if (dead || !canvasRef.current) return;
         const light = loadSettings().light;

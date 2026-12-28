@@ -4,7 +4,8 @@ import { ACES_GLSL, FAR_GLSL, MAP } from './shading';
 import { CLOUD_GLSL, SKY_GLSL } from './sky';
 import { PUDDLE_GLSL } from './stadium';
 
-const AIR = 'vec3 R = vec3(5.8, 13.5, 33.1) * 1e-6 * 19.2, M = vec3(4e-6 * 131.2);';
+/** [ANNAHME] Klare Luft: nur ein Viertel des alten Dunstes, sonst liegen Trikots und Rasen unter einem Schleier */
+const AIR = 'vec3 R = vec3(5.8, 13.5, 33.1) * 1e-6 * 4.8, M = vec3(4e-6 * 32.8);';
 /** Dunst nach derselben Streuformel, in halber Auflösung: rgb = Streulicht, a = Menge Luft auf dem Weg. 10 Schritte (nah kurz, fern lang), dunkel, wo Tribüne oder Wolke die Sonne verdeckt */
 export const HAZE = /* glsl */ `
 uniform float uL, uNight, uSeed, uTime; uniform vec3 uSunCol, uAmb, uLampCol;
@@ -132,7 +133,7 @@ void main(){
 
 /** Letzter Durchgang in voller Bildschirmauflösung: Belichtung, Filmkurve, Nachschärfen, Bildschirmfarben */
 export const GRADE = /* glsl */ `
-uniform sampler2D tHdr; uniform float uExposure, uSharp;
+uniform sampler2D tHdr; uniform float uExposure, uSharp, uPop;
 ${ACES_GLSL}
 vec3 at(vec2 uv){ return aces(max(texture2D(tHdr, uv).rgb, 0.0) * uExposure); }
 void main(){
@@ -144,5 +145,8 @@ void main(){
     c = clamp(c + (c - (a + b + d + e) * 0.25) * uSharp, min(c, min(min(a, b), min(d, e))), max(c, max(max(a, b), max(d, e))));
   }
   c = mix(c * 12.92, 1.055 * pow(max(c, 1e-6), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+  // [ANNAHME] kräftigere Farben und etwas mehr Kontrast, damit sich Trikots vom Rasen abheben
+  c = mix(c, c * c * (3.0 - 2.0 * c), 0.22 * uPop);
+  c = clamp(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.0 + 0.16 * uPop), 0.0, 1.0);
   gl_FragColor = vec4(c, 1.0);
 }`;
