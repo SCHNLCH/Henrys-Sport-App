@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { rand } from './levels/rng';
 import type { SPlayer } from '../../game/soccer';
-import { ATLAS, BONES, HANG, CLIPS, hairGeometry, humanGeometry, N, PART, type Clip } from './human';
+import { ATLAS, BONES, GLOVE, HANG, CLIPS, hairGeometry, humanGeometry, N, PART, type Clip } from './human';
 import { type Kit } from './kits';
 import { HAIRS, image, picture, TONES } from './looks';
 
@@ -111,6 +111,14 @@ function atlas(kit: Kit, p: SPlayer) {
     g.lineTo(w * 0.4, h * 0.75);
     g.fill();
   });
+  if (p.gk) {
+    // Handschuhe: Bund, heller Handrücken, Farbe des Torwarttrikots an den Fingern
+    const [x, y, w, h] = GLOVE;
+    for (const [c, a, b] of [['#1a2032', 0, 0.24], ['#f4f6fa', 0.24, 0.62], [kit.keeper, 0.62, 0.7], ['#f4f6fa', 0.7, 1]] as const) {
+      g.fillStyle = c;
+      g.fillRect(x, y + h * a, w, h * (b - a) + 1);
+    }
+  }
   // Schatten in den Falten
   g.globalCompositeOperation = 'multiply';
   g.drawImage(image('schatten'), 0, 0, 1024, 1024);
@@ -151,7 +159,7 @@ function dressed(map: THREE.Texture, skin: THREE.Texture, fold: THREE.Texture) {
         `#include <roughnessmap_fragment>
         vec2 at = fract(vMapUv);
         if (SKINNED) roughnessFactor = at.x > 0.56 && at.x < 0.78 && at.y > 0.17 && at.y < 0.38 ? 0.12 : 0.5;
-        else roughnessFactor = at.x > 0.66 && at.y < 0.5 ? 0.34 : 0.78;`,
+        else roughnessFactor = at.x > 0.66 && at.x < 0.83 && at.y < 0.5 ? 0.34 : 0.78;`,
       )
       .replace('#include <normal_fragment_maps>', `if (!SKINNED) normal = creased(normal, vMapUv, 1.0);\n#include <normal_fragment_maps>`);
   };
@@ -219,7 +227,7 @@ export class Figure {
     // dunkle Hauttypen: kurz geschoren oder Locken; helle: vier Schnitte und kurz geschoren
     const style = face === 1 ? [4, 3, 4, 1][(p.id + p.team) % 4] : [0, 1, 2, 0, 4, 2, 1][(p.id * 3 + p.team * 2) % 7];
     this.own = [atlas(kit, p), picture(`haut${tone}`), picture('falten', false)];
-    this.mesh = new THREE.SkinnedMesh(humanGeometry(face), dressed(this.own[0], this.own[1], this.own[2]));
+    this.mesh = new THREE.SkinnedMesh(humanGeometry(face, p.gk), dressed(this.own[0], this.own[1], this.own[2]));
     if (style < HAIRS - 1) {
       const map = picture(`haar${style}`);
       this.own.push(map);

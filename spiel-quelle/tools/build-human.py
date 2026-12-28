@@ -50,7 +50,7 @@ def hand_frame(B_, s):
     d = nrm1(p('finger3-1') - p('wrist')); t = p('finger2-1') - p('finger5-1'); t = nrm1(t - (t @ d) * d)
     return d, t, np.cross(d, t) * (1 if s == 'L' else -1)
 CURL = {1: (8, 18, 28), 2: (34, 48, 30), 3: (40, 52, 32), 4: (44, 54, 34), 5: (46, 54, 34)}   # Grad je Fingerglied
-def fist(B_):
+def fist(B_, k_=1.0):
     out = B_.copy()
     for s in 'LR':
         _, th, palm = hand_frame(B_, s)
@@ -60,11 +60,12 @@ def fist(B_):
                 b = sk['bones'][f'finger{f}-{k}.{s}']; h, t = (B_[sk['joints'][b[e]]].mean(0) for e in ('head', 'tail'))
                 at = h if prev is None else at + q.apply(h - prev)
                 to = palm if f > 1 else nrm1(palm + 0.7 * th * -1)
-                q = q * R.from_rotvec(nrm1(np.cross(t - h, to)) * np.radians(deg[k - 1])); prev = h
+                q = q * R.from_rotvec(nrm1(np.cross(t - h, to)) * np.radians(deg[k - 1] * k_)); prev = h
                 ws = RIGW[f'finger{f}-{k}.{s}']; i = np.array([x[0] for x in ws]); w = np.array([x[1] for x in ws])[:, None]
                 out[i] += w * (q.apply(B_[i] - h) + at - B_[i])
     return out
 FLAT = sum(VAR) / 3
+OPEN = fist(FLAT, 0.22)   # Torwart: offene, leicht gewölbte Hände
 VAR = [fist(v) for v in VAR]
 A = sum(VAR) / 3
 
@@ -162,7 +163,7 @@ def skin_uv(v, tri):
     px = pack(out, np.repeat(hd_[:, None], 3, 1)); USED.append(px)
     return px / 1024
 
-P = {k: [] for k in ('pos', 'nrm', 'uv', 'part', 'w', 'var')}; TRI = []; count = 0
+P = {k: [] for k in ('pos', 'nrm', 'uv', 'part', 'w', 'var', 'open')}; TRI = []; count = 0
 ref = {}
 def add(m, src, part, move=None, uv=None, smooth=0, thick=0.0):
     """m: fertig geschnittenes Netz auf der Oberfläche src; Gewichte und Gesichtstypen kommen von dort"""
@@ -176,6 +177,7 @@ def add(m, src, part, move=None, uv=None, smooth=0, thick=0.0):
     f = S.faces[t]
     w = (W[f] * b[:, :, None]).sum(1)
     var = [((v[f] - A[f]) * b[:, :, None]).sum(1) for v in VAR]
+    opn = ((OPEN[f] - A[f]) * b[:, :, None]).sum(1)
     v0, N = m.vertices.copy(), m.vertex_normals.copy()
     v = v0 + N * thick
     if move is not None: v = move(v, N)
@@ -224,7 +226,7 @@ def add(m, src, part, move=None, uv=None, smooth=0, thick=0.0):
             a_, e_, _h = sh(s); r_ = v0[idx][ex] - a_; ok = np.sign(v0[idx][ex][:, 0]) == sg; ax_ = unit(e_ - a_); r_ = r_ - (r_ @ ax_)[:, None] * ax_
             ar[ok] = np.abs(np.arctan2(r_[ok, 2], r_[ok, 1])) / np.pi
         q = np.vstack([q, np.stack([np.clip(ar, .04, .96), np.clip(1 - t_, 0, 1)], 1)]); idx = np.concatenate([idx, idx[ex]]); pt = np.concatenate([pt, np.full(len(ex), SLEEVE)])
-    P['pos'].append(v[idx]); P['nrm'].append(N[idx]); P['uv'].append(q); P['part'].append(pt); P['w'].append(w[idx]); P['var'].append(np.stack([x[idx] for x in var], 1))
+    P['pos'].append(v[idx]); P['nrm'].append(N[idx]); P['uv'].append(q); P['part'].append(pt); P['w'].append(w[idx]); P['open'].append(opn[idx]); P['var'].append(np.stack([x[idx] for x in var], 1))
     TRI.append(tri + count); count += len(idx)
     print(['Haut', 'Trikot', 'Ärmel', 'Hose', 'Stutzen', 'Schuh', 'Haar', 'Auge'][part], len(m.faces))
 
@@ -300,7 +302,9 @@ for s in 'LR':
     a, e, h = sh(s); ax = unit(e - a); L = np.linalg.norm(e - a); fx = unit(h - e); FL = np.linalg.norm(h - e)
     m = trimesh.util.concatenate([near(mesh(bodyF), a, e, 1.1), near(mesh(bodyF), e, h, 1.2)]); m.merge_vertices(); m.update_faces(m.unique_faces())
     m = cut(cut(m, a + ax * L * 0.6, ax), [1.9 * np.sign(a[0]), 0, 0], [np.sign(a[0]), 0, 0])
-    add(reduce(max(m.split(only_watertight=False), key=lambda x: len(x.faces)), 720), bodyF, SKIN, move=lambda v, N, a=a, ax=ax, L=L: v - N * (0.16 * np.clip((0.80 - ((v - a) @ ax) / L) / 0.08, 0, 1))[:, None])   # unter dem Ärmel schmaler
+    m = reduce(max(m.split(only_watertight=False), key=lambda x: len(x.faces)), 720)
+    d, _, _ = hand_frame(FLAT, s); m = trimesh.util.concatenate(both(m, h - d * 0.42, d)); m.merge_vertices()   # gerade Kante für den Bund der Torwarthandschuhe
+    add(m, bodyF, SKIN, move=lambda v, N, a=a, ax=ax, L=L: v - N * (0.16 * np.clip((0.80 - ((v - a) @ ax) / L) / 0.08, 0, 1))[:, None])   # unter dem Ärmel schmaler
 # Hose
 for s, sg in (('L', 1), ('R', -1)):
     a, k, f = J[ix('thigh' + s)], J[ix('shin' + s)], J[ix('foot' + s)]
@@ -434,13 +438,22 @@ G, yaw, H, hh, _ = retarget('082/82_08.bvh'); sp = np.linalg.norm(np.diff(H, axi
 idx = np.arange(k, k + 360, 12); idx = np.concatenate([idx, idx[::-1]]); IQ = local(G, idx, yaw[k + 180]); IQ[:, 3:5] = blend(IQ[:, 3:5], np.broadcast_to([0, 0, 0, 1.0], IQ[:, 3:5].shape), 0.85)
 clips['idle'] = dict(q=IQ, y=(H[idx, 1] / hh - 1) * HIPH, dur=6.0)
 
+# Torwarthände: dieselben Punkte, Finger offen, dazu Lage auf dem Handschuh (0 = Bund, 1 = Fingerspitze)
+gl = np.zeros(len(C['pos'])); on = np.zeros(len(C['pos']), bool); flat = C['pos'] + C['open']; sk_ = C['part'] == SKIN
+for s in 'LR':
+    d, _, _ = hand_frame(FLAT, s); t = (flat - J[ix('hand' + s)]) @ d; m = sk_ & (t > -0.40) & (np.linalg.norm(flat - J[ix('hand' + s)], axis=1) < 2.6); on |= m; gl[m] = (t[m] + 0.42) / (t[m].max() + 0.42)
+gi = np.where(on)[0]
+# Punkte an Bildnähten zusammenlegen, damit die Handschuhe keine Kanten bekommen
+_, inv = np.unique(np.round(C['pos'] * 500).astype(int), axis=0, return_inverse=True); inv = inv.ravel(); rep = np.zeros(inv.max() + 1, int); rep[inv] = np.arange(len(inv))
+gm = trimesh.Trimesh(flat[rep], inv[T], process=False); gn = gm.vertex_normals[inv[gi]]
+glove = dict(i=gi, d=C['open'][gi] * SC, n=gn, v=gl[gi]); print('Handschuhpunkte', len(gi))
 b64 = lambda a, t: base64.b64encode(np.ascontiguousarray(a).astype(t).tobytes()).decode()
 # Hängende Arme für Jubel, Grätsche und Parade: Ellbogen beugt nach vorn, Daumen zeigt nach vorn
 hang = []
 for s in 'LR':
     dn = np.array([0, -1.0, 0]); a, f = (frame(dn, np.array([-1.0, 0, 0])) * REST[s][k].inv() for k in ('arm', 'fore')); h = frame(dn, np.array([0, 0, 1.0])) * REST[s]['hand'].inv()
     rel = f.inv() * h; hang.append({k: [round(float(x), 5) for x in q.as_quat().ravel()] for k, q in dict(arm=a, fore=f, hand=rel, tw=half_twist(s, rel)).items()})
-out = dict(hang=hang, bones=[dict(n=n, p=-1 if p is None else ix(p), j=[round(float(x), 4) for x in joints[i]]) for i, (n, p, _) in enumerate(BONES)],
+out = dict(hang=hang, glove=dict(i=b64(glove['i'], '<u2'), d=b64(np.round(glove['d'] * 10000), '<i2'), n=b64(np.round(glove['n'] * 127), 'i1'), v=b64(np.round(glove['v'] * 255), 'u1')), bones=[dict(n=n, p=-1 if p is None else ix(p), j=[round(float(x), 4) for x in joints[i]]) for i, (n, p, _) in enumerate(BONES)],
     count=len(pos), pos=b64(np.round(pos * 10000), '<i2'), var=[b64(np.round(var[:, i] * 10000), '<i2') for i in range(3)],
     nrm=b64(np.round(C['nrm'] * 127), 'i1'), uv=b64(np.round(C['uv'] * 16000), '<i2'), part=b64(C['part'], 'u1'), si=b64(o, 'u1'), sw=b64(np.round(w4 * 255), 'u1'), idx=b64(T, '<u2'),
     clips={k: dict(n=len(c['q']), dur=c['dur'], hit=c.get('hit', 0), stride=c.get('stride', 0), q=b64(np.round(c['q'] * 32767), '<i2'), y=[round(float(x), 4) for x in c['y']]) for k, c in clips.items()})

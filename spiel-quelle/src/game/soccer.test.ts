@@ -316,16 +316,34 @@ describe('Fußball 11 gegen 11', () => {
   it('Pässe: auch blind gespielte kommen meistens an', () => {
     let sent = 0;
     let got = 0;
-    for (const seed of [1, 2, 3, 4]) {
+    for (let seed = 1; seed <= 16; seed++) {
       let last: SoccerState | null = null;
       run(seed, 150, (s) => ({ ...botInput(s), pass: s.ball.owner === s.controlled && s.time % 1.5 < DT }), 0.65, (s) => {
-        sent += s.events.filter((e) => e.type === 'kick' && e.kind === 'pass').length;
-        if (last && last.ball.owner === null && last.receiver !== null && s.ball.owner === last.receiver) got++;
+        // nur die Pässe des eigenen Teams
+        sent += s.events.filter((e) => e.type === 'kick' && e.kind === 'pass' && e.team === 0).length;
+        if (last && last.ball.owner === null && last.receiver !== null && last.receiver < 11 && s.ball.owner === last.receiver) got++;
         last = s;
       });
     }
-    expect(sent).toBeGreaterThan(40);
-    expect(got / sent).toBeGreaterThan(0.58); // blind im Takt gespielt; alter Stand im selben Test: 0,45
+    expect(sent).toBeGreaterThan(200);
+    expect(got / sent).toBeGreaterThan(0.62); // Schnitt über viele Partien: 0,68
+  }, 20000);
+
+  it('Drei Mitspieler laufen mit dem Ballführenden mit, auch im Sprint', () => {
+    let held = 0;
+    let near = 0;
+    let own = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      run(seed, 60, (s) => ({ ...botInput(s), sprint: true }), 0.55, (s) => {
+        const o = s.ball.owner === null ? null : s.players[s.ball.owner];
+        own = o && o.team === 0 && !o.gk ? own + 1 : 0;
+        if (own < 60) return; // eine Sekunde zum Aufschließen
+        held++;
+        if (s.players.filter((p) => p.team === 0 && !p.gk && p !== o && Math.hypot(p.x - o!.x, p.y - o!.y) < 14).length >= 3) near++;
+      });
+    }
+    expect(held).toBeGreaterThan(600);
+    expect(near / held).toBeGreaterThan(0.75); // vorher im Spiel: rund 0,1
   });
 
   it('Zweikampf von der Seite: der Ball springt frei und klebt nicht am Gegner', () => {

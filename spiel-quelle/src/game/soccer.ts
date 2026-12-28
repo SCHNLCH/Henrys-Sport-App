@@ -37,6 +37,8 @@ export interface SPlayer {
   homeY: number;
   /** Laufweg ohne Ball: Ziel, Tempo (0..1) und wie lange er noch gilt */
   run?: { x: number; y: number; pace: number; t: number };
+  /** Begleitet den Ballführenden: Platz in der Gruppe, Abstand zu ihm und wie lange der noch gilt */
+  escort?: { slot: number; x: number; y: number; t: number };
   /** Halt auf dem Platz, 1 = trocken */
   grip: number;
   /** Sekunden bis zum nächsten Zweikampf: nach Ballverlust oder verfehlter Grätsche */
@@ -141,6 +143,8 @@ const CLEAR_LINE = 6;
 const SECOND = { speed: 1.05, duel: 0.6 };
 /** [ANNAHME] Stellen per Knopf läuft von selbst, dafür ist der Zweikampf schwächer als von Hand (3) */
 const PRESS = 0.75;
+/** [ANNAHME] Begleiter: So viele Mitspieler laufen immer mit dem eigenen Ballführenden mit; catchUp = so viel schneller als er dürfen sie aufholen, max = Obergrenze in m/s; pass = Vorzug als Passziel, wenn der Weg frei ist */
+const ESCORT = { count: 3, catchUp: 1.2, max: 9.8, pass: 1.4 };
 const GRAVITY = 20;
 const KICKOFF_T = 1.2;
 /** [ANNAHME] So lange steht der gewählte Spieler nach dem Loslassen, bevor er von selbst läuft */
@@ -241,6 +245,7 @@ function resetKickoff(s: SoccerState, team: Team): SoccerState {
     p.y = p.homeY;
     p.vx = p.vy = 0;
     p.run = undefined;
+    p.escort = undefined;
     p.stun = 0;
     p.fx = dirSign(p.team);
     p.fy = 0;
@@ -349,7 +354,7 @@ function bestPassTarget(s: SoccerState, p: SPlayer, prefX = 0, prefY = 0): SPlay
       return along > 1 && along < d && Math.abs((o.x - p.x) * dy - (o.y - p.y) * dx) / d < 1.2 + along * 0.05;
     }).length;
     const want = prefX || prefY ? (dx * sign * prefX + dy * prefY) / (d * (len(prefX, prefY) || 1)) : 0;
-    const score = forward * 1.2 + Math.min(nearestOpp, 6) * 0.35 - d * 0.035 + want * 3.4 - blocked * 1.6;
+    const score = forward * 1.2 + Math.min(nearestOpp, 6) * 0.35 - d * 0.035 + want * 3.4 - blocked * 1.6 + (m.escort && !blocked ? ESCORT.pass : 0);
     if (score > bestScore) {
       bestScore = score;
       best = m;
@@ -502,6 +507,79 @@ function planAttack(s: SoccerState, p: SPlayer, job: Job, rng: Rng) {
   p.run = { x: best.x, y: best.y, pace, t: 0.8 + rng() * 0.9 };
 }
 
+/** Plätze der Begleiter um den Ballführenden (vor = Richtung gegnerisches Tor): einer schräg voraus, einer auf der anderen Seite, einer dahinter */
+const SLOTS: [number, number][] = [
+  [6, 1],
+  [1.5, -1],
+  [-7, 0],
+];
+
+/** Bestimmt die Begleiter. Wer schon mitläuft, bleibt es, solange nicht ein anderer klar näher ist. */
+function pickEscorts(s: SoccerState, lead: SPlayer) {
+  const sign = dirSign(lead.team);
+  lead.escort = undefined;
+  const mates = s.players.filter((p) => p.team === lead.team && !p.gk && p.id !== lead.id);
+  const far = (p: SPlayer) => distTo(p, lead) - (p.escort ? 5 : 0);
+  const crew = [...mates].sort((a, c) => far(a) - far(c)).slice(0, ESCORT.count);
+  for (const p of mates) if (!crew.includes(p)) p.escort = undefined;
+  // freie Plätze an die Neuen: jeweils der, der am nächsten dran ist
+  const open = SLOTS.map((_, i) => i).filter((i) => !crew.some((p) => p.escort?.slot === i));
+  for (const p of crew) {
+    if (p.escort) continue;
+    const near = (i: number) => Math.abs(lead.x + sign * SLOTS[i][0] - p.x);
+    open.sort((a, c) => near(a) - near(c));
+    p.escort = { slot: open.shift()!, x: 0, y: 0, t: 0 };
+    p.run = undefined;
+  }
+}
+
+/** Sucht rund um den eigenen Platz die Stelle, an der man am besten anspielbar ist */
+function planEscort(s: SoccerState, p: SPlayer, lead: SPlayer, rng: Rng) {
+  const e = p.escort!;
+  const sign = dirSign(p.team);
+  const foes = s.players.filter((o) => o.team !== p.team);
+  const others = s.players.filter((o) => o.team === p.team && o.id !== p.id && o.escort);
+  // Der Vordere läuft auf der Seite mit mehr Platz, der Zweite auf der anderen
+  const wide = lead.y < PITCH.W / 2 ? 1 : -1;
+  const [ahead, side] = SLOTS[e.slot];
+  let bestScore = -Infinity;
+  for (let i = 0; i < 7; i++) {
+    const q = {
+      x: clamp(lead.x + sign * (ahead + (rng() - 0.5) * 5), 4, PITCH.L - 5),
+      y: clamp(lead.y + (side ? side * wide * (6.5 + rng() * 4) : (rng() - 0.5) * 9), 2.5, PITCH.W - 2.5),
+    };
+    const free = Math.min(5, ...foes.map((o) => distTo(o, q)));
+    const crowd = Math.min(6, distTo(q, lead), ...others.map((o) => distTo({ x: lead.x + o.escort!.x, y: lead.y + o.escort!.y }, q)));
+    const score = laneOpen(foes, lead, q) * 3 + free * 0.4 + crowd * 0.6 - distTo(q, p) * 0.12;
+    if (score > bestScore) {
+      bestScore = score;
+      e.x = q.x - lead.x;
+      e.y = q.y - lead.y;
+    }
+  }
+  e.t = 0.7 + rng() * 0.7;
+}
+
+/** Mitlaufen: das Tempo des Ballführenden halten und den Abstand zum eigenen Platz ausgleichen */
+function runEscort(s: SoccerState, p: SPlayer, lead: SPlayer, speed: number, dt: number, rng: Rng) {
+  const e = p.escort!;
+  if ((e.t -= dt) <= 0) planEscort(s, p, lead, rng);
+  const dx = clamp(lead.x + e.x, 4, PITCH.L - 4) - p.x;
+  const dy = clamp(lead.y + e.y, 2, PITCH.W - 2) - p.y;
+  let vx = lead.vx + dx * 2;
+  let vy = lead.vy + dy * 2;
+  const v = len(vx, vy) || 1;
+  // Wer zurückliegt, darf schneller laufen als der Ballführende. Sonst hängt ein Sprint alle ab
+  const top = len(dx, dy) > 1.5 ? Math.max(speed, Math.min(ESCORT.max, len(lead.vx, lead.vy) * ESCORT.catchUp)) : Math.max(speed, len(lead.vx, lead.vy));
+  if (v > top) {
+    vx *= top / v;
+    vy *= top / v;
+  }
+  const k = Math.min(1, dt * 7 * p.grip);
+  p.vx += (vx - p.vx) * k;
+  p.vy += (vy - p.vy) * k;
+}
+
 /** Verteidigen ohne Zweikampf: Raum halten, den nächsten freien Gegner decken, mit dem Ball verschieben */
 function planDefence(s: SoccerState, p: SPlayer, rng: Rng) {
   const b = s.ball;
@@ -636,6 +714,11 @@ export function stepSoccer(prev: SoccerState, input: SoccerInput, dt: number, rn
   if (!owner && s.receiver !== null && s.players[s.receiver].team === 1 && !s.players[s.receiver].gk) chaser[1] = s.receiver;
   const attacking = b.lastTouch;
   const jobs = attacking === null ? new Map<number, Job>() : attackJobs(s, attacking);
+  // Begleiter gibt es nur für das Team des Menschen: Er soll immer jemanden zum Abspielen haben
+  const lead = owner ?? (s.receiver !== null ? s.players[s.receiver] : null);
+  const led = lead && lead.team === 0 && !lead.gk ? lead : null;
+  if (led) pickEscorts(s, led);
+  else if (attacking !== 0 || (owner && owner.gk)) for (const p of s.players) p.escort = undefined;
   /** Laufen ohne Ball; der Plan wird erneuert, wenn das Ziel erreicht oder die Zeit um ist */
   const offBall = (p: SPlayer, speed: number) => {
     const r = p.run;
@@ -719,7 +802,8 @@ export function stepSoccer(prev: SoccerState, input: SoccerInput, dt: number, rn
     } else if (second[p.team] === p.id && owner) {
       press(s, p, 6, speed * 0.95, dt);
       p.run = undefined;
-    } else offBall(p, speed);
+    } else if (led && p.escort && p.id !== led.id) runEscort(s, p, led, speed, dt, rng);
+    else offBall(p, speed);
   }
 
   // Abstand zwischen Mitspielern
