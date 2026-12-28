@@ -272,7 +272,7 @@ small,.small{font-size:14px;color:var(--muted)}
 .device[data-tab=spiel] .game{display:block}
 .device[data-tab=spiel] .panel,.device[data-tab=spiel] #chip,.device[data-tab=spiel] #refresh{display:none}
 .device.playing .topbar,.device.playing .rail{display:none}
-.device[data-tab=spiel].playing{position:fixed;inset:0;width:auto;height:auto;border:0;border-radius:0;z-index:50;background:#0b0b0a}
+.device[data-tab=spiel].playing{position:fixed;inset:0;padding:0;width:auto;height:auto;border:0;border-radius:0;z-index:50;background:#0b0b0a}
 @media (min-width:560px) and (max-height:560px){
   .device[data-tab=spiel]{width:100vw;height:100dvh;border:0;border-radius:0}
   .device[data-tab=spiel] .topbar{display:none}
@@ -1529,19 +1529,36 @@ addEventListener('message',e=>{
   if(!f||e.source!==f.contentWindow||e.origin!==location.origin||!e.data)return;
   if(e.data.spiel==='bereit'){ui.spielBereit=true;sendPaarung()}
   if(e.data.spiel==='quer')quer();
+  if(e.data.spiel==='voll')voll();
   if(e.data.spiel==='an'||e.data.spiel==='aus'){
     const an=e.data.spiel==='an',sb=capPlugin('StatusBar');
     $('#device').classList.toggle('playing',an);
+    if(an)voll();
+    sendRand();
     if(sb)(an?sb.hide():sb.show()).catch(()=>{});
     if(!an){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});drehen()}
   }
 });
+/* Partie auf dem ganzen Bildschirm: ohne Statuszeile, ohne Streifen unten. Erlaubt ist das nur kurz nach einem Tipp */
+function voll(){
+  if(!$('#device').classList.contains('playing')||document.fullscreenElement||!matchMedia('(pointer:coarse)').matches)return;
+  try{const p=document.documentElement.requestFullscreen({navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}catch(e){}
+}
+/* Dem Spiel sagen, wo Kamera und runde Ecken sind. Der Rasen geht bis zum Rand, nur die Knöpfe halten Abstand */
+function sendRand(){
+  const f=$('#game iframe');if(!f||!f.contentWindow)return;
+  const m=document.createElement('div');m.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.body.append(m);const c=getComputedStyle(m),an=$('#device').classList.contains('playing');
+  const rand=an?[c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft].map(parseFloat):[0,0,0,0];m.remove();
+  f.contentWindow.postMessage({rand},location.origin);
+}
+for(const n of ['resize','orientationchange','fullscreenchange'])(n==='fullscreenchange'?document:window).addEventListener(n,()=>{sendRand();setTimeout(sendRand,400)});
 /* Partie quer drehen, auch wenn die Drehsperre am Handy an ist */
 async function quer(){
   const so=capPlugin('ScreenOrientation');
   try{
     if(so)await so.lock({orientation:'landscape'});
-    else{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}
+    else{if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}
   }catch(e){}
 }
 /* Installierte App: Ergebnisse bleiben im Hochformat, nur das Spiel darf sich drehen */

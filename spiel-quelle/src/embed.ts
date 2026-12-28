@@ -6,6 +6,12 @@ export function tellApp(playing: boolean) {
   if (EMBED) window.parent.postMessage({ spiel: playing ? 'an' : 'aus' }, location.origin);
 }
 
+/** Ganzer Bildschirm ohne Statuszeile und Randstreifen. Geht nur direkt nach einem Tipp, deshalb bei jedem Anpfiff und Weiterspielen. */
+export function askFull() {
+  if (EMBED) window.parent.postMessage({ spiel: 'voll' }, location.origin);
+  else if (matchMedia('(pointer: coarse)').matches && !document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+}
+
 type FixtureCb = (home: string, away: string) => void;
 let listener: FixtureCb | null = null;
 /** Paarung, die ankam, bevor jemand angemeldet war */
@@ -13,7 +19,9 @@ let waiting: [string, string] | null = null;
 if (EMBED)
   window.addEventListener('message', (e: MessageEvent) => {
     if (e.origin !== location.origin || e.source !== window.parent) return;
-    const d = e.data as { paarung?: unknown } | null;
+    const d = e.data as { paarung?: unknown; rand?: unknown } | null;
+    // Platz für Kamera und abgerundete Ecken: Den kennt nur die Sport-App, nicht das eingebettete Spiel
+    if (Array.isArray(d?.rand)) d.rand.slice(0, 4).forEach((v, i) => document.documentElement.style.setProperty(['--st', '--sr', '--sb', '--sl'][i], `${Number(v) || 0}px`));
     if (!Array.isArray(d?.paarung) || d.paarung.length !== 2) return;
     const pair: [string, string] = [String(d.paarung[0]), String(d.paarung[1])];
     if (listener) listener(...pair);

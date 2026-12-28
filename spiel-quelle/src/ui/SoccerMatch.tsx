@@ -1,4 +1,4 @@
-import { endWide, playWide, tellApp } from '../embed';
+import { askFull, endWide, playWide, tellApp } from '../embed';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadMap, loadMeter, loadSettings } from '../storage';
 import { Meter } from '../game/meter';
@@ -231,7 +231,10 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
           scene.render(prev, s, m === 'play' ? Math.min(1, acc / DT) : 1, dt, m === 'pause' ? 0 : dt);
           if (nameRef.current) {
             const f = scene.footOf(s.controlled);
-            nameRef.current.style.left = `${clampPct(f.x)}%`;
+            // ganz im Bild halten, auch wenn die Figur am Rand läuft
+            const half = nameRef.current.offsetWidth / 2 + 8;
+            const w = window.innerWidth;
+            nameRef.current.style.left = `${Math.max(half, Math.min(w - half, f.x * w))}px`;
             nameRef.current.style.top = `${clampPct(f.y)}%`;
           }
         } else draw2d(canvasRef.current, s, kits, cam2d, dt);
@@ -441,6 +444,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
   const playing = mode === 'play' || mode === 'pause';
 
   const kickoff = () => {
+    askFull();
     unlockSound();
     startCrowd();
     setMode('play');
@@ -557,7 +561,7 @@ export function SoccerMatch({ myName, myJersey, aiJersey, difficulty, sound, onS
           <h2 className="display">Pause</h2>
           <canvas ref={radarRef} className="radar" width={108} height={180} role="img" aria-label="Karte: Gold bist du, Weiß dein Team, Grau der Gegner" />
           <p className="small">Gold bist du, Weiß dein Team, Grau der Gegner.</p>
-          <button className="btn primary big" onClick={() => setMode('play')}>Weiterspielen</button>
+          <button className="btn primary big" onClick={() => { askFull(); setMode('play'); }}>Weiterspielen</button>
           <div className="pauserow">
             <span>Ton</span>
             <SoundButton on={sound} onToggle={onSound} />
