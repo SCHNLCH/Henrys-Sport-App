@@ -1,4 +1,4 @@
-import{_ as rt}from"./index-BmxZaR2i.js";/**
+import{_ as rt}from"./index-BPGzNfzJ.js";/**
  * @license
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT

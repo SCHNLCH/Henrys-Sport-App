@@ -1,7 +1,7 @@
 // Grafikstufen 1 bis 7: baut die neue Welt einmal auf und zeichnet sie in den HDR-Puffer.
 // Spielregeln, Tempo und Steuerung kommen unverändert aus src/game/soccer.ts, die Kamera aus scene.ts.
 import * as THREE from 'three';
-import type { SoccerEvent, SoccerState } from '../../../game/soccer';
+import { PITCH, type SoccerEvent, type SoccerState } from '../../../game/soccer';
 import type { Atmosphere } from '../atmosphere';
 import type { Figure } from '../figure';
 import type { Kit } from '../kits';
@@ -74,7 +74,7 @@ export class World {
     for (const f of d.figures) dress(f, this.mats);
     this.full = d.figures.map((f) => f.mesh.geometry);
     this.sky = new Sky(d.renderer, d.scene, d.low);
-    this.dust = new Particles(d.low, this.sky.sunCol, this.sky.amb);
+    this.dust = new Particles(d.low, this.sky.sunCol, this.sky.amb, d.kits.map((k) => new THREE.Color(k.shirt)));
     const s = this.sky;
     const lamp = { value: new THREE.Color(5.4, 5.7, 6) };
     const world = () => ({ tHdr: { value: null }, tDepth: { value: null }, uEye: { value: this.inv }, uCam: { value: d.camera.position }, uSeed: { value: 0 }, uTime: U.uTime, uNight: U.uNight, uSunCol: { value: s.sunCol }, uAmb: { value: s.amb }, uLampCol: lamp, tFar: U.tFar, tCloudSh: U.tCloudSh, uCloudSh: U.uCloudSh, uSunW: U.uSunW });
@@ -103,7 +103,9 @@ export class World {
     this.d.air.stale();
   }
 
-  event(e: SoccerEvent, s: SoccerState) {
+  /** calm: weniger Bewegung gewünscht, dann kein Rauch */
+  event(e: SoccerEvent, s: SoccerState, calm = false) {
+    if (e.type === 'goal' && this.level >= 4 && !calm) this.dust.cheer(this.built.smoke, e.team, PITCH.L / 2 - s.ball.x);
     if (this.level >= 7) this.dust.event(e, s, U.uWetV.value);
   }
 
@@ -170,6 +172,11 @@ export class World {
       const h = high(m, 1.75);
       m.geometry = m.userData.lods[h > 190 ? 0 : h > 44 ? 1 : 2];
     }
+    for (const m of this.built.photographers) {
+      const g = m.userData.lods[1] as THREE.BufferGeometry;
+      if (!g.boundingBox) g.computeBoundingBox();
+      m.geometry = m.userData.lods[(1.3 * px) / Math.max(1, g.boundingBox!.distanceToPoint(cam.position)) > 70 ? 0 : 1];
+    }
     for (const m of this.built.seats) m.geometry = m.userData.lods[high(m, 0.8) > 45 ? 0 : 1];
     this.d.figures.forEach((f, i) => {
       const h = (2.2 * px) / Math.max(1, cam.position.distanceTo(f.root.position));
@@ -187,7 +194,7 @@ export class World {
     const l = this.level;
     r.setRenderTarget(this.a);
     for (const p of [...(l >= 3 ? this.sky.passes(l) : []), ...(l >= 4 ? [this.haze, this.mixer] : []), ...(l >= 6 ? [this.wet] : [])]) p.compile(r);
-    if (l >= 7) r.compile(this.dust.scene, camera);
+    if (l >= 4) r.compile(this.dust.scene, camera);
     r.setRenderTarget(null);
     this.final.compile(r);
   }
@@ -223,7 +230,8 @@ export class World {
     this.sky.update(this.level, f.day, storm, f.cur.cond.cover, f.t, focus, f.look);
     if (this.level >= 4) fog.near = fog.far = 1e6;
     else if (this.level === 3) fog.color.copy(this.sky.amb).multiplyScalar(1.1);
-    if (this.level >= 7) this.dust.step(f.simDt, f.cur, U.uWetV.value);
+    if (this.level >= 4) this.dust.step(f.simDt, f.cur, U.uWetV.value, this.level >= 7);
+    U.uSweat.value = THREE.MathUtils.smoothstep(f.cur.time, 30, 200);
 
     camera.updateMatrixWorld();
     this.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -260,7 +268,7 @@ export class World {
       this.haze.draw(r, this.low);
       run(this.mixer);
     }
-    if (this.level >= 7 && this.dust.busy) {
+    if (this.level >= 4 && this.dust.busy) {
       this.dust.flush();
       this.dust.u.tDepth.value = this.main.depthTexture;
       this.dust.u.uEye.value.copy(this.inv);
@@ -290,7 +298,7 @@ export class World {
   }
 
   dispose() {
-    for (const m of [...this.built.crowd, ...this.built.seats]) for (const g of m.userData.lods) g.dispose();
+    for (const m of [...this.built.crowd, ...this.built.seats, ...this.built.photographers]) for (const g of m.userData.lods) g.dispose();
     this.d.figures.forEach((f, i) => (f.mesh.geometry = this.full[i]));
     for (const t of [this.main, this.a, this.b, this.low]) t.dispose();
     for (const p of [this.final, this.haze, this.mixer, this.wet]) p.dispose();
@@ -313,18 +321,34 @@ function dress(f: Figure, mats: Mats) {
   }
   lit(m, {
     uniforms: { tStoff: mats.detail.stoff, tLeder: mats.detail.leder },
-    pars: 'uniform sampler2D tStoff, tLeder; varying vec3 vRest;',
+    pars: 'uniform sampler2D tStoff, tLeder; uniform float uSweat; varying vec3 vRest;',
     vertexPars: 'varying vec3 vRest;',
     vertex: 'vRest = position;',
     body: /* glsl */ `if (uL > 1.5) {
       vec2 au = vMapUv; bool skin = au.y > 1.5; bool shirt = au.y > 0.5 && !skin; bool cloth = shirt || (!skin && au.x > 0.345 && au.x < 0.655);
+      // Hosenfalten flacher: steile Falten fingen sonst das Grün des Rasens als Streifen ein
+      if (cloth && !shirt) normal = normalize(mix(nonPerturbedNormal, normal, 0.4));
       vec2 cu = shirt ? au * vec2(26.0, 26.0) : vRest.xy * 34.0;
       float pf = fine(max(length(dFdx(cu)), length(dFdy(cu))), 1.0);
       vec4 w = mix(texture2D(tLeder, cu * 0.6), texture2D(tStoff, cu), cloth ? 1.0 : 0.0); vec4 n1 = texture2D(tNoise, vRest.xy * 1.7 + vRest.z), n2 = texture2D(tNoise, vRest.xy * 0.6 + 0.4);
       vec2 b = (w.rg * 2.0 - 1.0) * pf;
       vec3 tx = normalize(cross(vec3(0.0, 1.0, 0.0), normal) + 1e-4), ty = cross(normal, tx);
       normal = normalize(normal - (tx * b.x + ty * b.y) * (cloth ? 0.42 : 0.16));
-      if (cloth) { diffuseColor.rgb *= mix(1.0, 0.74 + w.a * 0.42, pf) * (0.95 + n1.r * 0.1); roughnessFactor = max(roughnessFactor, 0.74) - uWetV * 0.25; lvAO = mix(1.0, w.b, pf * 0.7); }
+      if (cloth) { diffuseColor.rgb *= mix(1.0, 0.74 + w.a * 0.42, pf) * (0.95 + n1.r * 0.1); roughnessFactor = max(roughnessFactor, 0.74) - uWetV * 0.06; lvAO = mix(1.0, w.b, pf * 0.7);
+        // eingestricktes Zackenmuster Ton in Ton, nur auf dem Trikot
+        if (shirt) { float z = abs(fract(au.y * 15.0 + abs(fract(au.x * 8.0) - 0.5) * 0.9) - 0.5) * 2.0, zf = fwidth(z); z = smoothstep(0.5 - zf - 0.04, 0.5 + zf + 0.04, z); diffuseColor.rgb *= 0.955 + 0.075 * z; roughnessFactor -= 0.06 * z; }
+        // Flaum am Rand: Stoff leuchtet flach angesehen auf, Plastik nicht
+        float rim = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); diffuseColor.rgb *= 1.0 + 0.55 * rim * rim * rim * (1.0 - uWetV);
+        // Schweiß: dunklere Stellen an Brust und Rücken
+        float sw = uSweat * (1.0 - uWetV) * smoothstep(0.35, 0.7, n2.r * 0.6 + n1.g * 0.4) * smoothstep(0.95, 1.15, vRest.y) * smoothstep(1.5, 1.35, vRest.y); diffuseColor.rgb *= 1.0 - 0.26 * sw; roughnessFactor -= 0.12 * sw;
+      } else if (skin) {
+        // feuchte Haut glänzt; aus der Nähe einzelne Tropfen
+        float wetS = max(uSweat * 0.8, uWetV); roughnessFactor = mix(roughnessFactor, 0.34, wetS * 0.75 * (0.65 + 0.5 * n1.r));
+        vec2 dq = vec2(vRest.x + vRest.z * 0.7, vRest.y) * 95.0, di = floor(dq), rn = fract(sin(vec2(dot(di, vec2(127.1, 311.7)), dot(di, vec2(269.5, 183.3)))) * 43758.5453);
+        vec2 dv = fract(dq) - 0.3 - 0.4 * rn; float dr = 0.1 + 0.16 * rn.x, dl = length(dv * vec2(1.0, 0.8)), near = fine(max(length(dFdx(dq)), length(dFdy(dq))), 0.08);
+        float drop = smoothstep(dr, dr * 0.6, dl) * step(1.0 - wetS * 0.55, rn.y) * near;
+        normal = normalize(normal + (tx * dv.x + ty * dv.y) / dr * 0.55 * drop); roughnessFactor = mix(roughnessFactor, 0.12, drop);
+      }
       float soil = smoothstep(0.55, 0.75, n1.g * 0.6 + n2.r * 0.4) * smoothstep(1.05, 0.35, vRest.y);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.07, 0.03), soil * 0.45);
     }`,

@@ -16,7 +16,7 @@ export const U = {
   uCloudSh: { value: 0 },
   uIblDiff: { value: 1 },
   uIblSpec: { value: 1 },
-  uWetV: { value: 0 },
+  uWetV: { value: 0 }, uSweat: { value: 0 },
   uSnowV: { value: 0 },
   uNight: { value: 0 },
   uActive: { value: new THREE.Vector3() },
@@ -310,14 +310,23 @@ export function makeDetail(kind: DetailKind, rnd: () => number): THREE.DataTextu
     return pack(h, 2.6);
   }
   if (kind === 'stoff') {
-    // Trikotstoff: kleine Maschen, versetzt
+    // Trikotstoff
     for (let y = 0; y < N; y++)
       for (let x = 0; x < N; x++) {
+        // Glatt gestrickt: jede Masche ein V aus zwei Fäden, das in die nächste Reihe greift; dazu versetzte Luftlöcher
         const u = (x / N) * 32;
         const v = (y / N) * 32;
-        const w = Math.sin(u * Math.PI * 2 + (Math.floor(v * 2) % 2) * Math.PI) * 0.5 + 0.5;
-        const loop = Math.abs(Math.sin(v * Math.PI * 2));
-        h[y * N + x] = 0.25 + 0.75 * w ** 0.7 * loop ** 0.6;
+        const cx = Math.abs(u - Math.floor(u) - 0.5);
+        let yarn = 0;
+        for (let j = -1; j <= 1; j++) {
+          const q = v - Math.floor(v) + j;
+          if (q < -0.35 || q > 1.35) continue;
+          const off = (cx - (0.08 + 0.26 * q)) / 0.17;
+          yarn = Math.max(yarn, Math.sqrt(Math.max(0, 1 - off * off)) * (0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, Math.max(0, q)))));
+        }
+        const [i, k] = [Math.floor(u), Math.floor(v)];
+        const hole = k % 4 === 0 && (i + (k % 8 ? 2 : 0)) % 4 === 0 ? 0.3 : 1;
+        h[y * N + x] = (0.2 + 0.8 * yarn) * hole;
       }
     return pack(h, 1.1);
   }

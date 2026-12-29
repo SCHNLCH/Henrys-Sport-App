@@ -929,7 +929,7 @@ export class MatchScene {
 
   /** Animationen auslösen. quiet = Wiederholung (ohne Konfetti und Wackeln) */
   event(e: SoccerEvent, s: SoccerState, quiet = false) {
-    if (!quiet) this.world?.event(e, s);
+    if (!quiet) this.world?.event(e, s, this.calm);
     if (e.type === 'kick') this.figures[e.by].play(e.kind === 'pass' ? 'pass' : 'kick', e.kind === 'pass' ? 0.42 : 0.55);
     else if (e.type === 'skill') this.figures[e.by].play('spin', 0.42);
     else if (e.type === 'tackle') this.figures[e.by].play('slide', 0.55);

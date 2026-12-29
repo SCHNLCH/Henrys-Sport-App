@@ -1,6 +1,7 @@
 // LEVEL 1 und 2: Stadion, Tore, Ball und Stadt aus kleinen Teilen in echten Maßen (Meter), Oberflächen ab LEVEL 2.
 // Achsen wie in scene.ts: x quer zum Feld, z entlang des Feldes, das gegnerische Tor liegt bei -z.
 import fanData from '../fans.json';
+import photoData from '../foto.json';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -462,6 +463,8 @@ export interface Built {
   nets: { mesh: THREE.Mesh; base: Float32Array; end: number }[];
   crowd: THREE.InstancedMesh[];
   seats: THREE.InstancedMesh[];
+  photographers: THREE.Mesh[];
+  smoke: THREE.Vector3[];
   lamps: THREE.MeshBasicMaterial;
   emit: { uLamps: { value: number } };
 }
@@ -685,11 +688,13 @@ export function buildWorld(kits: [Kit, Kit], mats: Mats, boards: THREE.Texture, 
     });
 
   const { nets } = buildGoals(group, mats);
-  buildSidelines(group, mats, kits, boards, add);
+  const photographers = buildSidelines(group, mats, kits, boards, add);
+  // von hier steigt nach Toren farbiger Rauch auf
+  const smoke = seats.filter((q) => !q.up && q.row === 2).filter((_, i) => i % 7 === 3).map((q) => V(q.p.x + q.p.nx * q.d, q.y + 1.9, q.p.z + q.p.nz * q.d));
   const lamps = buildTowers(group, mats, emit);
   buildScreen(group, mats, screen);
   buildCity(group, emit, low);
-  return { group, nearSide, nets, crowd, seats: seatMeshes, lamps, emit };
+  return { group, nearSide, nets, crowd, seats: seatMeshes, photographers, smoke, lamps, emit };
 }
 
 /** Netz als gerechnete Maschen: bleibt scharf und flimmert in der Ferne nicht */
@@ -765,7 +770,7 @@ function buildGoals(group: THREE.Group, mats: Mats) {
 }
 
 type Add = (g: Part, m: THREE.Material, to?: THREE.Object3D, cast?: boolean) => THREE.Mesh;
-function buildSidelines(group: THREE.Group, mats: Mats, kits: [Kit, Kit], boards: THREE.Texture, add: Add) {
+function buildSidelines(group: THREE.Group, mats: Mats, kits: [Kit, Kit], boards: THREE.Texture, add: Add): THREE.Mesh[] {
   // LED-Banden: Kästen von 2 m mit Rahmen, Füßen und eigener Anzeige; Lage wie bisher, dort prallt der Ball ab
   const face = glowing(new THREE.MeshBasicMaterial({ map: boards, toneMapped: false }), 1);
   const cab: Part[] = [];
@@ -858,18 +863,44 @@ function buildSidelines(group: THREE.Group, mats: Mats, kits: [Kit, Kit], boards
     add(shell, glass, g).renderOrder = 2;
     group.add(g);
   }
-  // Fotografen hinter den Torbanden
-  const shots: Part[] = [];
-  for (const sz of [-1, 1]) for (let i = 0; i < 9; i++) {
-    const x = (i < 5 ? -1 : 1) * (6 + (i % 5) * 2.6 + rand());
-    const z = sz * (HZ + 1.35 + rand() * 0.3);
-    const vest = i % 2 ? '#c3d043' : '#23272f';
-    // hockend: Oberkörper, Arme zur Kamera, angewinkelte Beine
-    shots.push(tint(new THREE.SphereGeometry(0.2, 12, 9).scale(1.05, 1.55, 0.8).translate(x, 0.72, z), vest));
-    for (const s of [-1, 1]) shots.push(tube(V(x + s * 0.2, 0.9, z), V(x + s * 0.24, 0.72, z - sz * 0.22), 0.055, vest, 8), tube(V(x + s * 0.24, 0.72, z - sz * 0.22), V(x + s * 0.06, 1.0, z - sz * 0.32), 0.045, vest, 8), tube(V(x + s * 0.1, 0.45, z), V(x + s * 0.16, 0.46, z - sz * 0.42), 0.085, '#1a1e27', 8, 0.07), tube(V(x + s * 0.16, 0.46, z - sz * 0.42), V(x + s * 0.16, 0.05, z - sz * 0.3), 0.06, '#1a1e27', 8));
-    shots.push( tint(new THREE.SphereGeometry(0.11, 10, 8).translate(x, 1.14, z - sz * 0.04), SKIN[i % 5]), box(0.34, 0.3, 0.3, x, 0.17, z + sz * 0.02, DARK, 0.04), tube(V(x, 1.06, z - sz * 0.15), V(x, 1.04, z - sz * 0.5), 0.05, '#111318', 10, 0.075));
+  // Fotografen hinter den Torbanden, je Tor ein Stück in fein und grob
+  const out: THREE.Mesh[] = [];
+  for (const sz of [-1, 1]) {
+    const near: Part[] = [];
+    const far: Part[] = [];
+    for (let i = 0; i < 9; i++) {
+      const x = (i < 5 ? -1 : 1) * (6 + (i % 5) * 2.6 + rand());
+      const z = sz * (HZ + 1.35 + rand() * 0.3);
+      // Blick zum Feld, leicht zum Tor hin gedreht
+      const m = new THREE.Matrix4().makeRotationY((sz > 0 ? 0 : Math.PI) + sz * Math.sign(x) * (0.15 + (i % 3) * 0.1)).setPosition(x, 0, z);
+      const kind = i % 2 ? 'knie' : 'hocker';
+      const look = [['#1d222c', '#5a5f6b', '#2c3557'][i % 3], SKIN[(i * 2 + 1) % SKIN.length], '#0d0906', ['#171b25', '#3a3a38'][i % 2], '#0b0c0f', '#c8ccd0', '#101a3a', '#b9b9b0', i % 3 === 2 ? '#d8641e' : '#b9c832', ['#1b2440', '#7b1f2b'][(i >> 1) % 2]];
+      near.push(photographer(kind, 0, look).applyMatrix4(m));
+      far.push(photographer(kind, 1, look).applyMatrix4(m));
+    }
+    const mesh = add(merge(far), mats.plastic, group, true);
+    mesh.userData.lods = [merge(near), mesh.geometry];
+    out.push(mesh);
   }
-  add(merge(shots), mats.plastic, group, true);
+  return out;
+}
+
+type RawPhoto = { pos: string; nrm: string; part: string; shade: string; idx: string };
+/** Fotograf aus tools/build-foto.py; look: Farben für Shirt, Haut, Haar, Hose, Gerät, Leuchtstreifen, Linse, Objektiv, Weste, Mütze */
+function photographer(kind: 'hocker' | 'knie', lod: 0 | 1, look: string[]): Part {
+  const f = (photoData as unknown as Record<string, RawPhoto[]>)[kind][lod];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(new Int16Array(bytes(f.pos)), (v) => v / 10000), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(new Int8Array(bytes(f.nrm)), (v) => v / 127), 3));
+  const part = new Uint8Array(bytes(f.part));
+  const shade = new Uint8Array(bytes(f.shade));
+  const pal = look.map((c) => new THREE.Color(c));
+  const a = new Float32Array(part.length * 3);
+  part.forEach((p, i) => pal[p].toArray(a, i * 3));
+  for (let i = 0; i < a.length; i++) a[i] *= 0.35 + 0.75 * (shade[Math.floor(i / 3)] / 255);
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(f.idx)), 1));
+  return g.toNonIndexed() as Part;
 }
 
 function buildTowers(group: THREE.Group, mats: Mats, emit: Built['emit']) {

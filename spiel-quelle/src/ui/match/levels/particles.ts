@@ -7,6 +7,7 @@ import { FAR_GLSL, U } from './shading';
 
 const HALM = 0;
 const DRECK = 1;
+const RAUCH = 2;
 const WASSER = 3;
 const X = (y: number) => y - PITCH.W / 2;
 const Z = (x: number) => PITCH.L / 2 - x;
@@ -29,7 +30,7 @@ export class Particles {
   private wet = 0;
   u;
 
-  constructor(low: boolean, sunCol: THREE.Color, amb: THREE.Color) {
+  constructor(low: boolean, sunCol: THREE.Color, amb: THREE.Color, fans: THREE.Color[]) {
     this.n = low ? 1500 : 3000;
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
@@ -43,15 +44,15 @@ export class Particles {
     this.a = { born: make(), vel: make(), kind: make() };
     this.a.born.array.fill(-100);
     for (const [k, v] of Object.entries(this.a)) g.setAttribute(k, v);
-    this.u = { uNow: { value: 0 }, tDepth: { value: null as THREE.Texture | null }, uEye: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uSunCol: { value: sunCol }, uAmb: { value: amb }, uBall: { value: new THREE.Vector3() }, tFar: U.tFar, tCloudSh: U.tCloudSh, uSunW: U.uSunW, uCloudSh: U.uCloudSh, uActive: U.uActive, uSnowV: U.uSnowV };
+    this.u = { uNow: { value: 0 }, tDepth: { value: null as THREE.Texture | null }, uEye: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uSunCol: { value: sunCol }, uAmb: { value: amb }, uBall: { value: new THREE.Vector3() }, tNoise: U.tNoise, uFan: { value: fans }, tFar: U.tFar, tCloudSh: U.tCloudSh, uSunW: U.uSunW, uCloudSh: U.uCloudSh, uActive: U.uActive, uSnowV: U.uSnowV };
     this.mat = new THREE.ShaderMaterial({
       transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: this.u,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: /* glsl */ `
         attribute vec4 born, vel, kind; uniform float uNow; uniform vec3 uActive, uBall;
-        varying vec2 vQ; varying vec4 vK; varying float vA; varying vec3 vW; varying float vR;
+        varying vec2 vQ; varying vec4 vK; varying float vA; varying vec3 vW; varying float vR; varying vec2 vS;
         void main(){
-          float t = uNow - born.w, life = vel.w, k = kind.x; vQ = position.xy; vK = kind; vA = 0.0; vR = 0.0; vW = vec3(0.0);
+          vS = vec2(0.0); float t = uNow - born.w, life = vel.w, k = kind.x; vQ = position.xy; vK = kind; vA = 0.0; vR = 0.0; vW = vec3(0.0);
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           if (t < 0.0 || t > life) return;
           float q = t / life;
@@ -72,7 +73,7 @@ export class Particles {
           else { float a = kind.w * 6.283 + t * (k < 0.5 ? 6.0 : 0.0); ax = vec2(cos(a), sin(a)); }
           float w = k < 0.5 ? s * 0.32 : k < 2.5 ? s : s * 0.5;
           if (down && k > 2.5) return;
-          c.xy += ax * position.y * len + vec2(ax.y, -ax.x) * position.x * w;
+          vS = ax * position.y + vec2(ax.y, -ax.x) * position.x; c.xy += ax * position.y * len + vec2(ax.y, -ax.x) * position.x * w;
           gl_Position = projectionMatrix * c; vW = (inverse(viewMatrix) * c).xyz; vR = s;
           float fade = k > 1.5 && k < 2.5 ? smoothstep(0.0, 0.08, q) * (1.0 - q) : 1.0 - smoothstep(0.75, 1.0, q);
           // dicht vor der Kamera und genau auf Ball oder aktivem Spieler durchsichtig
@@ -83,8 +84,8 @@ export class Particles {
           vA = fade * cam * mix(1.0, smoothstep(0.1, 0.75, near) * 0.8 + 0.1, front) * mix(1.0, smoothstep(0.1, 0.34, nb), step(length(toP), length(uBall - cameraPosition)));
         }`,
       fragmentShader: /* glsl */ `
-        varying vec2 vQ; varying vec4 vK; varying float vA; varying vec3 vW; varying float vR;
-        uniform vec3 uSunCol, uAmb; uniform float uSnowV;
+        varying vec2 vQ; varying vec4 vK; varying float vA; varying vec3 vW; varying float vR; varying vec2 vS;
+        uniform vec3 uSunCol, uAmb, uFan[2]; uniform float uSnowV; uniform sampler2D tNoise;
         ${DEPTH_GLSL}
         ${FAR_GLSL}
         void main(){
@@ -92,6 +93,18 @@ export class Particles {
           float k = vK.x, r = length(vQ); if (r > 1.0) discard;
           vec2 uv = gl_FragCoord.xy / vec2(textureSize(tDepth, 0));
           float gap = length(worldAt(uv, texture2D(tDepth, uv).r) - uCam) - length(vW - cameraPosition);
+          if (k > 1.5 && k < 2.5) {
+            // Rauch: Kugel aus Rauschen, zur Sonne hin hell, weich an allem, was dahinter steht
+            vec2 q = vS * 0.21 + vK.w * vec2(7.3, 3.1); vec4 n = texture2D(tNoise, q), n2 = texture2D(tNoise, q * 2.3 + 0.37);
+            float d = smoothstep(1.0, 0.15, r + (n.g * 0.65 + n2.g * 0.35 - 0.5) * 0.95), al = d * vA * smoothstep(0.0, 1.4, gap) * smoothstep(1.0, 0.8, r) * 0.42;
+            if (al <= 0.003) discard;
+            vec3 nv = normalize(vec3(vS + (n.rb - 0.5) * 0.9, sqrt(max(0.05, 1.0 - r * r))));
+            float li = 0.5 + 0.5 * dot(nv, normalize((viewMatrix * vec4(uSunW, 0.0)).xyz));
+            vec3 al3 = mix(vK.z > 0.75 && vK.z < 1.25 ? uFan[1] : uFan[0], vec3(0.5), fract(vK.z) > 0.25 ? 0.75 : 0.06);
+            if (vK.z > 1.25) al3 = mix(uFan[1], vec3(0.5), 0.75);
+            vec3 cs = al3 * (uSunCol * farShade(vW) * (0.06 + 0.22 * li * li) + uAmb * (0.6 + 0.3 * nv.y));
+            gl_FragColor = vec4(cs * al, al); return;
+          }
           float a = vA * step(-0.02, gap) * smoothstep(1.0, 0.6, r);
           if (a <= 0.002) discard;
           vec3 V = normalize(vW - cameraPosition); float back = pow(max(dot(V, uSunW), 0.0), 4.0);
@@ -147,6 +160,22 @@ export class Particles {
     }
   }
 
+  private pots: { p: THREE.Vector3; until: number; tone: number }[] = [];
+  /** Torjubel: farbiger Rauch aus dem Block, auf der Tribüne hinter dem Tor */
+  cheer(from: THREE.Vector3[], team: number, z: number) {
+    const near = from.filter((p) => p.x < 12).sort((a, b) => Math.hypot(a.x + 12, a.z - z * 1.2) - Math.hypot(b.x + 12, b.z - z * 1.2));
+    this.pots = [0, 1, 3, 5, 7, 9].flatMap((i, k) => (near[i] ? [{ p: near[i], until: this.t + 4 + rand(), tone: team + (k % 2 ? 0.5 : 0) }] : []));
+  }
+  private puff(dt: number) {
+    this.pots = this.pots.filter((q) => q.until > this.t);
+    for (const { p, tone } of this.pots) {
+      if (rand() > dt * 11) continue;
+      this.wet = tone;
+      const out = 0.6 / Math.hypot(p.x, p.z);
+      this.add(RAUCH, p.x, p.y, p.z, p.x * out + (rand() - 0.5) * 3.4, 4 + rand() * 3, p.z * out + (rand() - 0.5) * 3.4, 4 + rand() * 2, 0.75 + rand() * 0.5);
+    }
+  }
+
   event(e: SoccerEvent, s: SoccerState, wet: number) {
     if (e.type === 'post') {
       for (let i = 0; i < 60 * wet; i++) this.add(WASSER, X(s.ball.y), s.ball.z, Z(s.ball.x), (rand() - 0.5) * 4, rand() * 3, (rand() - 0.5) * 4, 0.6, 0.012);
@@ -161,9 +190,12 @@ export class Particles {
   }
 
   /** Spielzeit weiterdrehen, Ball springt auf. Laufende Spieler wirbeln bewusst nichts auf. */
-  step(dt: number, s: SoccerState, wet: number) {
+  step(dt: number, s: SoccerState, wet: number, turf: boolean) {
     if (dt <= 0) return;
     this.t += dt;
+    this.puff(dt);
+    if (!turf) return;
+    this.wet = wet;
     const b = s.ball;
     if (this.lastZ < -1.6 && b.vz > 0.2 && b.z < 0.6) this.spray(X(b.y), Z(b.x), b.vy, -b.vx, 2 + Math.min(3, -this.lastZ * 0.4), 1.6, wet);
     else if (wet > 0.3 && b.z < 0.25 && b.owner === null && Math.hypot(b.vx, b.vy) > 6 && rand() < 0.7) for (let i = 0; i < 4; i++) this.add(WASSER, X(b.y), 0.05, Z(b.x), -b.vy * 0.12 + (rand() - 0.5) * 2, 0.8 + rand() * 1.6, b.vx * 0.12 + (rand() - 0.5) * 2, 0.4, 0.01);
