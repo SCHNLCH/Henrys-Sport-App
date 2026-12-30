@@ -21,7 +21,14 @@ async function js(code) {
   ws.close();
   return res.result.exceptionDetails ? 'FEHLER ' + JSON.stringify(res.result.exceptionDetails).slice(0, 300) : res.result.result.value;
 }
-const start = async (s) => { sh(`adb shell am force-stop ${APP}`); sh(`adb shell am start -W -n ${APP}/.MainActivity`); await wait(s); };
+const start = async (s, nochmal = true) => {
+  sh('adb logcat -c'); sh(`adb shell am force-stop ${APP}`); sh(`adb shell am start -W -n ${APP}/.MainActivity`); await wait(s);
+  if (sh(`adb shell pidof ${APP} || true`).trim()) return;
+  // Im frischen Emulator starten die Google-Play-Dienste neu und reißen Apps mit. Nur dann noch ein Versuch, ein echter Absturz bleibt ein Fehler
+  const fremd = /Killing \d+:de\.henry\.ergebnisse.*depends on provider com\.google\.android\.gms/.test(sh('adb logcat -d'));
+  if (!fremd || !nochmal) throw new Error('App läuft nicht mehr');
+  console.log('Hinweis: von den Play-Diensten beendet, zweiter Start'); await start(s, false);
+};
 let server = null;
 const net = (on) => {
   sh(`adb shell cmd connectivity airplane-mode ${on ? 'disable' : 'enable'}`);
