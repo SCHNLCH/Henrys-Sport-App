@@ -1,4 +1,4 @@
-export type Tab = 'fussball' | 'im' | 'deal' | 'points';
+export type Tab = 'fussball' | 'handball' | 'im' | 'deal' | 'points';
 
 const PersonIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -10,6 +10,14 @@ const BallIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
     <circle cx="12" cy="12" r="9" />
     <path d="M12 8l3.8 2.8-1.4 4.4H9.6l-1.4-4.4zM12 8V3.2M15.8 10.8l4.6-1.4M14.4 15.2l2.8 4M9.6 15.2l-2.8 4M8.2 10.8L3.6 9.4" />
+  </svg>
+);
+/** Wurfarm mit Ball */
+const HandIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="17.5" cy="5.5" r="3" />
+    <circle cx="9" cy="7" r="2.2" />
+    <path d="M14.6 7.4 12.5 11l-4.5.4-3.5 3M8.5 11.5l1 4.5-3 5M9.5 16l4.5 1.5 1 3.5" />
   </svg>
 );
 const CaseIcon = () => (
@@ -29,6 +37,7 @@ const CoinsIcon = () => (
 
 const TABS: { id: Tab; label: string; icon: () => JSX.Element }[] = [
   { id: 'fussball', label: 'Fußball', icon: BallIcon },
+  { id: 'handball', label: 'Handball', icon: HandIcon },
   { id: 'deal', label: 'Deal', icon: CaseIcon },
   { id: 'points', label: 'Points', icon: CoinsIcon },
   { id: 'im', label: "I'm", icon: PersonIcon },

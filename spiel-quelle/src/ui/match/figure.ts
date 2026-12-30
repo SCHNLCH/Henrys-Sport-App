@@ -25,7 +25,7 @@ const DOWN_HAND = hang('hand');
 const DOWN_TW = hang('tw');
 const DOWN_INV = DOWN.map((q) => q.clone().invert());
 
-function atlas(kit: Kit, p: SPlayer) {
+function atlas(kit: Kit, p: Pick<SPlayer, 'id' | 'team' | 'num' | 'gk' | 'name' | 'shirt'>) {
   const c = document.createElement('canvas');
   c.width = c.height = 1024;
   const g = c.getContext('2d')!;
@@ -166,12 +166,13 @@ function dressed(map: THREE.Texture, skin: THREE.Texture, fold: THREE.Texture) {
   return m;
 }
 
-export type Act = { kind: 'kick' | 'pass' | 'slide' | 'dive' | 'cheer' | 'sad' | 'spin'; t: number; dur: number; side: number };
+export type Act = { kind: 'kick' | 'pass' | 'slide' | 'dive' | 'cheer' | 'sad' | 'spin' | 'throw' | 'raise' | 'grab' | 'save'; t: number; dur: number; side: number };
 
 const qa = new THREE.Quaternion();
 const qb = new THREE.Quaternion();
 const eu = new THREE.Euler();
 const UP = new THREE.Vector3(0, 1, 0);
+const va = new THREE.Vector3();
 const euler = (x: number, y = 0, z = 0) => qb.setFromEuler(eu.set(x, y, z));
 
 /** Mischt einen Zeitpunkt eines Clips mit Anteil w in die Pose */
@@ -215,7 +216,12 @@ export class Figure {
   hair: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
   private own: THREE.Texture[];
 
-  constructor(kit: Kit, p: SPlayer) {
+  /** Handball: Ball in der Hand (0 nein, 1 halten, 2 prellen), Ausholen, Abwehrhaltung, Sprung (0 bis 1, -1 am Boden) und Sprunghöhe */
+  hand: { carry: 0 | 1 | 2; beat: number; wind: number; guard: number; keeper: boolean; air: number; up: number } | null = null;
+  private soft = { carry: 0, dribble: 0, wind: 0, guard: 0, air: 0 };
+
+  /** size: Maßstab der Figur; beim Handball stehen echte Körpergrößen neben einem 2 m hohen Tor. gloves nur für Fußballtorwarte */
+  constructor(kit: Kit, p: Pick<SPlayer, 'id' | 'team' | 'num' | 'gk' | 'name' | 'shirt'>, size = 1.24, gloves = p.gk) {
     this.bones = BONES.map(() => new THREE.Bone());
     BONES.forEach((b, i) => {
       const o = b.p < 0 ? [0, 0, 0] : BONES[b.p].j;
@@ -227,7 +233,7 @@ export class Figure {
     // dunkle Hauttypen: kurz geschoren oder Locken; helle: vier Schnitte und kurz geschoren
     const style = face === 1 ? [4, 3, 4, 1][(p.id + p.team) % 4] : [0, 1, 2, 0, 4, 2, 1][(p.id * 3 + p.team * 2) % 7];
     this.own = [atlas(kit, p), picture(`haut${tone}`), picture('falten', false)];
-    this.mesh = new THREE.SkinnedMesh(humanGeometry(face, p.gk), dressed(this.own[0], this.own[1], this.own[2]));
+    this.mesh = new THREE.SkinnedMesh(humanGeometry(face, gloves), dressed(this.own[0], this.own[1], this.own[2]));
     if (style < HAIRS - 1) {
       const map = picture(`haar${style}`);
       this.own.push(map);
@@ -243,7 +249,7 @@ export class Figure {
     this.root.add(this.mesh);
     this.root.updateMatrixWorld(true);
     this.mesh.bind(new THREE.Skeleton(this.bones));
-    this.scale = 1.24 * (0.97 + ((p.id * 7) % 5) * 0.015);
+    this.scale = size * (0.97 + ((p.id * 7) % 5) * 0.015);
     this.root.scale.setScalar(this.scale);
   }
 
@@ -311,7 +317,18 @@ export class Figure {
     const sprint = clamp((v - 5) / 4, 0, 1);
     this.bones[B.hips].quaternion.premultiply(euler(sprint * 0.12, 0, this.lean * clamp(v / 6, 0, 1)));
     this.bones[B.head].quaternion.multiply(euler(-sprint * 0.1));
+    if (this.hand) this.handPose(this.hand, dt);
     if (this.act && w && a && a.kind !== 'kick' && a.kind !== 'pass') this.applyAct(a, w);
+    if (this.hand) this.plant(Math.max(this.soft.guard, a?.kind === 'save' ? w : 0) * (1 - this.soft.air));
+  }
+
+  /** Gespreizte Beine sind kürzer: Körper absenken, bis der tiefere Fuß wieder auf dem Boden steht */
+  private plant(w: number) {
+    if (w < 0.01) return;
+    const lift = this.root.position.y;
+    this.root.updateMatrixWorld(true);
+    const low = Math.min(...B.foot.map((b) => va.setFromMatrixPosition(this.bones[b].matrixWorld).y));
+    this.root.position.y -= (low - lift - BONES[B.foot[0]].j[1] * this.root.scale.y) * w;
   }
 
   /** Knochen zu einer Drehung hinblenden; Arme und Beine gerechnet ab „hängt gerade herunter“ */
@@ -324,6 +341,67 @@ export class Figure {
     this.bones[B.fore[s]].quaternion.slerp(qa, w);
     this.bones[B.tw[s]].quaternion.slerp(DOWN_TW[s], w);
     this.bones[B.hand[s]].quaternion.slerp(DOWN_HAND[s], w);
+  }
+
+  /** Ort des Balls in der rechten Hand (Welt) */
+  palm(out: THREE.Vector3): THREE.Vector3 {
+    this.root.updateWorldMatrix(true, true);
+    const el = va.setFromMatrixPosition(this.bones[B.fore[1]].matrixWorld);
+    out.setFromMatrixPosition(this.bones[B.hand[1]].matrixWorld);
+    return out.addScaledVector(el.sub(out).normalize(), -0.17 * this.scale);
+  }
+
+  /** Haltungen beim Handball, über die Laufbewegung gelegt */
+  private handPose(h: NonNullable<Figure['hand']>, dt: number) {
+    const s = this.soft;
+    const go = (k: keyof typeof s, v: number, speed: number) => (s[k] += (v - s[k]) * Math.min(1, dt * speed));
+    go('carry', h.carry ? 1 : 0, 12);
+    go('dribble', h.carry === 2 ? 1 : 0, 9);
+    go('wind', h.wind, 16);
+    go('guard', h.guard, 7);
+    go('air', h.air >= 0 ? 1 : 0, h.air >= 0 ? 18 : 12);
+    const out = [1, -1];
+    if (s.guard > 0.01) {
+      const g = s.guard;
+      const bob = Math.sin(this.rest * 14) * 0.03;
+      this.bones[0].position.y -= (h.keeper ? 0.07 : 0.11) * g;
+      this.to(B.chest, g * 0.5, 0.1);
+      for (const i of [0, 1]) {
+        // tiefer Stand, Arme breit: Abwehr nach vorn gestreckt, Torwart seitlich hoch
+        this.bones[B.thigh[i]].quaternion.premultiply(euler(-0.42 * g, 0, out[i] * 0.16 * g));
+        this.bones[B.shin[i]].quaternion.premultiply(euler(0.62 * g));
+        this.bones[B.foot[i]].quaternion.premultiply(euler(-0.2 * g));
+        if (h.keeper) this.armTo(i, g * 0.92, -0.55 + bob, out[i] * 1.5, -1.0);
+        else this.armTo(i, g * 0.85, -1.05 + bob, out[i] * 0.75, -0.55);
+      }
+    }
+    if (s.carry > 0.01) {
+      const hold = s.carry * (1 - s.dribble) * (1 - s.wind);
+      if (hold > 0.01) {
+        this.armTo(1, hold * 0.95, -0.75, -0.18, -1.35);
+        this.armTo(0, hold * 0.7, -0.7, 0.05, -1.25);
+      }
+      if (s.dribble > 0.01) this.armTo(1, s.dribble * (1 - s.wind), -0.32 - h.beat * 0.28, -0.32, -0.55 - h.beat * 0.65);
+    }
+    if (s.wind > 0.01) {
+      // Ausholen: Ellbogen auf Schulterhöhe, Ball hinter dem Kopf, linke Schulter vorn
+      this.bones[B.chest].quaternion.multiply(euler(-0.12 * s.wind, -0.55 * s.wind));
+      this.bones[B.head].quaternion.multiply(euler(0, 0.5 * s.wind));
+      this.armTo(1, s.wind, -1.95, -1.75, -1.15);
+      this.armTo(0, s.wind * 0.9, -1.45, 0.35, -0.25);
+    }
+    if (s.air > 0.01) {
+      const k = h.air < 0 ? 1 : h.air;
+      const tuck = s.air * Math.min(1, k * 5) * (k > 0.72 ? Math.max(0, (1 - k) / 0.28) : 1);
+      // Absprung links, rechtes Knie hoch
+      this.to(B.thigh[1], tuck, -1.15, 0, -0.3);
+      this.to(B.shin[1], tuck, 1.5);
+      this.to(B.thigh[0], tuck, 0.28, 0, 0.06);
+      this.to(B.shin[0], tuck, 0.5);
+      this.to(B.foot[0], tuck, 0.5);
+      this.to(B.foot[1], tuck, 0.35);
+    }
+    this.root.position.y = h.up;
   }
 
   private applyAct(act: Act, w: number) {
@@ -354,6 +432,39 @@ export class Figure {
         this.to(B.thigh[s], w, s ? -0.7 : 0.1);
         this.to(B.shin[s], w, s ? 1.1 : 0.3);
       }
+    } else if (act.kind === 'throw') {
+      // Der Ball ist weg: Arm schnellt durch, Oberkörper dreht nach
+      const r = Math.min(1, k * 3.2);
+      const e = 1 - (1 - r) * (1 - r);
+      this.bones[B.chest].quaternion.multiply(euler(lerp(-0.1, 0.32, e) * w, lerp(-0.5, 0.55, e) * w));
+      this.bones[B.head].quaternion.multiply(euler(lerp(0, -0.2, e) * w, lerp(0.45, -0.45, e) * w));
+      this.armTo(1, w, lerp(-1.8, -0.75, e), lerp(-1.75, -0.35, e), lerp(-1.0, -0.12, Math.min(1, e * 1.4)));
+      this.armTo(0, w * 0.85, lerp(-1.3, 0.35, e), 0.45, -0.7);
+    } else if (act.kind === 'raise') {
+      // Block: beide Arme gestreckt nach oben
+      this.root.position.y += Math.sin(Math.min(1, k * 1.25) * Math.PI) * 0.34;
+      for (const s of [0, 1]) {
+        this.to(B.clav[s], w, 0, 0, out[s] * 0.4);
+        this.armTo(s, w, -0.12, out[s] * 2.82, -0.08);
+      }
+    } else if (act.kind === 'grab') {
+      for (const s of [0, 1]) this.armTo(s, w, -1.45, out[s] * -0.05 + (s ? -0.12 : 0.12), -0.35);
+      this.bones[B.spine].quaternion.multiply(euler(0.22 * w));
+    } else if (act.kind === 'save') {
+      // Parade: Arm und Bein derselben Seite schnellen heraus. side: Seite, Betrag über 1 = hoher Ball
+      const high = Math.abs(act.side) > 1.5;
+      const i = act.side > 0 ? 0 : 1;
+      const o = out[i];
+      const e = Math.min(1, k * 4);
+      this.root.position.y += high ? Math.sin(Math.min(1, k * 1.3) * Math.PI) * 0.22 : 0;
+      this.bones[B.hips].quaternion.premultiply(euler(0, 0, -o * 0.24 * w * e));
+      this.armTo(i, w, -0.2, o * (high ? 2.35 : 1.05), -0.1);
+      this.armTo(1 - i, w, -0.35, -o * (high ? 1.9 : 1.3), -0.4);
+      this.bones[B.thigh[i]].quaternion.slerp(euler(-0.35, 0, o * (high ? 0.75 : 1.35)), w * e);
+      this.to(B.shin[i], w, 0.12);
+      this.to(B.thigh[1 - i], w * 0.7, -0.3, 0, -o * 0.12);
+      this.to(B.shin[1 - i], w * 0.7, high ? 0.45 : 0.85);
+      hips.position.y -= (high ? 0.1 : 0.2) * w;
     } else if (act.kind === 'spin') {
       // Drehung um den Ball, Arme halten die Balance
       this.root.rotation.y = this.yaw + k * k * (3 - 2 * k) * Math.PI * 2;

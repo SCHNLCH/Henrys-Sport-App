@@ -7,6 +7,7 @@ import { LoginScreen } from './ui/LoginScreen';
 import { NavBar, type Tab } from './ui/NavBar';
 import { ProfileScreen } from './ui/ProfileScreen';
 import { FootballScreen } from './ui/FootballScreen';
+import { HandballScreen } from './ui/HandballScreen';
 import { DealScreen } from './ui/DealScreen';
 import { PointsScreen } from './ui/PointsScreen';
 import { TitleScreen } from './ui/TitleScreen';
@@ -65,6 +66,9 @@ function Game({ slot, accounts, onAccounts, onLogout, settings, setSettings }: G
         {/* Alle Screens bleiben gemountet, damit eine laufende Partie beim Tab-Wechsel erhalten bleibt */}
         <div hidden={tab !== 'fussball'}>
           <FootballScreen name={profile.name} slot={slot} accounts={accounts} settings={settings} onSettings={setSettings} />
+        </div>
+        <div hidden={tab !== 'handball'}>
+          <HandballScreen name={profile.name} settings={settings} onSettings={setSettings} />
         </div>
         <div hidden={tab !== 'im'}>
           <ProfileScreen slot={slot} accounts={accounts} onAccounts={onAccounts} onLogout={onLogout} visible={tab === 'im'} profile={profile} onChange={setProfile} settings={settings} onSettings={setSettings} />

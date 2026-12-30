@@ -10,6 +10,8 @@ interface Props {
   /** wechselt, sobald ein Teil dazukommt: löst die "Landen"-Animation aus */
   pulseKey?: string | number;
   team?: 'me' | 'ai';
+  /** nur Farben, kein Fragezeichen fürs fehlende Wappen */
+  plain?: boolean;
 }
 
 const BODY = 'M30 8 L42 4 Q50 13 58 4 L70 8 L94 26 L83 41 L74 34 L74 96 L26 96 L26 34 L17 41 L6 26 Z';
@@ -17,7 +19,7 @@ const SLEEVE_L = 'M30 8 L6 26 L17 41 L26 34 Z';
 const SLEEVE_R = 'M70 8 L94 26 L83 41 L74 34 Z';
 
 /** Trikot nur aus Farbflächen und Text (keine Logos), mit 3D-Schattierung */
-export function Jersey({ colors, sponsor, brand, clubName, kind, pulseKey, team }: Props) {
+export function Jersey({ colors, sponsor, brand, clubName, kind, pulseKey, team, plain }: Props) {
   const uid = useId().replace(/:/g, '');
   const empty = !colors || colors.length === 0;
   const main = empty ? '#1a1d26' : hex(colors[0]);
@@ -69,7 +71,7 @@ export function Jersey({ colors, sponsor, brand, clubName, kind, pulseKey, team 
               {initials(clubName)}
             </text>
           </g>
-        ) : (
+        ) : !plain && (
           <text x="62" y="30" fontSize="8" textAnchor="middle" fill={text} opacity="0.5">?</text>
         )}
         {brand && (

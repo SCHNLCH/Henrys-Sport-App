@@ -100,6 +100,17 @@ export const sfx = {
   },
   /** Aufprall auf dem Rasen */
   bounce: (v: number, soft: number) => play(any('pass1', 'pass2', 'pass3'), Math.min(0.4, v * 0.035) * (1 - soft * 0.6), 0.08, 0.75),
+  /** Handball: Wurf, Fangen, Prellen auf Holz, quietschende Schuhe */
+  throwBall: (hard: boolean) => noise(0, hard ? 0.16 : 0.1, hard ? 0.5 : 0.22, hard ? 1300 : 900),
+  catchBall: () => {
+    play(any('pass1', 'pass2', 'pass3'), 0.42, 0.08, 0.8);
+    noise(0, 0.04, 0.16, 1500);
+  },
+  dribble: (v: number) => {
+    tone(118, 0, 0.11, Math.min(0.34, v * 0.055), 'sine', 74);
+    noise(0, 0.03, Math.min(0.14, v * 0.022), 700);
+  },
+  squeak: () => tone(1500 + Math.random() * 500, 0, 0.07, 0.05, 'triangle', 2300),
   tackle: (wet = 0) => play('graetsche', 0.75 + wet * 0.2, 0.08),
   save: () => {
     play('pass2', 0.8, 0.05, 0.7);

@@ -3,6 +3,7 @@ import { parseTeam, type Team } from './game/team';
 import { parseTour, type Tour } from './game/tour';
 import { LIGHTS, WEATHERS, type Light, type Weather } from './game/weather';
 import { parseAccounts, parseDuels, type Account, type Duels } from './game/accounts';
+import { parseHandRecord, type HandRecord } from './game/handTeams';
 import { defaultProfile, parseProfile, type Profile } from './game/profile';
 
 const SETTINGS = 'fussball-deal.settings.v1';
@@ -11,7 +12,7 @@ const SETTINGS = 'fussball-deal.settings.v1';
 let active = 1;
 export const activate = (slot: number) => void (active = slot);
 const own = (name: string, slot = active) => `fussball-deal.${slot === 1 ? '' : `spieler${slot}.`}${name}.v1`;
-const OWN = ['profile', 'team', 'tour', 'duelle', 'partie.deal', 'partie.points'];
+const OWN = ['profile', 'team', 'tour', 'duelle', 'partie.deal', 'partie.points', 'handball'];
 
 const read = (key: string): string | null => {
   try {
@@ -53,6 +54,9 @@ export const saveTour = (t: Tour) => write(own('tour'), t);
 
 export const loadDuels = (slot?: number): Duels => parseDuels(parse(read(own('duelle', slot))));
 export const saveDuels = (d: Duels, slot?: number) => write(own('duelle', slot), d);
+
+export const loadHandball = (): HandRecord => parseHandRecord(parse(read(own('handball'))));
+export const saveHandball = (r: HandRecord) => write(own('handball'), r);
 
 const ACCOUNTS = 'fussball-deal.accounts.v1';
 export const loadAccounts = (): Account[] => parseAccounts(parse(read(ACCOUNTS)), Date.now());

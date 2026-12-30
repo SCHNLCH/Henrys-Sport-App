@@ -281,7 +281,7 @@ export function TrainingGame({ id, team, slot, jersey, onReward, onClose }: Prop
   );
 }
 
-function Stick({ onMove, staminaRef }: { onMove: (mx: number, my: number, sprint: boolean) => void; staminaRef?: React.Ref<HTMLSpanElement> }) {
+export function Stick({ onMove, staminaRef }: { onMove: (mx: number, my: number, sprint: boolean) => void; staminaRef?: React.Ref<HTMLSpanElement> }) {
   const base = useRef<{ x: number; y: number } | null>(null);
   const [knob, setKnob] = useState<{ left: number; top: number; x: number; y: number; sprint: boolean } | null>(null);
   const move = (e: React.PointerEvent<HTMLDivElement>, down = false) => {

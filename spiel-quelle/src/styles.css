@@ -51,8 +51,9 @@ h1, h2 { margin: 0; }
 
 /* In Henrys Sport-App: Menü des Spiels oben, unten liegt die Leiste der App */
 .app.embed .navbar { position: static; order: -1; transform: none; flex: none; margin: 10px 12px 6px; width: auto; height: 46px; padding: 4px; border-radius: 16px; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
-.app.embed .navtab { flex-direction: row; gap: 6px; border-radius: 12px; }
-.app.embed .navtab svg { width: 19px; height: 19px; }
+.app.embed .navtab { flex-direction: row; gap: 4px; border-radius: 12px; font-size: 0.74rem; }
+.app.embed .navtab svg { width: 16px; height: 16px; }
+@media (max-width: 420px) { .app.embed .navtab svg { display: none; } }
 .app.embed .screen { padding-bottom: 110px; }
 
 /* ---------- Buttons: gepresst wie echte Tasten ---------- */
@@ -75,7 +76,7 @@ h1, h2 { margin: 0; }
 .navbar {
   position: fixed; bottom: calc(10px + var(--sb)); left: 50%; transform: translateX(-50%);
   width: calc(100% - 24px); max-width: 456px; height: var(--nav-h); z-index: 10;
-  display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px; gap: 6px;
+  display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px; gap: 4px;
   background: rgba(19, 18, 17, 0.75); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
   border: 1px solid var(--edge); border-radius: 22px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8);
 }
@@ -664,3 +665,33 @@ h1, h2 { margin: 0; }
 .level input[type='range'] { flex: 1; min-width: 0; min-height: 44px; accent-color: currentColor; }
 /* vier kurze Hilfen: zwei mal zwei statt drei plus eins */
 @media (orientation: portrait) { .howto.touchhelp { display: grid; grid-template-columns: 1fr 1fr; } }
+
+/* ---------- Handball ---------- */
+.handpick { padding: 8px 4px; border-radius: 16px; }
+.handpick.on { box-shadow: inset 0 0 0 2px var(--gold); background: rgba(255, 191, 2, 0.08); }
+.handcolors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.handcolors button { display: flex; height: 48px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.22); border-radius: 12px; overflow: hidden; background: none; }
+.handcolors button.on { border-color: #fff; box-shadow: 0 0 0 3px var(--gold); }
+.handcolors i { flex: 1; }
+.handrules { margin: 0; display: grid; gap: 14px; }
+.handrules dt { font-weight: 800; }
+.handrules dd { margin: 2px 0 0; color: #c4c0b7; }
+.sbscore.wide { grid-template-columns: 46px 66px 46px; }
+.penalties { position: absolute; top: calc(76px + var(--st)); left: calc(12px + var(--sl)); right: calc(70px + var(--sr)); max-width: 440px; margin: 0 auto; display: flex; justify-content: space-between; pointer-events: none; }
+.penalties span { display: flex; gap: 6px; }
+.penalties b { padding: 3px 9px; border-radius: 6px; background: #c4161c; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.penalties i { font-style: normal; opacity: 0.85; }
+.handtag { position: absolute; translate: -50% -100%; display: grid; justify-items: center; gap: 4px; pointer-events: none; white-space: nowrap; font-size: 0.85rem; font-weight: 700; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
+.handrole { animation: namefade 2.2s forwards; }
+.handtag em { font-style: normal; padding: 1px 8px; border-radius: 8px; background: rgba(11, 11, 10, 0.6); font-size: 0.76rem; }
+.steps { display: flex; gap: 5px; padding: 4px 6px; border-radius: 9px; background: rgba(11, 11, 10, 0.6); }
+.steps i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.35); }
+.steps i.on { background: var(--gold); }
+.steps i.on:last-child { background: #ff4757; }
+.armed { position: absolute; top: calc(84px + var(--st)); left: 50%; translate: -50% 0; margin: 0; padding: 5px 14px; border-radius: 8px; background: #c4161c; font-weight: 700; white-space: nowrap; pointer-events: none; }
+.hand .charge.sweet { background: conic-gradient(var(--ok) calc(var(--charge) * 1turn), transparent 0); }
+.hand .goalbanner.rule { animation-duration: 2s; }
+.hand .goalbanner.rule small { font-size: 1.15rem; font-style: normal; font-weight: 700; font-family: var(--body); }
+@media (orientation: landscape) { .sbscore.wide { grid-template-columns: 38px 62px 38px; }
+  .penalties { left: calc(14px + var(--sl)); right: auto; width: 272px; top: calc(62px + var(--st)); }
+  .armed { top: calc(14px + var(--st)); } }
