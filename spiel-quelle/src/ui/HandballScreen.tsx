@@ -82,7 +82,7 @@ export function HandballScreen({ name, settings, onSettings }: Props) {
           ))}
         </div>
       </div>
-      <button className="btn primary big" onClick={() => { unlockSound(); sfx.deal(); setLast(null); setPlaying(true); }}>Spiel starten</button>
+      <div className="startbar"><button className="btn primary big" onClick={() => { unlockSound(); sfx.deal(); setLast(null); setPlaying(true); }}>Spiel starten</button></div>
       <p className="muted small">{rec.wins} {rec.wins === 1 ? 'Sieg' : 'Siege'}, {rec.draws} Unentschieden, {rec.losses} {rec.losses === 1 ? 'Niederlage' : 'Niederlagen'}, {rec.goals} Tore</p>
       <section className="pcard">
         <h2>So geht Handball</h2>

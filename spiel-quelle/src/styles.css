@@ -18,7 +18,8 @@
   --edge: rgba(255, 255, 255, 0.12);
   --nav-h: 68px;
   /* Abstand zu Kamera und Ecken. In der Sport-App kommen die Werte von dort */
-  --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px);
+  --st: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --sr: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --sb: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); --sl: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
   --display: 'Saira Condensed', 'Arial Narrow', system-ui, sans-serif;
   --body: 'Saira', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: dark;
@@ -50,8 +51,8 @@ h1, h2 { margin: 0; }
 .screen { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; z-index: 1; padding-bottom: calc(var(--nav-h) + 16px + var(--sb)); }
 
 /* In Henrys Sport-App: Menü des Spiels oben, unten liegt die Leiste der App */
-.app.embed .navbar { position: static; order: -1; transform: none; flex: none; margin: 10px 12px 6px; width: auto; height: 46px; padding: 4px; border-radius: 16px; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
-.app.embed .navtab { flex-direction: row; gap: 4px; border-radius: 12px; font-size: 0.74rem; }
+.app.embed .navbar { position: static; order: -1; transform: none; flex: none; margin: 10px 12px 6px; width: auto; height: 54px; padding: 4px; border-radius: 16px; display: flex; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+.app.embed .navtab { flex: 1 0 auto; min-width: 44px; padding: 0 5px; flex-direction: row; gap: 4px; border-radius: 12px; font-size: clamp(0.72rem, 3.6vw, 0.9rem); }
 .app.embed .navtab svg { width: 16px; height: 16px; }
 @media (max-width: 420px) { .app.embed .navtab svg { display: none; } }
 .app.embed .screen { padding-bottom: 110px; }
@@ -109,9 +110,17 @@ h1, h2 { margin: 0; }
 .rules { list-style: none; padding: 0; margin: 1.2rem 0 0; display: grid; gap: 8px; }
 .rules li { background: var(--glass); border: 1px solid var(--edge); border-radius: 14px; padding: 0.6rem 0.8rem 0.6rem 2.2rem; position: relative; font-size: 0.95rem; }
 .rules li::before { content: ''; position: absolute; left: 0.85rem; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 3px; background: var(--gold); box-shadow: 0 0 10px var(--gold); transform: rotate(45deg); }
-.opponent { display: flex; align-items: center; justify-content: space-between; margin-top: 1rem; }
+.opponent { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 1rem; }
+/* Passt beides nicht nebeneinander, steht die Auswahl unter ihrem Namen und füllt die Zeile */
+.opponent > .seg { flex: 0 1 auto; max-width: 100%; }
+.opponent > :first-child { min-width: max-content; }
 .seg { display: flex; background: var(--glass); border: 1px solid var(--edge); border-radius: 14px; padding: 4px; gap: 4px; }
-.segbtn { border: 0; background: transparent; border-radius: 10px; padding: 0.45rem 0.65rem; font-weight: 700; color: var(--muted); min-height: 40px; }
+.segbtn { border: 0; background: transparent; border-radius: 10px; padding: 0.45rem 0.65rem; font-weight: 700; color: var(--muted); min-height: 44px; white-space: nowrap; }
+.seg .segbtn { min-width: max-content; }
+@media (max-width: 385px) {
+  .opponent > .seg { flex: 1 0 100%; }
+  .opponent > .seg .segbtn { flex: 1 0 auto; padding-inline: 0.3rem; }
+}
 .segbtn.on { background: var(--glass-hi); color: var(--ink); }
 .segbtn:disabled { opacity: 0.5; }
 
@@ -423,14 +432,16 @@ h1, h2 { margin: 0; }
 }
 .replaytag { padding: 8px 18px; font-size: 1.6rem; background: var(--gold); color: #2a1a00; transform: skewX(-8deg); border-radius: 6px; }
 .controls {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 290px; padding: 0 calc(16px + var(--sr)) calc(24px + var(--sb)) calc(16px + var(--sl));
+  /* --u: ein Punkt der Steuerung. Wächst mit dem Bildschirm und hält Joystick und Knöpfe auseinander */
+  --u: clamp(0.7px, min((100vw - 32px - var(--sl) - var(--sr)) / 350, 100dvh / 720), 1.35px);
+  position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 290); padding: 0 calc(16px + var(--sr)) calc(24px + var(--sb)) calc(16px + var(--sl));
   display: flex; justify-content: space-between; align-items: flex-end;
 }
 .controls { transition: opacity 0.25s; }
 .controls.away { opacity: 0; pointer-events: none; }
-.stickzone { position: relative; width: 50%; height: 100%; display: flex; align-items: flex-end; touch-action: none; }
+.stickzone { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; touch-action: none; }
 .stickring {
-  width: 122px; height: 122px; border-radius: 50%; display: grid; place-items: center; opacity: 0.75; transition: opacity 0.15s;
+  width: calc(var(--u, 1px) * 122); height: calc(var(--u, 1px) * 122); border-radius: 50%; display: grid; place-items: center; opacity: 0.75; transition: opacity 0.15s;
   background: rgba(11, 11, 10, 0.35); border: 2px solid rgba(255, 255, 255, 0.35);
 }
 .stickring { position: relative; }
@@ -441,23 +452,23 @@ h1, h2 { margin: 0; }
   background: conic-gradient(#fff calc(var(--stamina) * 1turn), rgba(11, 11, 10, 0.4) 0);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
 }
-.stickknob { width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #cbc8c0); box-shadow: 0 5px 12px rgba(0, 0, 0, 0.5); pointer-events: none; }
-.kickbtns { position: relative; width: 190px; height: 250px; }
-.kickbtns .kick { position: absolute; margin: 0; }
-.kickbtns { width: 204px; }
+.stickknob { width: calc(var(--u, 1px) * 54); height: calc(var(--u, 1px) * 54); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #cbc8c0); box-shadow: 0 5px 12px rgba(0, 0, 0, 0.5); pointer-events: none; }
+.kickbtns { position: relative; flex: none; height: calc(var(--u) * 250); }
+.kickbtns .kick { position: absolute; margin: 0; font-size: calc(var(--u) * 20); }
+.kickbtns { width: calc(var(--u) * 204); }
 .kickbtns .shot { right: 0; bottom: 8px; }
 .kickbtns .kick { background: radial-gradient(circle at 35% 30%, #ffffff, #cfccc4); color: #0d0c0c; box-shadow: 0 6px 0 #8e8775, 0 10px 20px rgba(0, 0, 0, 0.5); }
 .kickbtns .kick.def { background: radial-gradient(circle at 35% 30%, #4a4741, #262521); color: #fff; box-shadow: 0 6px 0 #0d0c0c, 0 10px 20px rgba(0, 0, 0, 0.5); }
 .kickbtns .kick:active { box-shadow: 0 1px 0 #0d0c0c; }
-.kickbtns .b-big { right: 0; bottom: 8px; width: 102px; height: 102px; font-size: 1.3rem; }
-.kickbtns .b-big small { display: block; font-size: 0.86rem; }
+.kickbtns .b-big { right: 0; bottom: calc(var(--u) * 8); width: calc(var(--u) * 102); height: calc(var(--u) * 102); font-size: calc(var(--u) * 20.8); }
+.kickbtns .b-big small { display: block; font-size: calc(var(--u) * 13.8); }
 .kickbtns .b-big small.wait { opacity: 0.4; }
-.kickbtns .b-pass { left: 0; bottom: 8px; width: 78px; height: 78px; }
-.kickbtns .b-through { right: 96px; bottom: 100px; width: 72px; height: 72px; font-size: 1.15rem; }
-.kickbtns .b-shot { right: 0; bottom: 130px; width: 82px; height: 82px; }
-.kickbtns .b-pass.def { font-size: 1.05rem; }
-.kickbtns .b-through.def { font-size: 0.98rem; }
-.kickbtns .b-shot.def { font-size: 1.02rem; }
+.kickbtns .b-pass { left: 0; bottom: calc(var(--u) * 8); width: calc(var(--u) * 78); height: calc(var(--u) * 78); }
+.kickbtns .b-through { right: calc(var(--u) * 96); bottom: calc(var(--u) * 100); width: calc(var(--u) * 72); height: calc(var(--u) * 72); font-size: calc(var(--u) * 18.4); }
+.kickbtns .b-shot { right: 0; bottom: calc(var(--u) * 130); width: calc(var(--u) * 82); height: calc(var(--u) * 82); }
+.kickbtns .b-pass.def { font-size: calc(var(--u) * 16.8); }
+.kickbtns .b-through.def { font-size: calc(var(--u) * 15.7); }
+.kickbtns .b-shot.def { font-size: calc(var(--u) * 16.3); }
 .kick {
   position: relative; border: 0; border-radius: 50%; display: grid; place-items: center; touch-action: none; padding: 0;
   font-family: var(--display); font-style: italic; font-weight: 900; font-size: 1.25rem; transition: transform 0.06s, box-shadow 0.06s, opacity 0.15s;
@@ -473,7 +484,9 @@ h1, h2 { margin: 0; }
   position: absolute; inset: auto 0 0; padding: 70px 22px calc(26px + var(--sb)); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
   background: linear-gradient(180deg, transparent, rgba(9, 9, 8, 0.88) 70px, rgba(9, 9, 8, 0.96)); animation: slideup 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-.matchcard.full { inset: 0; justify-content: center; background: rgba(9, 9, 8, 0.84); animation: none; }
+.matchcard.full { inset: 0; justify-content: safe center; background: rgba(9, 9, 8, 0.84); animation: none; padding: calc(16px + var(--st)) calc(22px + var(--sr)) calc(20px + var(--sb)) calc(22px + var(--sl)); }
+.matchcard { max-height: 100%; overflow-y: auto; touch-action: pan-y; }
+.matchcard > * { flex-shrink: 0; }
 @keyframes slideup { from { transform: translateY(60%); opacity: 0; } }
 .matchcard h2 { font-size: clamp(3rem, 14vw, 4rem); }
 .matchcard p { margin: 0; }
@@ -491,7 +504,9 @@ h1, h2 { margin: 0; }
 .pauserow { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 380px; font-weight: 700; padding: 8px 4px; }
 .finalscore { font-family: var(--display); font-style: italic; font-weight: 900; font-size: 4rem; line-height: 1; }
 @media (max-height: 520px) {
-  .controls { height: 270px; }
+  .startbar { padding: 12px 0.9rem 8px; }
+  .startbar .btn.big { min-height: 46px; font-size: 1.05rem; }
+  .controls { --u: clamp(0.7px, min((100vw - 32px - var(--sl) - var(--sr)) / 350, (100dvh - var(--sb)) / 385), 1.35px); height: calc(var(--u) * 272); }
   .matchcard { padding-top: 40px; gap: 6px; }
   .matchcard .versus, .matchcard .howto { display: none; }
 }
@@ -521,7 +536,8 @@ h1, h2 { margin: 0; }
 .swatchrow > div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
 .swatch { height: 44px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.2); }
 .swatch.on { border-color: #fff; box-shadow: 0 0 0 3px var(--me); }
-.seg.wide { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.seg.wide { display: flex; }
+.seg.wide .segbtn { flex: 1 1 0; }
 .seg.wide .segbtn { min-height: 46px; padding: 0 4px; }
 .seg.wide .segbtn.on, .football .opponent .segbtn.on { background: #fff; color: #0d0d0c; }
 .lastresult { margin: 0; font-size: 1.5rem; }
@@ -538,7 +554,7 @@ h1, h2 { margin: 0; }
 .spot { position: absolute; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 88px; }
 .spot b { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 4px solid; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 1.6rem; box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45); transition: transform 0.12s; }
 .spot:active b { transform: scale(0.9); }
-.spot span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 0.76rem; padding: 1px 5px; border-radius: 6px; background: rgba(9, 9, 8, 0.8); }
+.spot span { max-width: 116%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: min(0.72rem, 13px); padding: 1px 4px; border-radius: 6px; background: rgba(9, 9, 8, 0.8); }
 .sheet { width: 100%; max-width: 480px; max-height: 86dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 22px 22px 0 0; background: #121110; color: var(--ink); overflow-y: auto; animation: slideup 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
 .sheet::backdrop { background: rgba(6, 6, 6, 0.7); }
 .sheetin { text-align: left; padding: 0 16px calc(22px + var(--sb)); }
@@ -570,8 +586,7 @@ h1, h2 { margin: 0; }
     .controls { padding-bottom: calc(12px + var(--sb)); }
   .meter { left: calc(300px + var(--sl)); top: 10px; max-width: 46vw; }
   .meter.full { left: calc(10px + var(--sl)); top: 64px; max-width: 25vw; }
-  .kickbtns { transform: scale(0.92); transform-origin: 100% 100%; }
-  .matchcard.full { gap: 7px; padding: 10px 22px; }
+  .matchcard.full { gap: 7px; padding-block: calc(8px + var(--st)) calc(10px + var(--sb)); }
   .matchcard.full h2 { font-size: 2.2rem; }
   .matchcard.full .radar { height: 76px; }
   .matchcard.full .btn { min-height: 48px; }
@@ -695,3 +710,44 @@ h1, h2 { margin: 0; }
 @media (orientation: landscape) { .sbscore.wide { grid-template-columns: 38px 62px 38px; }
   .penalties { left: calc(14px + var(--sl)); right: auto; width: 272px; top: calc(62px + var(--st)); }
   .armed { top: calc(14px + var(--st)); } }
+
+/* ---------- Grosse und kleine Bildschirme ---------- */
+/* Der Startknopf bleibt immer erreichbar, auch wenn die Einstellungen länger sind als der Bildschirm */
+.startbar { position: sticky; bottom: 0; z-index: 5; margin: 0 -0.9rem; padding: 18px 0.9rem 14px; background: linear-gradient(180deg, transparent, #161514 16px); }
+.startbar .btn.big { margin: 0; }
+.app:not(.embed) .startbar { bottom: calc(var(--nav-h) + 10px + var(--sb)); background: none; }
+.app.embed .screen { padding-bottom: 0; }
+.app.embed .screen > *:last-child { padding-bottom: 28px; }
+/* Tablet und aufgeklapptes Foldable */
+@media (min-width: 620px) and (min-height: 521px) {
+  .app { max-width: 640px; }
+  .app.embed .navbar { max-width: none; }
+  .soccer { --hud: 1.2; }
+  .scoreboard, .pausebtn, .radar.ingame { zoom: var(--hud); }
+}
+/* Kleine Handys quer */
+@media (max-height: 340px) {
+  .matchcard h2, .matchcard.full h2 { font-size: 1.8rem; }
+  .matchcard .btn.big { min-height: 46px; margin-top: 0.3rem; }
+  .matchcard.full .radar, .matchcard.full .radar + p { display: none; }
+}
+/* Geteilter Bildschirm: Der Platz gehört den Knöpfen */
+@media (orientation: portrait) and (max-height: 520px) { .radar.ingame { display: none; } }
+/* Karten vor der Partie: Der Hauptknopf bleibt sichtbar, auf niedrigen Handys weicht zuerst das Trikotbild */
+.matchcard > .btn.primary { position: sticky; bottom: 0; z-index: 1; }
+@media (orientation: portrait) and (max-height: 700px) {
+  .matchcard:not(.full) { padding-top: 44px; gap: 8px; padding-bottom: calc(14px + var(--sb)); }
+  .matchcard:not(.full) .versus .jstage { display: none; }
+  .matchcard .howto { gap: 8px 14px; }
+}
+@media (orientation: portrait) and (max-height: 520px) {
+  .matchcard .howto.touchhelp { display: none; }
+  .controls { --u: clamp(0.7px, min((100vw - 32px - var(--sl) - var(--sr)) / 350, 100dvh / 540), 1.35px); }
+}
+@media (max-width: 345px) {
+  .sbname { padding: 0 6px; font-size: 1rem; }
+  .sbscore.wide { grid-template-columns: 38px 58px 38px; }
+}
+.clubpick { max-width: 100%; }
+.clubpick strong { max-width: 100%; overflow-wrap: anywhere; font-size: clamp(0.92rem, 4.2vw, 1.05rem); }
+.spot span { max-width: none; overflow: visible; }

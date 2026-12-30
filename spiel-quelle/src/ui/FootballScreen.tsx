@@ -188,6 +188,7 @@ export function FootballScreen({ name, slot, accounts, settings, onSettings }: P
       )}
       <WeatherPicker settings={settings} onSettings={onSettings} />
       <QualityPicker settings={settings} onSettings={onSettings} />
+      <div className="startbar">
       <button
         className="btn primary big"
         onClick={() => {
@@ -199,6 +200,7 @@ export function FootballScreen({ name, slot, accounts, settings, onSettings }: P
       >
         Spiel starten
       </button>
+      </div>
         </>
       )}
 

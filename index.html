@@ -22,6 +22,8 @@
   --go:#ffbf02;--go-edge:#a87d00;--acc:#ffbf02;
   --heart:#ffbf02;--ok:#fff;--bad:#a39e90;
   --edge:0 3px 0 #000;
+  /* Platz für Kamera und Systemleisten. Die APK liefert ihn selbst, sonst kommt er vom Browser */
+  --st:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sr:var(--safe-area-inset-right,env(safe-area-inset-right,0px));--sb:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--sl:var(--safe-area-inset-left,env(safe-area-inset-left,0px));
   --font:'Saira',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --num:'HML Ziffern','Saira Condensed','Arial Narrow',system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -31,15 +33,11 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 .device{position:relative;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--bg);
-  padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
-@media (min-width:560px){
-  body{display:grid;place-items:center}
-  .device{width:412px;height:min(892px,96vh);border-radius:40px;border:10px solid #090909}
-}
+  padding:0 var(--sr) 0 var(--sl)}
 main{flex:1;min-height:0;display:flex;flex-direction:column}
 
 /* Kopf: ruhig, damit der Inhalt der Held ist */
-.topbar{flex:none;display:flex;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;position:relative;z-index:4;
+.topbar{flex:none;display:flex;align-items:center;gap:12px;padding:calc(8px + var(--st)) 14px 8px;position:relative;z-index:4;
   background:var(--deep);color:var(--text)}
 .mark{flex:none;width:74px;height:40px}
 .topbar h1{flex:1;min-width:0;margin:0;font:italic 800 32px/1 var(--num);white-space:nowrap}
@@ -227,7 +225,7 @@ small,.small{font-size:14px;color:var(--muted)}
 .sheet.open{display:block}
 .sheet .bk{position:absolute;inset:0;background:rgba(11, 10, 10,.7)}
 .sheet .box{position:absolute;left:0;right:0;bottom:0;height:88%;background:var(--bg);border-top:2px solid var(--line);border-radius:20px 20px 0 0;display:flex;flex-direction:column;
-  animation:up .22s ease-out;padding-bottom:env(safe-area-inset-bottom)}
+  animation:up .22s ease-out;padding-bottom:var(--sb)}
 @keyframes up{from{transform:translateY(60px);opacity:0}}
 .shead{display:flex;align-items:center;gap:10px;padding:12px 12px 10px 16px}
 .shead .grow{flex:1;min-width:0;line-height:1.1;font-size:21px;font-weight:700}
@@ -243,7 +241,7 @@ small,.small{font-size:14px;color:var(--muted)}
 .diag{font:14px/1.4 var(--font)}
 .diag div{padding:5px 0;border-bottom:1px solid var(--line);word-break:break-all}
 .diag .ok{color:var(--ok)}.diag .no{color:var(--bad)}
-.toast{position:absolute;left:14px;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:40;background:#fff;color:var(--ink);border-radius:12px;padding:12px 14px;display:none;align-items:center;gap:10px;font-size:16px;font-weight:600;line-height:1.25}
+.toast{position:absolute;left:14px;right:14px;bottom:calc(92px + var(--sb));z-index:40;background:#fff;color:var(--ink);border-radius:12px;padding:12px 14px;display:none;align-items:center;gap:10px;font-size:16px;font-weight:600;line-height:1.25}
 .toast.show{display:flex}
 .toast button{margin-left:auto;background:var(--ink);color:#fff;font-weight:700;border:0;border-radius:9px;padding:8px 14px;min-height:44px}
 .load{display:flex;align-items:center;gap:10px;padding:16px 8px;color:var(--muted)}
@@ -254,12 +252,11 @@ small,.small{font-size:14px;color:var(--muted)}
 .banner{background:var(--deep);border-left:7px solid var(--muted);border-radius:12px;padding:11px 14px;font-size:15px;line-height:1.4;margin:0 0 12px}
 
 /* Navigation unten */
-.rail{order:2;flex:none;display:flex;background:var(--deep);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
-.rail button{flex:1;min-width:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 0 3px;border-radius:10px;color:#d3d0c9;font:600 15px/1.15 var(--num);min-height:58px}
+.rail{order:2;flex:none;display:flex;background:var(--deep);padding:6px 4px calc(6px + var(--sb));z-index:20}
+.rail button{flex:1 1 auto;min-width:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 0 3px;border-radius:10px;color:#d3d0c9;font:600 clamp(13px,3.9vw,16px)/1.15 var(--num);min-height:58px}
 .rail button svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .rail button.on{background:#fff;color:var(--ink);font-weight:800}
 .rail button:active{transform:translateY(2px)}
-@media (max-width:340px){.rail button{font-size:13.5px}}
 /* Unterseiten der Suche */
 .sub{display:none;flex:none;gap:4px;padding:2px 10px 8px;background:var(--deep)}
 .device[data-sub] .sub{display:flex}
@@ -274,9 +271,23 @@ small,.small{font-size:14px;color:var(--muted)}
 .device[data-tab=spiel] .panel,.device[data-tab=spiel] #chip,.device[data-tab=spiel] #refresh{display:none}
 .device.playing .topbar,.device.playing .rail{display:none}
 .device[data-tab=spiel].playing{position:fixed;inset:0;padding:0;width:auto;height:auto;border:0;border-radius:0;z-index:50;background:#0b0b0a}
+/* Tablet, aufgeklapptes Foldable und Handy quer: Menü links, Inhalt in lesbarer Breite */
+@media (min-width:560px){
+  .device{flex-direction:row}
+  .rail{order:0;flex-direction:column;justify-content:center;gap:6px;width:92px;padding:calc(8px + var(--st)) 8px calc(8px + var(--sb))}
+  .rail button{flex:0 1 76px;min-height:44px}
+  main{min-width:0}
+  .topbar,.sub{padding-left:max(14px,calc((100% - 720px)/2));padding-right:max(14px,calc((100% - 720px)/2))}
+  .panel{padding-left:max(14px,calc((100% - 720px)/2));padding-right:max(14px,calc((100% - 720px)/2));padding-bottom:calc(24px + var(--sb))}
+  .sheet .box,.toast{width:min(720px,100%);margin:0 auto}
+  .toast{width:min(560px,calc(100% - 28px));bottom:calc(20px + var(--sb))}
+  .device[data-tab=spiel] main{padding-bottom:var(--sb)}
+  .device.playing main{padding:0}
+}
 @media (min-width:560px) and (max-height:560px){
-  .device[data-tab=spiel]{width:100vw;height:100dvh;border:0;border-radius:0}
+  .topbar{padding-top:calc(4px + var(--st));padding-bottom:4px}
   .device[data-tab=spiel] .topbar{display:none}
+  .device[data-tab=spiel]:not(.playing) main{padding-top:var(--st)}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -1540,7 +1551,7 @@ function voll(){
 /* Dem Spiel sagen, wo Kamera und runde Ecken sind. Der Rasen geht bis zum Rand, nur die Knöpfe halten Abstand */
 function sendRand(){
   const f=$('#game iframe');if(!f||!f.contentWindow)return;
-  const m=document.createElement('div');m.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  const m=document.createElement('div');m.style.cssText='position:fixed;visibility:hidden;padding:var(--st) var(--sr) var(--sb) var(--sl)';
   document.body.append(m);const c=getComputedStyle(m),an=$('#device').classList.contains('playing');
   const rand=an?[c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft].map(parseFloat):[0,0,0,0];m.remove();
   f.contentWindow.postMessage({rand},location.origin);
