@@ -18,7 +18,7 @@ jobs:
       - name: Capacitor einrichten
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6 @capacitor/screen-orientation@6 @capacitor/status-bar@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6 @capacitor/screen-orientation@6
           mkdir www
           cp apk/index.html apk/offline.html www/
           cat > capacitor.config.json <<'EOF'
@@ -26,6 +26,8 @@ jobs:
           EOF
           npx cap add android
           npx cap sync android
+      - name: Vollbild
+        run: cp apk/MainActivity.java android/app/src/main/java/de/henry/ergebnisse/MainActivity.java
       - name: Benachrichtigungs-Recht
         run: |
           M=android/app/src/main/AndroidManifest.xml

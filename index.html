@@ -20,7 +20,7 @@
   --bg:#121211;--card:#212120;--card2:#33322f;--deep:#000;--ink:#000;
   --text:#fff;--muted:#bdb8ab;--line:#3d3b36;
   --go:#ffbf02;--go-edge:#a87d00;--acc:#ffbf02;
-  --heart:#fff;--ok:#fff;--bad:#a39e90;
+  --heart:#ffbf02;--ok:#fff;--bad:#a39e90;
   --edge:0 3px 0 #000;
   --font:'Saira',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --num:'HML Ziffern','Saira Condensed','Arial Narrow',system-ui,sans-serif}
@@ -99,13 +99,10 @@ small,.small{font-size:14px;color:var(--muted)}
 .sico svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 
 /* Knöpfe: lassen sich eindrücken wie im Spiel */
-.btn,.ddbtn{border:0;color:var(--ink);background:var(--go);box-shadow:0 4px 0 var(--go-edge);border-radius:12px;font:italic 800 21px/1.1 var(--num);min-height:52px}
+.btn{border:0;color:var(--ink);background:var(--go);box-shadow:0 4px 0 var(--go-edge);border-radius:12px;font:italic 800 21px/1.1 var(--num);min-height:52px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 22px}
-.ddbtn{position:relative;min-width:160px;padding:6px 48px 6px 20px;text-align:left}
 .btn.leise{background:var(--card2);color:var(--text);box-shadow:var(--edge)}
-.btn:active,.ddbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--go-edge)}
-.ddbtn::after{content:"";position:absolute;right:18px;top:50%;margin-top:-4px;border:8px solid transparent;border-top:10px solid currentColor;border-bottom:0}
-.ddbtn:disabled{background:var(--card2);color:var(--muted);box-shadow:none}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--go-edge)}
 .reset{display:inline-flex;align-items:center;gap:10px;margin-top:8px;min-height:50px;padding:6px 18px 6px 14px;background:none;border:2px solid var(--line);border-radius:12px;font-weight:600;color:var(--text)}
 .reset i{width:18px;height:4px;border-radius:2px;background:var(--bad);flex:none}
 .reset:active{transform:translateY(2px)}
@@ -223,7 +220,6 @@ small,.small{font-size:14px;color:var(--muted)}
 .count{display:block;font:italic 800 27px var(--num);margin:0 0 10px}
 
 /* Kader-Knopf & Sheet */
-.dock{margin:12px 0;display:flex;align-items:center;gap:12px}
 .dd{position:relative;display:inline-block}
 .dd select{appearance:none;-webkit-appearance:none;min-height:50px;min-width:160px;padding:6px 46px 6px 16px;border:0;background:var(--card2);border-radius:12px;font-size:18px;font-weight:600;color:#fff}
 .dd::after{content:"";position:absolute;right:18px;top:50%;margin-top:-4px;border:8px solid transparent;border-top:10px solid #fff;border-bottom:0;pointer-events:none}
@@ -259,11 +255,16 @@ small,.small{font-size:14px;color:var(--muted)}
 
 /* Navigation unten */
 .rail{order:2;flex:none;display:flex;background:var(--deep);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
-.rail button{flex:1;min-width:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 0 3px;border-radius:10px;color:#d3d0c9;font:600 13px/1.15 var(--num);min-height:54px}
-.rail button svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.rail button{flex:1;min-width:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 0 3px;border-radius:10px;color:#d3d0c9;font:600 15px/1.15 var(--num);min-height:58px}
+.rail button svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .rail button.on{background:#fff;color:var(--ink);font-weight:800}
 .rail button:active{transform:translateY(2px)}
-@media (max-width:340px){.rail button{font-size:11.5px}}
+@media (max-width:340px){.rail button{font-size:13.5px}}
+/* Unterseiten der Suche */
+.sub{display:none;flex:none;gap:4px;padding:2px 10px 8px;background:var(--deep)}
+.device[data-sub] .sub{display:flex}
+.sub button{flex:1;min-width:0;min-height:44px;border:0;border-radius:10px;background:var(--card);color:#d3d0c9;font:700 17px/1 var(--num)}
+.sub button.on{background:#fff;color:var(--ink)}
 
 /* Spiel als letzte Seite: eigener Bereich, damit die automatische Aktualisierung keine Partie abbricht */
 .game{display:none;flex:1;min-height:0;position:relative}
@@ -292,6 +293,7 @@ small,.small{font-size:14px;color:var(--muted)}
         <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
       </button>
     </div>
+    <nav class="sub" id="sub" aria-label="Suche"></nav>
     <div class="panel" id="panel"></div>
     <div class="game" id="game"></div>
   </main>
@@ -360,6 +362,9 @@ const TABS=[
   {id:'verein',name:'Verein'},{id:'tabelle',name:'Tabelle'},{id:'favoriten',name:'Favoriten'},{id:'liga',name:'Liga'},
   {id:'spiel',name:'Spiel'}
 ];
+/* Unten stehen nur fünf Felder. Liga, Verein, Land und Sportart liegen zusammen unter „Suche“ */
+const RAIL=[['statistik','Statistik'],['tabelle','Tabelle'],['suche','Suche'],['favoriten','Favoriten'],['spiel','Spiel']];
+const SUB=['liga','verein','land','sportart'];
 const leagueById=id=>LEAGUES.find(l=>l.id===String(id));
 const countryById=id=>COUNTRIES.find(c=>c.id===id);
 const sportById=id=>SPORTS.find(s=>s.id===id);
@@ -367,6 +372,7 @@ const sportOf=api=>{const s=SPORTS.find(x=>x.api===api);return s?s.id:null};
 
 /* ---------- Icons (handgezeichnet, wie in Henrys Skizzen) ---------- */
 const ICON={
+  suche:'<svg viewBox="0 0 48 48"><circle cx="21" cy="21" r="13"/><path d="M31 31l11 11"/></svg>',
   statistik:'<svg viewBox="0 0 48 48"><circle cx="11" cy="9" r="4.5"/><path d="M24 38C23 22 33 14 41 19"/><path d="M35 12l7 7-9 2"/><path d="M9 28l10 10M19 28L9 38"/></svg>',
   sportart:'<svg viewBox="0 0 48 48"><circle cx="13" cy="14" r="8"/><path d="M13 9l4 3-1.5 4.5h-5L9 12z"/><circle cx="35" cy="14" r="8"/><path d="M28 11c5 2 10 2 14 0M28 18c5-2 10-2 14 0"/><ellipse cx="24" cy="37" rx="12" ry="6.5" transform="rotate(-18 24 37)"/><path d="M19 38l10-3.5M22 35.5l1 3M25.5 34.5l1 3"/></svg>',
   land:'<svg viewBox="0 0 48 48"><path d="M6 11h36v26H6z"/><path d="M6 20h36M6 28h36"/></svg>',
@@ -479,15 +485,17 @@ const demoMode=()=>false;
 
 /* Ligen, die jetzt gelten (Sportart + Land + Auswahl) */
 function poolLeagues(){return LEAGUES.filter(l=>S.sports.includes(l.sport)&&(!S.country||l.c===S.country))}
-function effLeagues(){return poolLeagues().filter(l=>S.leagues.includes(l.id))}
+const hatHerz=l=>S.favs.some(f=>f.t==='league'&&String(f.id)===l.id||f.t==='club'&&String(f.lid)===l.id);
+function effLeagues(){const p=poolLeagues();if(S.country)return p;const e=p.filter(l=>hatHerz(l)||S.leagues.includes(l.id));return e.length?e:p}
+/* Tabelle: alle Ligen, die mit Herz zuerst */
+function tabLeagues(){const w=l=>hatHerz(l)?0:S.leagues.includes(l.id)?1:2;return poolLeagues().sort((a,b)=>w(a)-w(b))}
 function noLeagueMsg(){
   if(S.country){
     const c=countryById(S.country);
     if(!LEAGUES.some(l=>l.c===c.id))return `Für ${esc(c.name)} gibt es in der App noch keine Liga.<br><small>Du kannst das Land aber favorisieren und seine Nationalmannschaft verfolgen.</small>`;
     if(!LEAGUES.some(l=>l.c===c.id&&S.sports.includes(l.sport)))return `In ${esc(c.name)} gibt es keine Liga für deine gewählten Sportarten.<br><small>Ändere die Sportart oder hebe den Filter auf.</small>`;
-    return `In ${esc(c.name)} hast du noch keine Liga ausgewählt.`;
   }
-  return 'Wähle zuerst mindestens eine Liga aus.';
+  return 'Für deine Sportarten gibt es hier keine Liga.';
 }
 function filterNote(always){
   if(!always&&!S.country)return '';
@@ -495,16 +503,7 @@ function filterNote(always){
   if(S.country)f.push('Land: '+esc(countryById(S.country).name)+' <a data-act="clearCountry">Filter aufheben</a>');
   return `<div class="filter">${f.join('<br>')}</div>`;
 }
-/* Land wählen: Ligen des Landes werden gleich mit ausgewählt */
-function selectCountry(id){
-  S.country=id;
-  if(id){
-    const add=LEAGUES.filter(l=>l.c===id&&S.sports.includes(l.sport)&&!S.leagues.includes(l.id));
-    add.forEach(l=>S.leagues.push(l.id));
-    if(add.length)toast(`Ligen aus ${countryById(id).name} ausgewählt`);
-  }
-  save();
-}
+function selectCountry(id){S.country=id;save()}
 
 /* ---------- Netzwerk ---------- */
 const net={log:[],okAt:0,demoAt:0,demoCount:0,fail:0,skipUntil:0,stamps:[],bust:0};
@@ -1230,19 +1229,19 @@ function favObj(t,id){
 }
 function toggleFav(t,id){
   const i=S.favs.findIndex(f=>f.t===t&&String(f.id)===String(id));
-  if(i>=0){const gone=S.favs.splice(i,1)[0];if(gone.t==='club')regClub(gone);toast('Favorit entfernt')}
+  if(i>=0){snapshot();const gone=S.favs.splice(i,1)[0];if(gone.t==='club')regClub(gone);toast('Favorit entfernt',true)}
   else{
     if(S.favs.length>=CONFIG.maxFav){toast('Du hast schon 9 Favoriten. Entferne zuerst einen.');return}
     const o=favObj(t,id);if(!o)return;
-    S.favs.push(o);toast('Zu deinen Favoriten hinzugefügt ♥');
+    S.favs.push(o);toast(`${o.name} gemerkt ♥`);
   }
   save();syncHearts();
   if(S.tab==='favoriten')render(true);else ui.dirty=true;
 }
-const favBtn=(t,id)=>`<button class="heart" data-act="fav" data-t="${t}" data-id="${esc(id)}" aria-label="Favorit">${heartSVG(isFav(t,id))}</button>`;
+const favBtn=(t,id)=>`<button class="heart" data-act="fav" data-t="${t}" data-id="${esc(id)}" aria-label="Favorit" aria-pressed="${isFav(t,id)}">${heartSVG(isFav(t,id))}</button>`;
 function syncHearts(){
   document.querySelectorAll('button.heart[data-t]').forEach(b=>{
-    const svg=b.querySelector('svg');if(svg)svg.classList.toggle('on',isFav(b.dataset.t,b.dataset.id));
+    const svg=b.querySelector('svg');const an=isFav(b.dataset.t,b.dataset.id);if(svg)svg.classList.toggle('on',an);b.setAttribute('aria-pressed',an);
   });
 }
 
@@ -1258,14 +1257,14 @@ async function pageLiga(box){
     let list=poolLeagues();if(q)list=list.filter(l=>norm(l.name+l.short).includes(q));
     const el=slotEl(box,'list');if(!el)return;
     el.innerHTML=list.length?list.map(l=>`<div class="row" data-act="league" data-id="${l.id}">
-      <span class="chk ${S.leagues.includes(l.id)?'on':''}"></span>${flag(l.c)}<span class="grow">${esc(l.name)}<small>${esc(sportById(l.sport).name)}</small></span>${favBtn('league',l.id)}</div>`).join('')
+      ${flag(l.c)}<span class="grow">${esc(l.name)}<small>${esc(sportById(l.sport).name)}</small></span>${favBtn('league',l.id)}</div>`).join('')
       :emptyBox('🔎',q?'Keine Liga gefunden.<br><small>Prüfe die Suche.</small>':noLeagueMsg());
   };
   ui.reload=load;
-  box.innerHTML=`${hint('Hier kannst du nach Ligen suchen oder sie favorisieren. Du musst die Ligen auswählen.')}
+  box.innerHTML=`${hint('Tippe auf das Herz, um dir eine Liga zu merken. Tippe auf den Namen, um die Tabelle zu sehen.')}
     ${filterNote(true)}
     <input class="search" data-q="liga" type="search" placeholder="🔍 Liga suchen …" value="${esc(ui.q.liga)}" autocomplete="off">
-    <div id="list"></div>${resetBtn('Auswahl zurücksetzen','resetLeagues')}`;
+    <div id="list"></div>`;
   load();
 }
 
@@ -1315,7 +1314,7 @@ function zumHeld(){
   p.scrollTop+=a.top-b.top-(p.clientHeight+(h?h.offsetHeight:0))/2;
 }
 async function pageTabelle(box,tok){
-  const ls=effLeagues();
+  const ls=tabLeagues();
   if(!ls.length){box.innerHTML=`${hint('Hier wird dir die Tabelle angezeigt nach deiner Suche.')}`+emptyBox('📋',noLeagueMsg(),`<button class="btn" data-act="nav" data-id="liga">Ligen auswählen</button>`);return}
   if(!ls.find(l=>l.id===S.tableLeague)){S.tableLeague=ls[0].id;save()}
   const lg=leagueById(S.tableLeague);
@@ -1380,31 +1379,24 @@ async function pageVerein(box,tok){
       }
     }catch(e){note=emptyBox('😕','Das hat nicht geklappt.')}
     if(tok!==ui.tok)return;
-    el.innerHTML=clubs.map(c=>`<div class="row" data-act="club" data-id="${esc(c.id)}"><span class="chk ${S.club&&String(S.club.id)===String(c.id)?'on':''}"></span>
-      ${badge(c.badge,c.name)}<span class="grow">${esc(c.name)}<small>${esc(c.league)}</small></span>${favBtn('club',c.id)}</div>`).join('')+note;
+    el.innerHTML=clubs.map(c=>`<div class="row" data-act="club" data-id="${esc(c.id)}">${badge(c.badge,c.name)}<span class="grow">${esc(c.name)}<small>${esc(c.league)}</small></span>${favBtn('club',c.id)}</div>`).join('')+note;
   };
   ui.reload=load;
-  box.innerHTML=`${hint('Wähle einen Verein aus, um ihn zu favorisieren, den Kader anzuschauen oder Spielergebnisse zu sehen.')}
+  box.innerHTML=`${hint('Tippe auf das Herz, um dir einen Verein zu merken. Tippe auf den Namen, um Kader und Spiele zu sehen.')}
     ${filterNote(false)}
     <input class="search" data-q="verein" type="search" placeholder="🔍 Verein suchen …" value="${esc(ui.q.verein)}" autocomplete="off">
-    <div class="dock"><button class="ddbtn" data-act="openKader" ${S.club?'':'disabled'}>${{squad:'Kader',results:'Ergebnisse',next:'Nächste Spiele'}[S.clubView]||'Kader'}</button>
-      ${S.club?`<small style="margin-left:8px">${esc(S.club.name)}</small>`:'<small style="margin-left:8px">Wähle erst einen Verein</small>'}</div>
-    <div id="list">${loading('Lade Vereine …')}</div>
-    ${resetBtn('Zurücksetzen','resetClub')}
-`;
+    <div id="list">${loading('Lade Vereine …')}</div>`;
   await load();
 }
 
 /* ---- Land ---- */
 async function pageLand(box,tok){
   const sel=S.country&&countryById(S.country);
-  box.innerHTML=`${hint('Wähle ein Land aus, um es zu favorisieren oder um nach einem Team zu suchen. Wenn du das Land favorisierst, hast du auch die Nationalmannschaft gespeichert und dir werden Spiele angezeigt.')}
-    <div>${COUNTRIES.map(c=>`<div class="row" data-act="country" data-id="${c.id}"><span class="chk ${S.country===c.id?'on':''}"></span>${flag(c.id)}<span class="grow">${esc(c.name)}</span>${favBtn('country',c.id)}</div>`).join('')}</div>
-    ${resetBtn('Zurücksetzen','resetCountry')}
-    ${sel?`<h2>${flag(sel.id)} ${esc(sel.name)}</h2>
-      <div class="filter">Du siehst jetzt in <b>Liga</b>, <b>Verein</b> und <b>Tabelle</b> nur noch ${esc(sel.name)}.
-        <br><a data-act="nav" data-id="liga">Ligen ansehen</a> · <a data-act="nav" data-id="verein">Vereine ansehen</a></div>
-      <div id="nat">${loading('Lade Länderspiele …')}</div>`:''}`;
+  box.innerHTML=`${hint('Tippe auf das Herz, um dir ein Land mit seiner Nationalmannschaft zu merken. Tippe auf den Namen, um die Länderspiele zu sehen.')}
+    ${sel?`<div class="row">${flag(sel.id)}<span class="grow">${esc(sel.name)}</span>${favBtn('country',sel.id)}</div>
+      <div class="filter">Unter <b>Liga</b> und <b>Verein</b> siehst du jetzt nur ${esc(sel.name)}. <a data-act="clearCountry">Alle Länder zeigen</a></div>
+      <div id="nat">${loading('Lade Länderspiele …')}</div><h2>Andere Länder</h2>`:''}
+    <div>${COUNTRIES.filter(c=>c!==sel).map(c=>`<div class="row" data-act="country" data-id="${c.id}">${flag(c.id)}<span class="grow">${esc(c.name)}</span>${favBtn('country',c.id)}</div>`).join('')}</div>`;
   if(!sel)return;
   let html='';
   try{
@@ -1424,7 +1416,7 @@ async function pageLand(box,tok){
 
 /* ---- Sportart ---- */
 async function pageSportart(box){
-  box.innerHTML=`${hint('Wähle eine oder mehrere Sportarten aus, um dort nach einem Team oder Kader zu suchen. Du kannst aber auch Teams favorisieren.')}
+  box.innerHTML=`${hint('Welche Sportarten möchtest du sehen? Tippe sie an oder ab.')}
     <div>${SPORTS.map(s=>`<div class="row" data-act="sport" data-id="${s.id}"><span class="chk ${S.sports.includes(s.id)?'on':''}"></span><span class="sico">${SICON[s.id]}</span><span class="grow">${s.name}</span></div>`).join('')}</div>
     ${resetBtn('Zurücksetzen','resetSports')}`;
 }
@@ -1432,11 +1424,11 @@ async function pageSportart(box){
 /* ---- Favoriten ---- */
 async function pageFav(box){
   const lab={league:'Liga',club:'Verein',country:'Land'};
-  box.innerHTML=`${hint('Hier werden dir deine Favoriten angezeigt. Du darfst nur 9 favorisieren, und zwar: Länder, Vereine und Ligen. Zum Favorisieren musst du nur auf das Herz daneben klicken.')}
+  box.innerHTML=`${hint('Hier sind deine Favoriten, höchstens 9. Neue findest du unter „Suche“: einfach auf das Herz tippen.')}
     <div class="count">${S.favs.length} von ${CONFIG.maxFav}</div>
     ${S.favs.length?`<div class="favgrid">${S.favs.map(f=>`<div class="fav" data-act="openFav" data-t="${f.t}" data-id="${esc(f.id)}">${favBtn(f.t,f.id)}
       <span class="t">${esc(f.t==='league'?(f.short||f.name):f.name)}<small>${lab[f.t]}</small></span></div>`).join('')}</div>`
-    :emptyBox('♡','Noch keine Favoriten.<br><small>Tippe in Liga, Verein oder Land auf ein Herz.</small>',`<button class="btn" data-act="nav" data-id="liga">Ligen ansehen</button>`)}
+    :emptyBox('♡','Noch keine Favoriten.<br><small>Geh auf „Suche“ und tippe auf ein Herz.</small>',`<button class="btn" data-act="nav" data-id="suche">Favoriten aussuchen</button>`)}
     <div class="row" data-act="notifToggle"><span class="chk ${notifOn()?'on':''}"></span><span class="grow">Benachrichtigungen<small>${!notifSupported()?'Auf diesem Gerät nicht möglich':notifOn()?'An: Pop-up bei neuem Spiel oder Ergebnis (nur bei geöffneter App)':'Aus'}</small></span></div>
     ${notifOn()?`<button class="reset" data-act="notifTest"><i></i>Testmeldung senden</button> `:''}
     ${resetBtn('Favoriten alle zurücksetzen','resetFavs')}`;
@@ -1541,6 +1533,7 @@ addEventListener('message',e=>{
 });
 /* Partie auf dem ganzen Bildschirm: ohne Statuszeile, ohne Streifen unten. Erlaubt ist das nur kurz nach einem Tipp */
 function voll(){
+  if(window.Capacitor&&Capacitor.isNativePlatform())return; /* die APK ist immer im Vollbild */
   if(!$('#device').classList.contains('playing')||document.fullscreenElement||!matchMedia('(pointer:coarse)').matches)return;
   try{const p=document.documentElement.requestFullscreen({navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}catch(e){}
 }
@@ -1686,10 +1679,13 @@ function hint(text){
 }
 const playCard=()=>`<button class="playcard" data-act="nav" data-id="spiel">${ICON.spiel}<span><b>Selber spielen</b>Ab ins 3D-Stadion mit deinem Verein</span></button>`;
 function buildRail(){
-  $('#rail').innerHTML=TABS.map(t=>`<button data-act="nav" data-id="${t.id}" aria-label="${t.name}">${ICON[t.id]}<span>${t.name}</span></button>`).join('');
+  $('#rail').innerHTML=RAIL.map(([id,n])=>`<button data-act="nav" data-id="${id}">${ICON[id]}<span>${n}</span></button>`).join('');
+  $('#sub').innerHTML=SUB.map(id=>`<button data-act="nav" data-id="${id}">${TABS.find(t=>t.id===id).name}</button>`).join('');
 }
 function updateRail(){
-  document.querySelectorAll('#rail button').forEach(b=>b.classList.toggle('on',b.dataset.id===S.tab));
+  const sub=SUB.includes(S.tab),d=$('#device');if(sub)ui.sub=S.tab;
+  document.querySelectorAll('#rail button,#sub button').forEach(b=>{const an=b.dataset.id===S.tab||sub&&b.dataset.id==='suche';b.classList.toggle('on',an);an?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+  if(sub)d.dataset.sub='';else delete d.dataset.sub;
   $('#title').textContent=TABS.find(t=>t.id===S.tab).name;
   $('#device').dataset.tab=S.tab;
   document.querySelector('meta[name=theme-color]').content='#000000';
@@ -1712,9 +1708,10 @@ async function render(quiet=false){
   if(net.demoCount>d0&&S.tab!=='sportart'&&S.tab!=='favoriten'&&S.tab!=='liga')box.insertAdjacentHTML('afterbegin',DEMO_BAR);
   if(quiet){const y=panel.scrollTop;panel.replaceChildren(...box.childNodes);panel.scrollTop=y}
   if(ui.zumHeld){ui.zumHeld=false;if(quiet)panel.scrollTop=0;if(S.tab==='tabelle')zumHeld()}
+  const cp=panel.querySelector('.cp.on');if(cp){const l=cp.parentNode;l.scrollLeft+=cp.getBoundingClientRect().left-l.getBoundingClientRect().left-60}
   updateChip();
 }
-function go(tab){S.tab=tab;ui.zumHeld=true;save();if(ui.sheet){ui.sheet=null;$('#sheet').classList.remove('open')}drehen();render()}
+function go(tab){S.tab=tab==='suche'?ui.sub||'liga':tab;ui.zumHeld=true;save();if(ui.sheet){ui.sheet=null;$('#sheet').classList.remove('open')}drehen();render()}
 let toastT=null;
 function toast(msg,undo){
   const t=$('#toast');$('#toastMsg').textContent=msg;
@@ -1767,22 +1764,16 @@ document.addEventListener('click',e=>{
       break}
     case 'notifTest':notifShow('Henry Magic League','So sehen deine Meldungen aus.','test');break;
     case 'resetSports':snapshot();S.sports=['football','handball'];save();render(true);toast('Zurückgesetzt',true);break;
-    case 'league':{
-      const i=S.leagues.indexOf(id);if(i>=0)S.leagues.splice(i,1);else S.leagues.push(id);
-      save();const c=el.querySelector('.chk');if(c)c.classList.toggle('on',S.leagues.includes(id));break}
-    case 'resetLeagues':snapshot();S.leagues=[];save();render(true);toast('Auswahl zurückgesetzt',true);break;
+    case 'league':S.tableLeague=id;S.tableView='table';go('tabelle');break;
     case 'clearCountry':S.country=null;save();render(true);break;
-    case 'country':selectCountry(S.country===id?null:id);render(true);break;
-    case 'resetCountry':snapshot();S.country=null;save();render(true);toast('Zurückgesetzt',true);break;
+    case 'country':selectCountry(id);$('#panel').scrollTop=0;render(true);break;
     case 'tl':ui.zumHeld=true;ui.auf=null;S.tableLeague=id;save();render(true);break;
     case 'tv':ui.zumHeld=true;S.tableView=id;save();render(true);break;
     case 'resetTable':ui.q.tabelle='';S.tableView='table';save();render(true);break;
     case 'club':{const c=REG.get('club:'+id);if(c){S.club=c;save();openSheet('club')}break}
-    case 'openKader':if(S.club)openSheet('club');break;
-    case 'resetClub':snapshot();S.club=null;ui.q.verein='';save();render(true);toast('Zurückgesetzt',true);break;
     case 'openFav':{
       const t=el.dataset.t;
-      if(t==='league'){const l=leagueById(id);if(!S.leagues.includes(id))S.leagues.push(id);S.tableLeague=id;if(l&&!S.sports.includes(l.sport))S.sports.push(l.sport);if(l&&S.country&&l.c!==S.country){S.country=null;toast('Länderfilter aufgehoben')}go('tabelle')}
+      if(t==='league'){const l=leagueById(id);S.tableLeague=id;if(l&&!S.sports.includes(l.sport))S.sports.push(l.sport);if(l&&S.country&&l.c!==S.country){S.country=null;toast('Länderfilter aufgehoben')}go('tabelle')}
       else if(t==='club'){const c=S.favs.find(f=>f.t==='club'&&String(f.id)===String(id));if(c){regClub(c);S.club=c;save();openSheet('club')}}
       else{selectCountry(id);go('land')}
       break}
