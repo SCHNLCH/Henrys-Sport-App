@@ -751,3 +751,37 @@ h1, h2 { margin: 0; }
 .clubpick { max-width: 100%; }
 .clubpick strong { max-width: 100%; overflow-wrap: anywhere; font-size: clamp(0.92rem, 4.2vw, 1.05rem); }
 .spot span { max-width: none; overflow: visible; }
+
+/* ---------- Siebenmeter-Duell ---------- */
+.guest { display: flex; align-items: center; justify-content: space-between; gap: 14px; text-align: left; }
+.guest input { flex: 0 1 220px; min-width: 0; min-height: 48px; padding: 0 14px; border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 12px; background: #232220; color: #fff; font: inherit; font-size: 1rem; font-weight: 700; }
+.sbscore.two { grid-template-columns: 46px 46px; }
+.seven .sbname { font-size: 1rem; padding: 0 9px; }
+.pads { position: absolute; inset: auto 0 0; display: grid;  align-items: end; grid-template-columns: 1fr 1fr; gap: 14px; padding: 26px calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl)); background: linear-gradient(transparent, rgba(8, 8, 8, 0.72) 30%); }
+.padbox { --c: var(--me); display: grid; gap: 7px; min-width: 0; }
+.padbox.ai { --c: var(--ai); }
+.padhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 8px; }
+.padhead strong { color: var(--c); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.padhead .marks { gap: 4px; }
+.padhead .marks i { width: 14px; height: 14px; border-width: 2px; }
+.pad { position: relative; aspect-ratio: 3.9 / 2.9; max-height: 34dvh; width: 100%; border-radius: 14px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: rgba(20, 20, 19, 0.82); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25); opacity: 0.6; }
+.padbox.live .pad { opacity: 1; box-shadow: inset 0 0 0 3px var(--c); }
+.pad svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pad .mesh { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 0.025; }
+.pad .frame { fill: none; stroke: #fff; stroke-width: 0.1; }
+.wind { --wind: 0; position: absolute; inset: 0; pointer-events: none; background: var(--c); opacity: 0.32; transform-origin: bottom; transform: scaleY(var(--wind)); }
+.padclock { --left: 0; position: absolute; inset: auto 0 0; height: 7px; pointer-events: none; background: #fff; transform-origin: left; transform: scaleX(var(--left)); }
+.padbox p { margin: 0; text-align: center; font-weight: 700; font-size: 0.95rem; }
+.serve { position: absolute; top: calc(92px + var(--st)); left: 12px; right: 12px; margin: 0; text-align: center; font-size: 2.6rem; line-height: 1; pointer-events: none; text-shadow: 0 3px 10px #000; }
+.serve small { display: block; margin-top: 6px; font-size: 1.4rem; }
+.seven .goalbanner { font-size: 5.2rem; top: 15%; }
+.seven .goalbanner.note { font-size: 3.4rem; animation-duration: 1.9s; }
+.howto.duo { display: grid; grid-template-columns: 1fr 1fr; }
+@media (orientation: landscape) {
+  .pads { inset: auto 0 0; grid-template-columns: minmax(0, 27vw) minmax(0, 27vw); justify-content: space-between; background: none; padding-top: 0; }
+  .pad { max-height: 46dvh; }
+  .padbox { text-shadow: 0 1px 4px #000; }
+  .padhead { padding: 5px 10px; border-radius: 10px; background: rgba(11, 11, 10, 0.86); }
+  .serve { left: 28vw; right: 28vw; top: calc(70px + var(--st)); font-size: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .wind { opacity: 0.2; } }

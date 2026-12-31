@@ -11,10 +11,11 @@ const shot = (n) => { fs.mkdirSync('bilder', { recursive: true }); fs.writeFileS
 async function js(code) {
   const pid = sh(`adb shell pidof ${APP}`).trim();
   sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${pid}`);
-  const page = (await (await fetch('http://127.0.0.1:9222/json')).json()).find((p) => p.type === 'page');
+  const page = (await (await fetch('http://127.0.0.1:9222/json', { signal: AbortSignal.timeout(60000) })).json()).find((p) => p.type === 'page');
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((r, x) => { ws.onopen = r; ws.onerror = x; });
-  const res = await new Promise((r) => {
+  const res = await new Promise((r, x) => {
+    setTimeout(() => x(new Error('keine Antwort nach 90 s: ' + code.slice(0, 60))), 90000).unref();
     ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id === 1) r(d); };
     ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: code, awaitPromise: true, returnByValue: true } }));
   });
@@ -52,7 +53,8 @@ const net = (on) => {
   const voll = async (t) => { const [w, h] = JSON.parse(await js('JSON.stringify([innerWidth*devicePixelRatio,innerHeight*devicePixelRatio])')); ok(Math.abs(w * h - px[0] * px[1]) < px[0] * px[1] * 0.004, `${t}: ganzer Bildschirm, ${Math.round(w)}x${Math.round(h)} von ${px.join('x')}`); };
   await voll('Ergebnisse');
   await js('go("tabelle")'); await wait(6); shot('2b-tabelle'); await js('go("liga")'); await wait(3); shot('2c-liga');
-  await js('localStorage.setItem("probe","1");go("spiel")'); await wait(20); shot('3-spiel');
+  // Der Emulator hat keinen Grafikchip: sparsamste Grafik, sonst steht die Seite minutenlang
+  await js('localStorage.setItem("probe","1");localStorage.setItem("fussball-deal.level.v1","0");localStorage.setItem("fussball-deal.settings.v1",JSON.stringify({quality:"sparsam"}));go("spiel")'); await wait(20); shot('3-spiel');
   ok(await js('!!document.querySelector("#game iframe").contentDocument.querySelector(".football")'), 'Spielseite geladen');
   await js('[...document.querySelector("#game iframe").contentDocument.querySelectorAll("button")].find(b=>b.textContent==="Spiel starten").click()'); await wait(40); shot('4-partie');
   ok(await js('document.querySelector("#device").classList.contains("playing")'), 'Partie startet');

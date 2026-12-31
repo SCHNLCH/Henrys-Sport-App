@@ -57,6 +57,8 @@ export class HandScene {
   private ro: ResizeObserver;
   private low: boolean;
   view: HandView = 'flyover';
+  /** Siebenmeter-Duell: feste Kamera hinter dem Werfer, beide Seiten werden gefeiert */
+  duel = false;
   /** Mitspieler, den ein Pass jetzt träfe */
   hint: number | null = null;
 
@@ -210,7 +212,7 @@ export class HandScene {
       this.shake = 0.25;
       f!.play('cheer', 1.7);
       const scorer = s.players[e.by];
-      if (e.team === 0 && !this.calm) this.burst(wx(scorer.y), wz(scorer.x));
+      if ((e.team === 0 || this.duel) && !this.calm) this.burst(wx(scorer.y), wz(scorer.x));
       for (const p of s.players) if (p.team !== e.team && p.gk) this.figures[p.id].play('sad', 1.6);
     }
   }
@@ -257,7 +259,7 @@ export class HandScene {
       h.carry = o === p.id ? (s.grip.dribbling ? 2 : 1) : 0;
       h.beat = Math.abs(Math.cos(s.t * 7.2));
       h.wind = o === p.id && (p.jump >= 0 || s.charge !== null || (s.phase === 'seven' && s.phaseT > 1.5)) ? 1 : 0;
-      const danger = p.team !== s.side && Math.abs(s.ball.x - (p.team ? L : 0)) < 15;
+      const danger = this.duel ? p.gk && p.x > L / 2 : p.team !== s.side && Math.abs(s.ball.x - (p.team ? L : 0)) < 15;
       h.guard = p.out > 0 ? 0 : p.gk ? (danger ? 1 : 0.35) : danger && s.phase !== 'goal' && p.jump < 0 ? clamp(1.2 - Math.hypot(p.vx, p.vy) / 5, 0, 1) : 0;
       // Beim Rückwärts- und Seitwärtslaufen zählt das Tempo nur zum Teil als Schritt nach vorn
       const v = Math.hypot(p.vx, p.vy) * (p.jump >= 0 ? 0.1 : 1);
@@ -269,7 +271,7 @@ export class HandScene {
       this.blobs.setMatrixAt(i, this.tmp.matrix);
     });
     // Schiedsrichter läuft auf der fernen Seite mit
-    const rx = clamp(s.ball.x + (s.side ? 7 : -7), 5, 35);
+    const rx = this.duel ? 35 : clamp(s.ball.x + (s.side ? 7 : -7), 5, 35);
     const vx = clamp((rx - this.ref.x) * 1.5, -5, 5);
     this.ref.x += vx * dt;
     this.ref.arm = Math.max(s.warned && s.phase === 'play' ? 0.3 : 0, this.ref.arm - dt);
@@ -369,6 +371,11 @@ export class HandScene {
       p.set(7 + Math.sin(a) * 4, 4.6, side ? 9 : 15 + Math.cos(a) * 2);
       l.set(-1, side ? 0.6 : 1.4, side ? -2 : -8);
       fov = side ? 42 : 58;
+    } else if (this.duel) {
+      this.hall.nearSide.visible = this.hall.behind.visible = false;
+      p.set(0.35, 4.1, -7.6);
+      l.set(0, side ? 0.1 : -0.9, -20);
+      fov = side ? 39 : 56;
     } else if (side) {
       const z = clamp(bz, -11, 11);
       // ein Stück voraus in Angriffsrichtung
