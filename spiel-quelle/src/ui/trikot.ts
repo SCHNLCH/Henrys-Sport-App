@@ -7,7 +7,7 @@ import type { Look } from '../game/types';
 import { hex, isDark } from './colors';
 
 /** Fläche: Pfad, verschoben nach x/y und um s vergrößert */
-export interface Shape { d: string; fill: string; x?: number; y?: number; s?: number; o?: number }
+export interface Shape { d: string; fill: string; x?: number; y?: number; s?: number; o?: number; clip?: string }
 /** Schrift: y ist die Mitte der Buchstaben */
 export interface Word { text: string; x: number; y: number; size: number; fill: string; italic?: boolean; left?: boolean }
 export type Part = Shape | Word;
@@ -35,24 +35,36 @@ export function pattern(name: string, a: string, b: string, c = b): Shape[] {
   return out;
 }
 
-const SHIELD: Record<string, string> = {
-  rund: 'M50 2a48 48 0 1 0 .01 0Z',
-  spitz: 'M50 2C64 8 78 11 92 11C93 56 82 82 50 99C18 82 7 56 8 11C22 11 36 8 50 2Z',
-  breit: 'M8 6H92V62C92 82 70 88 50 99C30 88 8 82 8 62Z',
+/** Zwei Umrisse je Schildart, damit die Wappen sich deutlich unterscheiden */
+const SHIELD: Record<string, string[]> = {
+  rund: ['M50 2a48 48 0 1 0 .01 0Z', 'M50 1L64 14H84L87 34L99 50L87 66L84 86H64L50 99L36 86H16L13 66L1 50L13 34L16 14H36Z'],
+  spitz: ['M50 2L92 14V48C92 73 74 90 50 99C26 90 8 73 8 48V14Z', 'M9 8Q29 14 50 3Q71 14 91 8L98 31L91 54Q88 84 50 99Q12 84 9 54L2 31Z'],
+  breit: ['M8 6H92V58C92 80 70 90 50 99C30 90 8 80 8 58Z', 'M50 1L92 25V75L50 99L8 75V25Z'],
 };
+/** Muster hinter dem Zeichen */
+const FIELD = [
+  'M50 46L30 -30H70ZM50 46L130 24V68ZM50 46L70 130H30ZM50 46L-30 68V24Z',
+  'M50 0H100V100H50Z',
+  'M0 72L100 8V42L0 106Z',
+  'M10 0H24V100H10ZM43 0H57V100H43ZM76 0H90V100H76Z',
+  'M0 62L50 36L100 62V80L50 54L0 80Z',
+];
 const inner = (d: string, fill: string, s: number): Shape => ({ d, fill, x: 50 - 50 * s, y: 50 - 50 * s, s });
 
 /** Wappen in einem Feld von 100 × 100 */
 export function crest(l: Look): Part[] {
   const [a, b, c = '#ffffff'] = l.heimFarben.map(hex);
   const on = colorDistance(a, b) > 260 ? b : isDark(a) ? '#ffffff' : '#15171c';
-  const d = SHIELD[l.schild] ?? SHIELD.rund;
-  const band = l.schild === 'rund';
+  const n = [...l.kurz].reduce((sum, ch) => sum * 7 + ch.charCodeAt(0), 0);
+  const d = (SHIELD[l.schild] ?? SHIELD.rund)[n % 2];
   return [
     { d, fill: '#ffffff' }, inner(d, on, 0.95), inner(d, a, 0.85),
-    icon(l.zeichen, 50, band ? 41 : 43, 50, on),
-    ...(band ? [{ d: 'M8.5 63H91.5A48 48 0 0 1 77 85H23A48 48 0 0 1 8.5 63Z', fill: on }] : [{ d: 'M22 15H78V19H22Z', fill: c }]),
-    { text: l.kurz, x: 50, y: band ? 74 : 77, size: band ? 23 : 21, fill: band ? (isDark(on) ? '#ffffff' : '#15171c') : on },
+    { ...inner(FIELD[n % FIELD.length], on, 0.85), o: 0.2, clip: d },
+    { ...inner('M-10 -10H78L22 110H-10Z', '#ffffff', 0.85), o: 0.13, clip: d },
+    { ...icon(l.zeichen, 50, 42, 48, '#000000'), o: 0.35 }, icon(l.zeichen, 50, 39, 48, on),
+    // Schriftband mit umgeschlagenen Enden
+    { d: 'M2 66H20V87H2L8 76.5ZM98 66H80V87H98L92 76.5Z', fill: c === a ? '#ffffff' : c }, { d: 'M9 62H91V83H9Z', fill: on },
+    { text: l.kurz, x: 50, y: 73, size: 21, fill: isDark(on) ? '#ffffff' : '#15171c' },
   ];
 }
 
@@ -105,6 +117,11 @@ export function paintParts(g: CanvasRenderingContext2D, list: Part[], x: number,
     g.globalAlpha = p.o ?? 1;
     g.translate(p.x ?? 0, p.y ?? 0);
     if (p.s) g.scale(p.s, p.s);
+    if (p.clip) {
+      let c = paths.get(p.clip);
+      if (!c) paths.set(p.clip, (c = new Path2D(p.clip)));
+      g.clip(c);
+    }
     g.fill(path);
     g.restore();
   }

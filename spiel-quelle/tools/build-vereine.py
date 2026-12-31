@@ -7,7 +7,7 @@ WELT = {'Küste': ('Plitschonk', 'waves'), 'Wald': ('Wurzopp', 'leaf'), 'Berge':
 V = '''
 Küste|krb|KRH|Krabbenhafen|Koralle Marine|Creme Koralle|ringe|rund|shrimp|Schlickburger|hamburger|0
 Küste|ank|AKB|Ankerbucht|Marine Türkis|Weiß Marine|schaerpe|spitz|anchor|Knotenknurps|lifebuoy|1
-Küste|leu|NSD|Leuchtturm Nordsand|Weiß Koralle|Marine Gelb|ringe|breit|lighthouse|Blinkebold|lightbulb|2
+Küste|leu|LTN|Leuchtturm Nordsand|Weiß Koralle|Marine Gelb|ringe|breit|lighthouse|Blinkebold|lightbulb|2
 Küste|seg|SGW|Segelwinder|Türkis Weiß|Orange Marine|haelften|spitz|sailboat|Flatterwumms|wind|0
 Küste|ins|INK|Inselkicker|Gelb Türkis|Lila Creme|winkel|rund|island|Kokosmotzka|coffee|2
 Küste|tro|TRP|Tropfenstein|Hellblau Marine|Koralle Weiß|verlauf|spitz|drop|Pfützenplopp|boot|1

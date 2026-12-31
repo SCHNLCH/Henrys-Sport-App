@@ -20,13 +20,16 @@ interface Props {
 
 /** Formenliste als SVG */
 export function Parts({ list }: { list: Part[] }) {
+  const uid = useId();
+  const clip = list.find((p) => 'd' in p && p.clip) as { clip?: string } | undefined;
   return (
     <>
+      {clip && <clipPath id={`clip${uid}`}><path d={clip.clip} /></clipPath>}
       {list.map((p, i) =>
         'text' in p ? (
           <text key={i} x={p.x} y={p.y} dy="0.35em" fontSize={p.size} fill={p.fill} textAnchor={p.left ? 'start' : 'middle'} fontWeight="900" fontStyle={p.italic ? 'italic' : undefined} fontFamily="'Saira Condensed', 'Arial Narrow', sans-serif">{p.text}</text>
         ) : (
-          <path key={i} d={p.d} fill={p.fill} opacity={p.o} transform={p.s !== undefined ? `translate(${p.x} ${p.y}) scale(${p.s})` : undefined} />
+          <path key={i} d={p.d} fill={p.fill} opacity={p.o} clipPath={p.clip && `url(#clip${uid})`} transform={p.s !== undefined ? `translate(${p.x} ${p.y}) scale(${p.s})` : undefined} />
         ),
       )}
     </>
