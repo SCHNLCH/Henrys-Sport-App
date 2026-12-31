@@ -27,7 +27,7 @@ Screenshots landen in `test-results/`.
 | Ohne Ball „Wechsel“ drücken | Nächster Spieler zum Ball ist markiert |
 | Grafik auf „Sparsam“, Spiel starten, neu laden | Keine Schatten, weniger Publikum, Einstellung bleibt |
 | Joystick weit ziehen | Spieler sprintet, goldener Ring wird leerer |
-| Deal: Koffer öffnen, „No Deal“, nächsten Koffer öffnen | Zweiter Koffer wird automatisch angenommen |
+| Deal: Koffer öffnen, „Tauschen“, nächsten Koffer öffnen | Zweiter Koffer wird automatisch angenommen |
 | Deal: Im Chat „Koffer 3“ tippen | Koffer 3 geht auf |
 | Deal: Koffer öffnen, den die KI schon hat | Geht nicht, der Koffer ist gesperrt |
 | Points: im Chat „Ich biete 25“ | Meldung „Zu wenig Budget“ |
@@ -47,7 +47,7 @@ Screenshots landen in `test-results/`.
 
 ## 4. Mit Testspielern (Kinder ab 10)
 Gib das Handy ohne Erklärung, schau nur zu und notiere:
-- Verstehen sie ohne Hilfe, was „Deal“ und „No Deal“ heißt?
+- Verstehen sie ohne Hilfe, was „Nehmen“ und „Tauschen“ heißt?
 - Finden sie die Gebots-Münzen in Points?
 - Wollen sie nach einer Partie **noch eine** spielen? (wichtigste Frage)
 - Wo fragen sie nach, wo tippen sie daneben?

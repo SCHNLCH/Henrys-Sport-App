@@ -22,8 +22,8 @@ export function parseCommand(input: string, mode: Mode): Command {
   const n = normalize(raw);
   if (!n) return { type: 'unknown', raw };
 
-  if (/^(no deal|nodeal|kein deal|nein|no)$/.test(n)) return { type: 'nodeal' };
-  if (/^(deal|ja|ja deal|nehme ich|annehmen)$/.test(n)) return { type: 'deal' };
+  if (/^(no deal|nodeal|kein deal|nein|no|tauschen|tausch|ich tausche)$/.test(n)) return { type: 'nodeal' };
+  if (/^(deal|ja|ja deal|nehme ich|nehmen|ich nehme|annehmen)$/.test(n)) return { type: 'deal' };
 
   if (/\b(kannst du( gerne| gern)? haben|ich passe|passe|pass|nimm du|nimm es|kein gebot)\b/.test(n)) {
     return { type: 'pass' };

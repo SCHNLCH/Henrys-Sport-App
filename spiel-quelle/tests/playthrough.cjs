@@ -60,13 +60,13 @@ const check = (ok, text) => {
 
   // ---------- Deal ----------
   if (MODE !== 'points') {
-  await page.click('nav >> text=Deal');
-  check((await page.locator('.navtab.active').innerText()).includes('Deal'), 'Tab Deal ist markiert');
+  await page.click('nav >> text=Koffer');
+  check((await page.locator('.navtab.active').innerText()).includes('Koffer'), 'Tab Koffer ist markiert');
   await scope().locator('.btn.big').click();
   await scope().locator('.case.pickable').first().click({ force: true });
   await page.reload();
   await enter();
-  await page.click('nav >> text=Deal');
+  await page.click('nav >> text=Koffer');
   check(await scope().locator('.case.open').count() === 1, 'Neuladen mitten in der Partie: Partie läuft weiter');
   for (let i = 0; i < 300; i++) {
     if (await scope().locator('.result').count()) break;

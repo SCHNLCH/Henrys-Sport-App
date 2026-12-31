@@ -1,4 +1,4 @@
-// Modus "Deal or No Deal" (bestätigt vom Erfinder):
+// Modus "Trikot-Koffer" (bestätigt vom Erfinder):
 // 5 Spiele, je ein Trikot-Bauteil. Gemeinsame Koffer. Wer dran ist, öffnet einen Koffer und sieht den Inhalt.
 // Deal = Bauteil kommt aufs eigene Trikot. No Deal = Koffer verwerfen und einen neuen öffnen.
 // Pro Spiel nur NO_DEALS_PER_ROUND No Deal(s), danach muss man jedes Angebot annehmen.
@@ -25,7 +25,7 @@ export interface DealState {
   cases: DealCase[];
   jerseys: [Jersey, Jersey];
   turn: PlayerIdx;
-  /** pick = Koffer öffnen, decide = Deal or No Deal?, roundover = Spiel fertig, over = Partie fertig */
+  /** pick = Koffer öffnen, decide = Nehmen oder Tauschen?, roundover = Spiel fertig, over = Partie fertig */
   phase: 'pick' | 'decide' | 'roundover' | 'over';
   openCase: number | null;
   noDealsLeft: [number, number];
@@ -103,7 +103,7 @@ function accept(s: DealState, p: PlayerIdx, forced: boolean): DealState {
 export function openCase(s: DealState, p: PlayerIdx, caseNo: number): Result<DealState> {
   if (s.phase === 'over' || s.phase === 'roundover') return err('Dieses Spiel ist schon fertig.');
   if (s.turn !== p) return err('Du bist gerade nicht dran.');
-  if (s.phase !== 'pick') return err('Erst „Deal“ oder „No Deal“ sagen.');
+  if (s.phase !== 'pick') return err('Erst „Nehmen“ oder „Tauschen“ sagen.');
   if (!Number.isInteger(caseNo) || caseNo < 1 || caseNo > s.cases.length)
     return err(`Es gibt nur die Koffer 1 bis ${s.cases.length}.`);
   const c = s.cases[caseNo - 1];
@@ -128,7 +128,7 @@ export function decideDeal(s: DealState, p: PlayerIdx): Result<DealState> {
 export function decideNoDeal(s: DealState, p: PlayerIdx): Result<DealState> {
   if (s.phase !== 'decide') return err('Öffne zuerst einen Koffer.');
   if (s.turn !== p) return err('Du bist gerade nicht dran.');
-  if (s.noDealsLeft[p] <= 0) return err('Dein No Deal für dieses Spiel ist verbraucht. Du musst annehmen.');
+  if (s.noDealsLeft[p] <= 0) return err('Du hast in diesem Spiel schon getauscht. Diesen Koffer musst du nehmen.');
   const i = s.openCase!;
   const noDealsLeft: [number, number] = [...s.noDealsLeft];
   noDealsLeft[p]--;

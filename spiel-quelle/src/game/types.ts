@@ -29,4 +29,4 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   crest: 'Wappen',
   jersey: 'Trikot',
 };
-export const MODE_LABEL: Record<Mode, string> = { deal: 'Deal or No Deal', points: 'Points' };
+export const MODE_LABEL: Record<Mode, string> = { deal: 'Trikot-Koffer', points: 'Points' };

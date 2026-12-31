@@ -28,6 +28,10 @@ describe('parseCommand', () => {
     expect(parseCommand('kein Deal!', 'deal')).toEqual({ type: 'nodeal' });
     expect(parseCommand('Deal!', 'deal')).toEqual({ type: 'deal' });
   });
+  it('Nehmen / Tauschen', () => {
+    expect(parseCommand('Nehmen', 'deal')).toEqual({ type: 'deal' });
+    expect(parseCommand('Tauschen!', 'deal')).toEqual({ type: 'nodeal' });
+  });
   it('unbekannt', () => {
     expect(parseCommand('hallo', 'deal').type).toBe('unknown');
     expect(parseCommand('   ', 'points').type).toBe('unknown');

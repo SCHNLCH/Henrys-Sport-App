@@ -12,7 +12,7 @@ const ok = <T,>(r: Result<T>): T => {
 };
 const fresh = (seed = 1) => createDeal(generateDealRounds(CLUBS, seededRng(seed)));
 
-describe('Deal or No Deal', () => {
+describe('Trikot-Koffer', () => {
   it('5 Spiele, erstes ist Farben, je 4 gemeinsame Koffer', () => {
     const s = fresh();
     expect(s.rounds.map((r) => r.slot)).toEqual(['farben', 'wappen', 'trikotsponsor', 'ausruester', 'trikotart']);

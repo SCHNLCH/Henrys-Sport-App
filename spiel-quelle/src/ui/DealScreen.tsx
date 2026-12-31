@@ -55,9 +55,9 @@ export function DealScreen({ playerName, onResult, settings, onSettings }: Props
           msg('system', `Koffer ${e.caseNo}: ${e.candidate.label}`),
         ];
       case 'deal':
-        return [msg(e.forced ? 'system' : who, e.forced ? `${names[e.player]} muss annehmen (No Deal verbraucht).` : 'Deal!')];
+        return [msg(e.forced ? 'system' : who, e.forced ? `${names[e.player]} muss nehmen (Tausch verbraucht).` : 'Nehme ich!')];
       case 'nodeal':
-        return [msg(who, 'No Deal!')];
+        return [msg(who, 'Tauschen!')];
     }
   };
 
@@ -71,9 +71,9 @@ export function DealScreen({ playerName, onResult, settings, onSettings }: Props
     // eigene getippte Nachricht steht schon im Chat
     if (!echo && out[0]?.from === 'me') out.shift();
     const n = r.state;
-    if (n.phase === 'decide' && n.turn === ME) out.push(msg('system', 'Deal or No Deal?'));
+    if (n.phase === 'decide' && n.turn === ME) out.push(msg('system', 'Nehmen oder tauschen?'));
     if (n.phase === 'pick' && n.turn === ME)
-      out.push(msg('system', `Du bist dran: Welchen Koffer öffnest du?${n.noDealsLeft[ME] === 0 ? ' (Du musst annehmen.)' : ''}`));
+      out.push(msg('system', `Du bist dran: Welchen Koffer öffnest du?${n.noDealsLeft[ME] === 0 ? ' (Den musst du nehmen.)' : ''}`));
     if (n.phase === 'roundover') out.push(msg('system', `Spiel ${n.roundIndex + 1} fertig.`));
     say(...out);
     setGame(n);
@@ -88,7 +88,7 @@ export function DealScreen({ playerName, onResult, settings, onSettings }: Props
     setGame(g);
     setMessages([
       msg('system', `Neue Partie gegen die KI: ${ROUNDS_PER_MATCH} Spiele, in jedem kommt ein Teil auf dein Trikot.`),
-      msg('system', `Pro Spiel hast du ${NO_DEALS_PER_ROUND} No Deal. Danach musst du jedes Angebot annehmen.`),
+      msg('system', `Pro Spiel darfst du ${NO_DEALS_PER_ROUND}× tauschen. Danach musst du den nächsten Koffer nehmen.`),
       msg('system', `Spiel 1/${ROUNDS_PER_MATCH}: ${slotName(g)}. Du fängst an: Welchen Koffer öffnest du?`),
     ]);
   };
@@ -139,12 +139,12 @@ export function DealScreen({ playerName, onResult, settings, onSettings }: Props
   if (!game)
     return (
       <Setup
-        title="Deal or No Deal"
+        title="Trikot-Koffer"
         intro="Öffne Koffer und bau dein Trikot. Punkte gibt es, wenn die Teile zum selben Verein gehören."
         rules={[
           '5 Spiele: Farben, Wappen, Sponsor, Ausrüster, Trikotart',
-          'Deal: Der Inhalt kommt auf dein Trikot',
-          `No Deal: neuen Koffer öffnen, ${NO_DEALS_PER_ROUND}× pro Spiel`,
+          'Nehmen: Der Inhalt kommt auf dein Trikot',
+          `Tauschen: neuen Koffer öffnen, ${NO_DEALS_PER_ROUND}× pro Spiel`,
         ]}
         art="case"
         difficulty={settings.difficulty}
@@ -174,8 +174,8 @@ export function DealScreen({ playerName, onResult, settings, onSettings }: Props
           <h1 className="display verdict">Trikots fertig</h1>
           <p className="lead">Stand nach Punkten: <b className="me">{base[0]}</b> : <b className="ai">{base[1]}</b>. Jetzt spielen die Trikots gegeneinander!</p>
           <div className="duo">
-            <ScoreCard name={playerName} team="me" j={game.jerseys[0]} extra={`${game.noDealsUsedTotal[0]} No Deals`} />
-            <ScoreCard name="KI" team="ai" j={game.jerseys[1]} extra={`${game.noDealsUsedTotal[1]} No Deals`} />
+            <ScoreCard name={playerName} team="me" j={game.jerseys[0]} extra={`${game.noDealsUsedTotal[0]}× getauscht`} />
+            <ScoreCard name="KI" team="ai" j={game.jerseys[1]} extra={`${game.noDealsUsedTotal[1]}× getauscht`} />
           </div>
           <button className="btn primary big" onClick={() => setFinale('playing')}>
             Finale spielen: 11 gegen 11
@@ -199,10 +199,10 @@ export function DealScreen({ playerName, onResult, settings, onSettings }: Props
             {outcome === 'win' ? 'Gewonnen!' : outcome === 'loss' ? 'Verloren' : 'Unentschieden'}
           </h1>
           <div className="duo">
-            <ScoreCard name={playerName} team="me" winner={outcome === 'win'} j={game.jerseys[0]} bonus={finale.bonus[0]} goals={finale.score[0]} extra={`${game.noDealsUsedTotal[0]} No Deals`} />
-            <ScoreCard name="KI" team="ai" winner={outcome === 'loss'} j={game.jerseys[1]} bonus={finale.bonus[1]} goals={finale.score[1]} extra={`${game.noDealsUsedTotal[1]} No Deals`} />
+            <ScoreCard name={playerName} team="me" winner={outcome === 'win'} j={game.jerseys[0]} bonus={finale.bonus[0]} goals={finale.score[0]} extra={`${game.noDealsUsedTotal[0]}× getauscht`} />
+            <ScoreCard name="KI" team="ai" winner={outcome === 'loss'} j={game.jerseys[1]} bonus={finale.bonus[1]} goals={finale.score[1]} extra={`${game.noDealsUsedTotal[1]}× getauscht`} />
           </div>
-          {pts[0] === pts[1] && <p className="muted small">Gleichstand: Es zählt, wer weniger No Deals gebraucht hat.</p>}
+          {pts[0] === pts[1] && <p className="muted small">Gleichstand: Es zählt, wer weniger getauscht hat.</p>}
           <p className="muted small">Dein Profil wurde aktualisiert.</p>
           <button className="btn primary big" onClick={() => setGame(null)}>
             Nochmal spielen
@@ -223,7 +223,7 @@ export function DealScreen({ playerName, onResult, settings, onSettings }: Props
     if (cmd.type === 'case') return apply(game, openCase(game, ME, cmd.number), false);
     if (cmd.type === 'deal') return apply(game, decideDeal(game, ME), false);
     if (cmd.type === 'nodeal') return apply(game, decideNoDeal(game, ME), false);
-    say(msg('error', game.phase === 'pick' ? 'Sag z. B. „Koffer 2“.' : 'Sag „Deal“ oder „No Deal“.'));
+    say(msg('error', game.phase === 'pick' ? 'Sag z. B. „Koffer 2“.' : 'Sag „Nehmen“ oder „Tauschen“.'));
   };
 
   const quick =
@@ -234,15 +234,15 @@ export function DealScreen({ playerName, onResult, settings, onSettings }: Props
     ) : myTurn && game.phase === 'decide' ? (
       <>
         <button className="btn deal" onClick={() => apply(game, decideDeal(game, ME))}>
-          Deal
+          Nehmen
         </button>
         <button className="btn nodeal" onClick={() => apply(game, decideNoDeal(game, ME))} disabled={game.noDealsLeft[ME] <= 0}>
-          No Deal
+          Tauschen
         </button>
       </>
     ) : myTurn ? (
       <span className="hintline">
-        {game.noDealsLeft[ME] > 0 ? 'Tippe auf einen goldenen Koffer' : 'No Deal verbraucht: Der nächste Koffer gilt'}
+        {game.noDealsLeft[ME] > 0 ? 'Tippe auf einen goldenen Koffer' : 'Tausch verbraucht: Der nächste Koffer gilt'}
       </span>
     ) : (
       <span className="hintline ai">KI überlegt<span className="dots" /></span>
@@ -256,7 +256,7 @@ export function DealScreen({ playerName, onResult, settings, onSettings }: Props
             <strong className="pname">{names[p]}</strong>
             <JerseyView j={game.jerseys[p]} team={p === ME ? 'me' : 'ai'} />
             <span className={`token${game.noDealsLeft[p] > 0 ? '' : ' used'}`}>
-              {game.noDealsLeft[p] > 0 ? `No Deal ×${game.noDealsLeft[p]}` : 'No Deal weg'}
+              {game.noDealsLeft[p] > 0 ? `Tausch ×${game.noDealsLeft[p]}` : 'Tausch weg'}
             </span>
           </div>
         ))}
@@ -293,7 +293,7 @@ export function DealScreen({ playerName, onResult, settings, onSettings }: Props
                   </span>
                 )}
                 {(c.status === 'deal' || c.status === 'nodeal') && (
-                  <span className="stamp">{c.status === 'deal' ? 'Deal' : 'No Deal'}</span>
+                  <span className="stamp">{c.status === 'deal' ? 'Genommen' : 'Getauscht'}</span>
                 )}
               </span>
             </button>
@@ -313,7 +313,7 @@ export function DealScreen({ playerName, onResult, settings, onSettings }: Props
       <Chat
         messages={messages}
         onSend={onSend}
-        placeholder={game.phase === 'decide' ? 'Deal oder No Deal' : 'z. B. Koffer 2'}
+        placeholder={game.phase === 'decide' ? 'Nehmen oder Tauschen' : 'z. B. Koffer 2'}
         quick={quick}
       />
 

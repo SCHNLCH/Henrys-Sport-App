@@ -38,7 +38,7 @@ const CoinsIcon = () => (
 const TABS: { id: Tab; label: string; icon: () => JSX.Element }[] = [
   { id: 'fussball', label: 'Fußball', icon: BallIcon },
   { id: 'handball', label: 'Handball', icon: HandIcon },
-  { id: 'deal', label: 'Deal', icon: CaseIcon },
+  { id: 'deal', label: 'Koffer', icon: CaseIcon },
   { id: 'points', label: 'Points', icon: CoinsIcon },
   { id: 'im', label: "I'm", icon: PersonIcon },
 ];
