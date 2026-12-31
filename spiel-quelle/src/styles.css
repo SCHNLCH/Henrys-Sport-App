@@ -808,5 +808,5 @@ h1, h2 { margin: 0; }
 .bcolors small { color: var(--muted); }
 .bcolors .chips + small { margin-left: 8px; }
 
-/* Sehr schmale Handys: schmale Schrift, damit Vereinsnamen nicht mitten im Wort umbrechen */
-@media (max-width: 374px) { .versus strong { font-family: var(--display); font-weight: 800; font-size: 0.92rem; } }
+/* Schmale Handys: schmale Schrift, damit Vereinsnamen nicht mitten im Wort umbrechen */
+@media (max-width: 420px) { .versus strong { font-family: var(--display); font-weight: 800; } .versus.big { gap: 4px; } .versus.big > .display { font-size: 1.1rem; } }
