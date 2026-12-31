@@ -202,6 +202,7 @@ small,.small{font-size:14px;color:var(--muted)}
 .stc{background:var(--card);border-radius:12px;padding:6px 12px 12px;margin:0 0 12px}
 .stc.mein{box-shadow:inset 4px 0 0 var(--go)}
 .stc .top{display:flex;align-items:center;gap:2px;min-height:50px}
+.stc .bdg{margin-right:8px}
 .stc .nm{flex:1;min-width:0;font-size:18px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
 .stc .heart{width:42px;height:46px}.stc .heart svg{width:27px;height:27px}
 .gh{display:flex;align-items:baseline;gap:8px;font-size:18px;font-weight:700;margin:16px 2px 9px}
@@ -213,6 +214,8 @@ small,.small{font-size:14px;color:var(--muted)}
 .fav{display:flex;align-items:center;min-height:72px;background:var(--card);border-radius:12px;box-shadow:var(--edge);cursor:pointer;min-width:0;padding-right:8px}
 .fav:active{transform:translateY(2px)}
 .fav .heart{width:46px;height:56px}.fav .heart svg{width:29px;height:29px}
+.fav .bdg{margin-right:8px}
+@media (max-width:374px){.favgrid{grid-template-columns:1fr}}
 .fav .t{flex:1;min-width:0;line-height:1.15;font-size:16px;font-weight:600;overflow-wrap:anywhere}
 .fav .t small{display:block;font-size:13px;font-weight:400}
 .count{display:block;font:italic 800 27px var(--num);margin:0 0 10px}
@@ -461,9 +464,26 @@ function initials(n){
   const a=w.length?w:[String(n||'?')];
   return (a.length>1?a[0][0]+a[1][0]:a[0].slice(0,2)).toUpperCase();
 }
+/* Einmal gesehene Logos merken: Nicht jede Quelle liefert zu jedem Verein eins */
+const LOGOS=(()=>{try{return JSON.parse(localStorage.getItem('henry-logos'))||{}}catch(e){return {}}})();
+let logoUhr=0;
+function logoVon(url,name){
+  const k=norm(name);url=typeof url==='string'?url.replace(/^http:/,'https:'):'';
+  if(!/^https:\/\//.test(url))return LOGOS[k]||'';
+  if(LOGOS[k]!==url){
+    LOGOS[k]=url;clearTimeout(logoUhr);
+    logoUhr=setTimeout(()=>{
+      try{localStorage.setItem('henry-logos',JSON.stringify(LOGOS))}catch(e){}
+      // Kürzel, die schon auf dem Bildschirm stehen, gegen das neue Logo tauschen
+      document.querySelectorAll('.bdg.ini[data-n]').forEach(e=>{const n=e.dataset.n;if(LOGOS[norm(n)])e.outerHTML=badge('',n,e.classList.contains('big')?'big':'')});
+    },300);
+  }
+  return url;
+}
 function badge(url,name,cls=''){
-  const ini=`<span class="bdg ini ${cls}">${esc(initials(name))}</span>`;
-  if(typeof url==='string'&&/^https:\/\//.test(url))
+  url=logoVon(url,name);
+  const ini=`<span class="bdg ini ${cls}" data-n="${esc(name)}">${esc(initials(name))}</span>`;
+  if(url)
     return `<img class="bdg ${cls}" src="${esc(url)}${/thesportsdb\.com/.test(url)?'/tiny':''}" alt="${esc(name)}" loading="lazy" onerror="badgeErr(this)">`;
   return ini;
 }
@@ -770,7 +790,7 @@ function ssParse(h,lid,slug){
     seen[id]=1;
     const a=parseInt(q(e,'.match-result-home .match-result-0'),10),b=parseInt(q(e,'.match-result-away .match-result-0'),10);
     const has=!isNaN(a)&&!isNaN(b);
-    const img=s=>{const i=e.querySelector(s+' img');return i?(i.getAttribute('src')||''):''};
+    const img=s=>{const i=e.querySelector(s+' img'),v=i?[i.getAttribute('data-src'),i.getAttribute('src')].find(x=>x&&!x.startsWith('data:')):'';try{return v?new URL(v,SS_BASE).href:''}catch(x){return ''}};
     out.push({id:'ss'+id,hn,an,hid:'ss:'+slug+':'+norm(hn),aid:'ss:'+slug+':'+norm(an),hb:img('.team-image-home'),ab:img('.team-image-away'),
       hs:fin&&has?a:null,as:fin&&has?b:null,lhs:live&&has?a:null,las:live&&has?b:null,live,t:e.getAttribute('data-datetime')||'',rd,lg});
   });
@@ -1427,7 +1447,7 @@ async function pageFav(box){
   const lab={league:'Liga',club:'Verein',country:'Land'};
   box.innerHTML=`${hint('Hier sind deine Favoriten, höchstens 9. Neue findest du unter „Suche“: einfach auf das Herz tippen.')}
     <div class="count">${S.favs.length} von ${CONFIG.maxFav}</div>
-    ${S.favs.length?`<div class="favgrid">${S.favs.map(f=>`<div class="fav" data-act="openFav" data-t="${f.t}" data-id="${esc(f.id)}">${favBtn(f.t,f.id)}
+    ${S.favs.length?`<div class="favgrid">${S.favs.map(f=>`<div class="fav" data-act="openFav" data-t="${f.t}" data-id="${esc(f.id)}">${favBtn(f.t,f.id)}${f.t==='club'?badge(f.badge,f.name):''}
       <span class="t">${esc(f.t==='league'?(f.short||f.name):f.name)}<small>${lab[f.t]}</small></span></div>`).join('')}</div>`
     :emptyBox('♡','Noch keine Favoriten.<br><small>Geh auf „Suche“ und tippe auf ein Herz.</small>',`<button class="btn" data-act="nav" data-id="suche">Favoriten aussuchen</button>`)}
     <div class="row" data-act="notifToggle"><span class="chk ${notifOn()?'on':''}"></span><span class="grow">Benachrichtigungen<small>${!notifSupported()?'Auf diesem Gerät nicht möglich':notifOn()?'An: Pop-up bei neuem Spiel oder Ergebnis (nur bei geöffneter App)':'Aus'}</small></span></div>
@@ -1496,7 +1516,7 @@ async function pageStat(box,tok){
       }));
       html=rows.map(({f,r})=>{
           const v=k=>r&&r[k]!==undefined&&r[k]!==null&&r[k]!==''?esc(r[k]):'–',am=f.sport==='american';
-          return `<div class="stc${f===lieb?' mein':''}"><div class="top">${favBtn('club',f.id)}<span class="nm">${esc(f.name)}</span>${r?form(r.strForm):''}</div>
+          return `<div class="stc${f===lieb?' mein':''}"><div class="top">${favBtn('club',f.id)}${badge((r&&r.strBadge)||f.badge,f.name)}<span class="nm">${esc(f.name)}</span>${r?form(r.strForm):''}</div>
             <div class="werte"><div>${[['Sp','intPlayed'],['S','intWin'],['U','intDraw'],['N','intLoss']].map(([n,k])=>`<span><small>${n}</small>${v(k)}</span>`).join('')}</div>
             <div><span><small>Tore</small>${v('intGoalsFor')}:${v('intGoalsAgainst')}</span><span><small>Diff</small>${r?mitPlus(toNum(r.intGoalDifference)):'–'}</span></div><div class="p"><span><small>${am?'Siege':'Pkt'}</small>${r?punkte(r):'–'}</span></div></div></div>`;
         }).join('');
