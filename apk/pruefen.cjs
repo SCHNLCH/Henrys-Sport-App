@@ -42,7 +42,7 @@ const net = (on) => {
   ok(String(await js('document.body.innerText')).includes('Beim ersten Start'), 'erster Start ohne Internet: Hinweis');
   net(true); await wait(15); await start(30); shot('2-live');
   const url = await js('location.href');
-  ok(url.startsWith('http://localhost:8080/'), 'lädt den Stand des Zweigs: ' + url);
+  ok(url.startsWith('http://127.0.0.1:8080/'), 'lädt den Stand des Zweigs: ' + url);
   ok(await js('document.querySelectorAll("#rail button").length') === 5, 'fünf Felder unten');
   ok(await js('Capacitor.isNativePlatform()&&!!Capacitor.Plugins.LocalNotifications'), 'native Benachrichtigungen verfügbar');
   const lig = await js('fetchJSON("getbltable/bl1/2026","https://api.openligadb.de/").then(x=>x.length).catch(e=>String(e))');
