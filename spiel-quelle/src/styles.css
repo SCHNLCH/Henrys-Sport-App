@@ -51,10 +51,16 @@ h1, h2 { margin: 0; }
 .screen { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; z-index: 1; padding-bottom: calc(var(--nav-h) + 16px + var(--sb)); }
 
 /* In Henrys Sport-App: Menü des Spiels oben, unten liegt die Leiste der App */
-.app.embed .navbar { position: static; order: -1; transform: none; flex: none; margin: 10px 12px 6px; width: auto; height: 54px; padding: 4px; border-radius: 16px; display: flex; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
-.app.embed .navtab { flex: 1 0 auto; min-width: 44px; padding: 0 5px; flex-direction: row; gap: 4px; border-radius: 12px; font-size: clamp(0.72rem, 3.6vw, 0.9rem); }
-.app.embed .navtab svg { width: 16px; height: 16px; }
-@media (max-width: 420px) { .app.embed .navtab svg { display: none; } }
+.app.embed .navbar { position: static; order: -1; transform: none; flex: none; margin: 10px 12px 6px; width: auto; min-height: 58px; padding: 4px; gap: 2px; border-radius: 16px; grid-template-columns: repeat(5, minmax(0, 1fr)); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+/* Fünf gleich breite Felder: Auch mit großer Handyschrift bleibt jeder Knopf im Bild */
+.app.embed .navtab { min-width: 0; min-height: 48px; padding: 3px 0; gap: 0; border-radius: 12px; font-family: var(--display); font-size: clamp(0.8rem, 3.7vw, 1.05rem); font-weight: 600; line-height: 1.15; white-space: nowrap; }
+.app.embed .navtab.active { font-weight: 800; }
+.app.embed .navtab svg { width: 22px; height: 22px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .app.embed .navbar { min-height: 50px; margin-top: 6px; }
+  .app.embed .navtab { min-height: 44px; }
+  .app.embed .navtab svg { display: none; }
+}
 .app.embed .screen { padding-bottom: 110px; }
 
 /* ---------- Buttons: gepresst wie echte Tasten ---------- */
@@ -801,3 +807,6 @@ h1, h2 { margin: 0; }
 .bsponsor, .bcolors { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .bcolors small { color: var(--muted); }
 .bcolors .chips + small { margin-left: 8px; }
+
+/* Sehr schmale Handys: schmale Schrift, damit Vereinsnamen nicht mitten im Wort umbrechen */
+@media (max-width: 374px) { .versus strong { font-family: var(--display); font-weight: 800; font-size: 0.92rem; } }
