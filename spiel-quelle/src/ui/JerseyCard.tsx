@@ -1,16 +1,15 @@
-import { CLUBS } from '../game/data';
+import { CLUBS, lookOf } from '../game/data';
 import { SLOT_LABEL, scoreJersey, type Candidate, type Jersey, type SlotId } from '../game/points';
 import { ColorChips } from './colors';
-import { Jersey as JerseySvg } from './Jersey';
+import { Crest, Jersey as JerseySvg, Sign } from './Jersey';
 
 export function JerseyView({ j, team }: { j: Jersey; team?: 'me' | 'ai' }) {
-  const club = j.wappen ? CLUBS.find((c) => c.id === j.wappen!.value) : undefined;
   return (
     <JerseySvg
       colors={j.farben?.colors}
       sponsor={j.trikotsponsor?.value}
       brand={j.ausruester?.value}
-      clubName={club?.name}
+      club={j.wappen?.value}
       kind={j.trikotart ? (j.trikotart.value as 'heim' | 'auswaerts') : undefined}
       pulseKey={Object.keys(j).length}
       team={team}
@@ -19,15 +18,18 @@ export function JerseyView({ j, team }: { j: Jersey; team?: 'me' | 'ai' }) {
 }
 
 export function CandidateLabel({ c }: { c: Candidate }) {
+  const look = c.slot === 'wappen' ? lookOf(c.value) : undefined;
   return (
     <span className="cand">
+      {look && <Crest look={look} />}
+      {(c.slot === 'trikotsponsor' || c.slot === 'ausruester') && <Sign of={c.value} />}
       {c.colors && <ColorChips colors={c.colors} />}
       <span>{c.label}</span>
     </span>
   );
 }
 
-/** Liste der Bauteile eines Trikots (Text statt Logos) */
+/** Liste der Bauteile eines Trikots */
 export function PartsList({ j, order }: { j: Jersey; order: readonly SlotId[] }) {
   return (
     <ul className="parts">

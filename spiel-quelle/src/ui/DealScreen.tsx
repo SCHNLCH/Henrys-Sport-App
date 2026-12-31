@@ -140,7 +140,7 @@ export function DealScreen({ playerName, onResult, settings, onSettings }: Props
     return (
       <Setup
         title="Deal or No Deal"
-        intro="Öffne Koffer und bau dein Trikot. Punkte gibt es nur, wenn es die Kombi in der Bundesliga 2026/27 wirklich gibt."
+        intro="Öffne Koffer und bau dein Trikot. Punkte gibt es, wenn die Teile zum selben Verein gehören."
         rules={[
           '5 Spiele: Farben, Wappen, Sponsor, Ausrüster, Trikotart',
           'Deal: Der Inhalt kommt auf dein Trikot',

@@ -12,7 +12,7 @@ const SETTINGS = 'fussball-deal.settings.v1';
 let active = 1;
 export const activate = (slot: number) => void (active = slot);
 const own = (name: string, slot = active) => `fussball-deal.${slot === 1 ? '' : `spieler${slot}.`}${name}.v1`;
-const OWN = ['profile', 'team', 'tour', 'duelle', 'partie.deal', 'partie.points', 'handball'];
+const OWN = ['profile', 'team', 'tour', 'duelle', 'partie.deal', 'partie.points', 'partie2.deal', 'partie2.points', 'handball'];
 
 const read = (key: string): string | null => {
   try {
@@ -156,5 +156,5 @@ export function loadSettings(): Settings {
 export const saveSettings = (s: Settings) => write(SETTINGS, s);
 
 /** Laufende Partie, damit sie ein Neuladen der Seite übersteht */
-export const loadGame = <T,>(mode: string): T | null => parse<T>(read(own(`partie.${mode}`)));
-export const saveGame = (mode: string, data: unknown) => write(own(`partie.${mode}`), data);
+export const loadGame = <T,>(mode: string): T | null => parse<T>(read(own(`partie2.${mode}`)));
+export const saveGame = (mode: string, data: unknown) => write(own(`partie2.${mode}`), data);

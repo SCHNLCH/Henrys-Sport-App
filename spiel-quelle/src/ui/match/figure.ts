@@ -4,6 +4,7 @@ import { rand } from './levels/rng';
 import type { SPlayer } from '../../game/soccer';
 import { ATLAS, BONES, GLOVE, HANG, CLIPS, hairGeometry, humanGeometry, N, PART, type Clip } from './human';
 import { type Kit } from './kits';
+import { crest, maker, paintParts, pattern, sponsor } from '../trikot';
 import { HAIRS, image, picture, TONES } from './looks';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -47,6 +48,19 @@ function atlas(kit: Kit, p: Pick<SPlayer, 'id' | 'team' | 'num' | 'gk' | 'name' 
   area(PART.shirt, (w, h) => {
     g.fillStyle = main;
     g.fillRect(0, 0, w, h);
+    // Brust liegt bei u = 0 (Bildrand), Rücken in der Mitte. Das Muster läuft vorn und hinten gleich
+    const muster = p.gk ? '' : kit.muster;
+    if (muster)
+      for (const x of [0, w / 2, w]) {
+        g.save();
+        g.beginPath();
+        g.rect(x - 256, 0, 512, h);
+        g.clip();
+        g.translate(x - 256, 0);
+        g.scale(5.12, 5.12);
+        paintParts(g, pattern(muster, main, second, shorts), 0, 0);
+        g.restore();
+      }
     g.fillStyle = second;
     for (const x of [256, 768]) g.fillRect(x - 24, 190, 48, h);
     g.fillRect(0, 0, w, 16); // Kragen
@@ -59,16 +73,29 @@ function atlas(kit: Kit, p: Pick<SPlayer, 'id' | 'team' | 'num' | 'gk' | 'name' 
       while (g.measureText(s).width > max && --px > 18);
     };
     const num = String(p.shirt ?? p.num);
-    const spon = kit.sponsor && !p.gk;
-    // Brust liegt bei u = 0 (Bildrand), Rücken in der Mitte
+    const spon = !!kit.sponsor;
+    /** ruhiges Feld unter Schrift, wenn das Muster stört */
+    const calm = (x: number, y: number, bw: number, bh: number) => {
+      if (!muster || ['nadel', 'punkte', 'verlauf', 'zacken'].includes(muster)) return;
+      g.fillStyle = main;
+      g.beginPath();
+      g.roundRect(x - bw / 2, y - bh / 2, bw, bh, 14);
+      g.fill();
+    };
     for (const x of [0, w]) {
       if (spon) {
-        fit(kit.sponsor, 76, 300, true);
-        g.fillText(kit.sponsor, x, 250);
+        paintParts(g, sponsor(kit.sponsor, 236, text, main, muster), x, 252);
       }
-      g.font = font(spon ? 76 : 130);
-      g.fillText(num, x, spon ? 335 : 245);
+      if (kit.look) paintParts(g, crest(kit.look), x + 48, 120, 0.72);
+      if (kit.maker) paintParts(g, maker(kit.maker, 78, text), x - 84, 166);
+      g.fillStyle = text;
+      g.font = font(spon ? 64 : 130);
+      if (spon) calm(x, 344, 84, 64);
+      g.fillStyle = text;
+      g.fillText(num, x, spon ? 346 : 245);
     }
+    calm(w / 2, p.name ? 232 : 240, 290, p.name ? 250 : 200);
+    g.fillStyle = text;
     if (p.name) {
       const last = p.name.split(' ').slice(-1)[0];
       fit(last, 50, 260);

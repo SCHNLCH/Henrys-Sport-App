@@ -1,9 +1,9 @@
 // Eigene Mannschaft: Verein wählen, elf Spieler aufstellen. Besser wird man nur durch die Übungen in training.ts.
-import CL from '../data/cl.json';
+import { CLUBS, newId } from './data';
 
 export type Pos = 'TW' | 'AB' | 'MF' | 'ST';
 export interface ClPlayer { id: string; name: string; pos: Pos; no: number | null; club: string }
-export interface ClClub { id: string; name: string; colors: string[]; players: ClPlayer[] }
+export interface ClClub { id: string; kurz: string; name: string; colors: string[]; players: ClPlayer[] }
 
 // Erfundene Figuren. Echte Kader sind nicht hinterlegt; Namen kann man im Spiel ändern (renamePlayer).
 const FIRST = 'Taro Milo Kian Juno Levi Nuri Oskar Rafi Sami Timo Enzo Bela Niko Yaro Ilja Matti Koa Jaro Lio Davin'.split(' ');
@@ -13,8 +13,11 @@ const SQUAD: Pos[] = ['TW', 'TW', 'AB', 'AB', 'AB', 'AB', 'MF', 'MF', 'MF', 'MF'
 const EXTRA: Pos[] = ['AB', 'MF', 'ST', 'AB', 'MF', 'ST'];
 const LAST2 = 'Seitfall Kopfballa Raumdeuter Doppelpassek Eckstoss Torjubel Rasenmeier Freistossi Blitzstart Grätschke Traumtor'.split(' ');
 
-export const CL_CLUBS: ClClub[] = CL.clubs.map((c, k) => ({
-  ...c,
+export const CL_CLUBS: ClClub[] = CLUBS.map((c, k) => ({
+  id: c.id,
+  kurz: c.kurz,
+  name: c.name,
+  colors: c.heimFarben,
   players: [...SQUAD, ...EXTRA].map((pos, i) => {
     if (i >= SQUAD.length) {
       const m = k * EXTRA.length + i - SQUAD.length;
@@ -91,8 +94,19 @@ export function setPlayer(t: Team, slot: number, id: string): Team {
   return { ...t, lineup };
 }
 
+/** Spielstände mit den früheren Vereinskennungen umschreiben: Training, Namen und Aufstellung bleiben erhalten */
+function moved(o: Partial<Team>): Partial<Team> {
+  const keys = <T>(r?: Record<string, T>) => Object.fromEntries(Object.entries(r ?? {}).map(([id, v]) => [newId(id), v]));
+  return {
+    club: typeof o.club === 'string' ? newId(o.club) : undefined,
+    lineup: Array.isArray(o.lineup) ? o.lineup.map((id) => newId(String(id))) : undefined,
+    training: keys(o.training),
+    names: keys(o.names),
+  };
+}
+
 export function parseTeam(x: unknown): Team {
-  const o = (x ?? {}) as Partial<Team>;
+  const o = moved((x ?? {}) as Partial<Team>);
   const club = CL_CLUBS.some((c) => c.id === o.club) ? o.club! : CL_CLUBS[0].id;
   const ok = Array.isArray(o.lineup) && o.lineup.length === LINEUP.length && new Set(o.lineup).size === LINEUP.length
     && o.lineup.every((id, i) => byId.has(id) && (byId.get(id)!.pos === 'TW') === (i === 0));

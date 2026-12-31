@@ -50,7 +50,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await p.locator('.players li', { hasText: 'Ben' }).getByText('PIN löschen').tap(); await p.tap('text=Wirklich?'); ok(await p.isVisible('text=wählt neue PIN'), 'Kapitän löscht PIN');
   await p.locator('.players li', { hasText: 'Mia' }).getByText('Entfernen').tap(); await p.tap('text=Wirklich?'); await p.waitForTimeout(200);
   ok((await p.locator('.players li').count()) === 3 && !(await p.evaluate(() => Object.keys(localStorage).some((k) => k.includes('spieler2')))), 'Mia samt Daten entfernt');
-  await p.tap('text=Spieler wechseln'); await p.tap('.lockers >> text=Ben'); ok(await p.isVisible('text=Neue PIN für Ben'), 'Ben wählt neue PIN');
+  await p.tap('text=Spieler wechseln'); await p.tap('.lockers strong:text-is("Ben")'); ok(await p.isVisible('text=Neue PIN für Ben'), 'Ben wählt neue PIN');
   await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(300); await shot('quer');
   const h = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); ok(h[0] <= h[1], 'quer passt');
   await p.tap('text=Zurück'); await p.waitForTimeout(300); await shot('quer2'); await p.locator('.lockers li').last().evaluate((e) => e.scrollIntoView({ block: 'end' })); const r = await p.locator('.lockers li').last().boundingBox(); ok(r.y + r.height <= 391, `quer: letzter Platz erreichbar (${(r.y + r.height).toFixed(1)} von 390)`);

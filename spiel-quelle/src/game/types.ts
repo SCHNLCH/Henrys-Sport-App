@@ -3,16 +3,23 @@ export type Mode = 'deal' | 'points';
 export type PlayerIdx = 0 | 1;
 export type Outcome = 'win' | 'loss' | 'draw';
 
-export interface Club {
+/** Aussehen eines Vereins: Muster des Trikots, Wappen, Sponsor, Ausrüster */
+export interface Look {
   id: string;
+  /** drei Buchstaben für Anzeigetafel und Wappen */
+  kurz: string;
   name: string;
-  liga: number;
-  ausruester: string;
+  muster: string;
+  schild: string;
+  /** Name eines Zeichens aus zeichen.json */
+  zeichen: string;
   trikotsponsor: string;
-  aermelsponsor: string;
+  ausruester: string;
   heimFarben: string[];
+}
+export interface Club extends Look {
+  gegend: string;
   auswaertsFarben: string[];
-  auswaertsFarbenHinweis?: string;
 }
 
 export type Result<T> = { ok: true; state: T } | { ok: false; error: string };

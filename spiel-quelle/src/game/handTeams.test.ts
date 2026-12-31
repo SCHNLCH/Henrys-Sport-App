@@ -7,9 +7,9 @@ it('Bilanz zählt Siege, Unentschieden, Niederlagen und Tore', () => {
 });
 it('kaputter Spielstand wird repariert, beide Teams bleiben verschieden', () => {
   expect(parseHandRecord(null)).toEqual(NEW_RECORD);
-  const r = parseHandRecord({ mine: 'bge', foe: 'bge', wins: -3, goals: 'x' });
-  expect(r.mine).toBe('bge');
-  expect(r.foe).not.toBe('bge');
+  const r = parseHandRecord({ mine: 'ank', foe: 'ank', wins: -3, goals: 'x' });
+  expect(r.mine).toBe('ank');
+  expect(r.foe).not.toBe('ank');
   expect(r).toMatchObject({ wins: 0, goals: 0 });
   expect(new Set(HAND_TEAMS.map((t) => t.id)).size).toBe(HAND_TEAMS.length);
 });

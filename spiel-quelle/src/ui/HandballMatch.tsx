@@ -6,10 +6,10 @@ import {
   type Fault, type HandInput, type HandState, type HEvent,
 } from '../game/handball';
 import type { HandTeam } from '../game/handTeams';
-import type { Jersey as Parts } from '../game/points';
+import { jerseyOf } from '../game/data';
 import { loadSettings } from '../storage';
 import type { HandScene } from './hand/scene';
-import { Jersey } from './Jersey';
+import { JerseyView } from './JerseyCard';
 import { kitsFor } from './match/kits';
 import { MatchLoading } from './MatchLoading';
 import { crowdLevel, sfx, startCrowd, stopCrowd, unlockSound, warmCrowd } from './sound';
@@ -29,7 +29,6 @@ const DT = 1 / 60;
 const TAP_MS = 220;
 type Mode = 'loading' | 'intro' | 'play' | 'pause' | 'over' | 'error';
 interface Call { text: string; sub?: string; cls: string; key: number }
-const parts = (t: HandTeam): Parts => ({ farben: { id: 'farben', slot: 'farben', label: t.name, value: t.name, colors: t.colors } });
 
 /** Was der Schiedsrichter anzeigt, kurz erklärt */
 const CALLS: Record<Fault, (mine: boolean) => [string, string?]> = {
@@ -67,7 +66,7 @@ export function HandballMatch({ mine, foe, skill, sound, onSound, onDone }: Prop
   const [turnHint, setTurnHint] = useState(false);
   const [call, setCall] = useState<Call | null>(null);
   const [hud, setHud] = useState({ score: [0, 0] as [number, number], clock: '00:00', ours: true, has: true, near: false, away: false, seven: 0, out: [[], []] as number[][], steps: -1, role: '', armed: 0 });
-  const { kits, changed } = useMemo(() => kitsFor(parts(mine), parts(foe)), [mine, foe]);
+  const { kits, changed } = useMemo(() => kitsFor(jerseyOf(mine.id), jerseyOf(foe.id)), [mine, foe]);
   const setMode = (m: Mode) => {
     modeRef.current = m;
     setModeState(m);
@@ -353,9 +352,9 @@ export function HandballMatch({ mine, foe, skill, sound, onSound, onDone }: Prop
         <div className="matchcard">
           <h2 className="display">Handball</h2>
           <div className="versus">
-            <div><Jersey plain colors={mine.colors} team="me" /><strong className="me">Du</strong></div>
+            <div><JerseyView j={jerseyOf(mine.id)} team="me" /><strong className="me">Du</strong></div>
             <span className="display">gegen</span>
-            <div><Jersey plain colors={foe.colors} team="ai" /><strong className="ai">{foe.name}</strong></div>
+            <div><JerseyView j={jerseyOf(foe.id)} team="ai" /><strong className="ai">{foe.name}</strong></div>
           </div>
           <dl className="howto touchhelp">
             <div><dt>Wurf halten</dt><dd>Springen, in der Luft loslassen</dd></div>

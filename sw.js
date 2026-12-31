@@ -1,4 +1,4 @@
-const V='henry-v18',FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./logo-rund.svg','./logo-hell.svg','./fonts/saira-condensed-latin-600-normal.woff2','./fonts/saira-condensed-latin-800-normal.woff2','./fonts/saira-latin-wght-normal.woff2','./fonts/hml-ziffern-600.woff2','./fonts/hml-ziffern-800.woff2'];
+const V='henry-v19',FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./logo-rund.svg','./logo-hell.svg','./fonts/saira-condensed-latin-600-normal.woff2','./fonts/saira-condensed-latin-800-normal.woff2','./fonts/saira-latin-wght-normal.woff2','./fonts/hml-ziffern-600.woff2','./fonts/hml-ziffern-800.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

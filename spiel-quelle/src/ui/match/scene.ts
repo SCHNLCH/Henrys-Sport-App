@@ -1,6 +1,7 @@
 // 3D-Szene des Finales (Three.js): Stadion, Publikum, Spielfiguren, Ball, Kamera, Effekte.
 // Zeigt nur an, was src/game/soccer.ts ausrechnet. Alles wird aus Grundformen und selbst gezeichneten
 // Texturen gebaut: keine fremden Modelle, keine Logos.
+import { paintParts, sponsor } from '../trikot';
 import * as THREE from 'three';
 import { rand, seed } from './levels/rng';
 import { PITCH, type SoccerEvent, type SoccerState } from '../../game/soccer';
@@ -451,19 +452,20 @@ export class MatchScene {
     around.position.y = -0.05;
     this.scene.add(around);
 
-    // LED-Banden: nur Texte aus dem Spiel, keine Marken
+    // LED-Banden: die erfundenen Sponsoren beider Teams und die Liga
     this.boards = canvasTexture(1024, 64, (g) => {
       g.fillStyle = '#0a1128';
       g.fillRect(0, 0, 1024, 64);
       g.textBaseline = 'middle';
       g.font = font(48, true);
-      const words: [string, string][] = [['Fußball Deal', '#ffc83d'], ['Deal!', '#2bff88'], ['No Deal!', '#ff5d74'], ['Points', '#21e6ff']];
-      let x = 30;
-      for (const [txt, col] of words) {
-        g.fillStyle = col;
-        g.fillText(txt, x, 35);
-        x += g.measureText(txt).width + 100;
-      }
+      const names = [...new Set([this.kits[0].sponsor, this.kits[1].sponsor, 'Schlickburger', 'Zapfenschleck'].filter(Boolean))].slice(0, 3);
+      const ads = [...names, 'Henry Magic League'];
+      ads.forEach((name, i) => {
+        g.fillStyle = ['#0a1128', '#f4f6fa', '#1d1147', '#ffc83d'][i];
+        g.fillRect(i * 256, 0, 256, 64);
+        const [ink, paper] = [['#ffffff', '#0a1128'], ['#0a1128', '#ffffff'], ['#7dffb0', '#1d1147'], ['#15171c', '#ffc83d']][i];
+        paintParts(g, sponsor(name, 220, ink, paper), i * 256 + 128, name === 'Henry Magic League' ? 34 : 32, name === 'Henry Magic League' ? 1 : 0.85);
+      });
     });
     this.boards.wrapS = THREE.RepeatWrapping;
     const led = (len: number) => {

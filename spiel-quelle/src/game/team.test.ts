@@ -15,21 +15,21 @@ describe('Mannschaft', () => {
     t = improve(t, id, 'schuss', 3);
     expect(valueOf(t, id, 'schuss')).toBeGreaterThan(START_VALUE);
     for (let i = 0; i < 50; i++) t = improve(t, id, 'schuss', 3);
-    expect(valueOf(changeClub(t, 'bvb'), id, 'schuss')).toBe(MAX_VALUE);
+    expect(valueOf(changeClub(t, 'gle'), id, 'schuss')).toBe(MAX_VALUE);
   });
   it('Spieler anderer Vereine einsetzen, doppelte tauschen den Platz', () => {
-    let t = newTeam('fcb');
-    t = setPlayer(t, 9, 'bvb:10');
-    expect(t.lineup[9]).toBe('bvb:10');
+    let t = newTeam('ank');
+    t = setPlayer(t, 9, 'gle:10');
+    expect(t.lineup[9]).toBe('gle:10');
     const [a, b] = [t.lineup[1], t.lineup[2]];
     expect(setPlayer(t, 1, b).lineup.slice(1, 3)).toEqual([b, a]);
   });
   it('Umbenennen, Speichern und kaputte Daten', () => {
-    const t = renamePlayer(newTeam(), 'psg:0', ' Henry ');
-    expect(nameOf(t, 'psg:0')).toBe('Henry');
+    const t = renamePlayer(newTeam(), 'krb:0', ' Henry ');
+    expect(nameOf(t, 'krb:0')).toBe('Henry');
     expect(squadOf(t)[0].name).toBe('Henry');
     expect(parseTeam(JSON.parse(JSON.stringify(t)))).toEqual(t);
-    expect(nameOf(renamePlayer(t, 'psg:0', ''), 'psg:0')).not.toBe('Henry');
+    expect(nameOf(renamePlayer(t, 'krb:0', ''), 'krb:0')).not.toBe('Henry');
     expect(parseTeam({ club: 'x', lineup: [1] })).toEqual(newTeam());
   });
   it('Tempo-Training macht im Spiel schneller', () => {

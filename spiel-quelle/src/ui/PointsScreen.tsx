@@ -102,7 +102,7 @@ export function PointsScreen({ playerName, onResult, settings, onSettings }: Pro
     setGame(g);
     setMessages([
       msg('system', `Neue Partie gegen die KI. Ihr habt je ${POINTS_BUDGET} € für die ganze Partie.`),
-      msg('system', 'Ersteigere Wappen, Sponsor, Ausrüster, Farben und Trikotart. Punkte gibt es nur für echte Kombinationen.'),
+      msg('system', 'Ersteigere Wappen, Sponsor, Ausrüster, Farben und Trikotart. Punkte gibt es nur für Teile, die zum Verein passen.'),
       ...announce(g),
     ]);
   };
@@ -148,7 +148,7 @@ export function PointsScreen({ playerName, onResult, settings, onSettings }: Pro
     return (
       <Setup
         title="Points"
-        intro="Ersteigere Bauteile und bau dein eigenes Trikot. Punkte gibt es nur, wenn es die Kombi in der Bundesliga 2026/27 wirklich gibt."
+        intro="Ersteigere Bauteile und bau dein eigenes Trikot. Punkte gibt es, wenn die Teile zum selben Verein gehören."
         rules={[
           `${POINTS_BUDGET} € für die ganze Partie, gut einteilen`,
           'Biete abwechselnd. Wer passt, überlässt das Teil dem Gegner',

@@ -1,610 +1,915 @@
 {
-  "saison": "2026/27",
-  "quellen": {
-    "ausruester_und_sponsoren": "Englische Wikipedia, Seiten '2026–27 Bundesliga' und '2026–27 2. Bundesliga' (Stand 14.12.2026)",
-    "farben": "heimFarben: traditionelle Vereinsfarben (nicht pro Saison geprüft). auswaertsFarben: Komplementärfarben der Heimfarben, Spielregel und keine echten Trikots"
+ "hinweis": "Alles erfunden: Vereine, Sponsoren und Ausrüster gibt es nicht. Gebaut mit tools/build-vereine.py",
+ "clubs": [
+  {
+   "id": "krb",
+   "kurz": "KRH",
+   "name": "Krabbenhafen",
+   "gegend": "Küste",
+   "ausruester": "Plitschonk",
+   "trikotsponsor": "Schlickburger",
+   "heimFarben": [
+    "Koralle",
+    "Marine"
+   ],
+   "auswaertsFarben": [
+    "Creme",
+    "Koralle"
+   ],
+   "muster": "ringe",
+   "schild": "rund",
+   "zeichen": "shrimp"
   },
-  "clubs": [
-    {
-      "id": "fc-augsburg",
-      "name": "FC Augsburg",
-      "liga": 1,
-      "ausruester": "Mizuno",
-      "trikotsponsor": "WWK Versicherung",
-      "aermelsponsor": "Siegmund",
-      "heimFarben": [
-        "Rot",
-        "Grün",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Hellblau"
-      ],
-      "auswaertsFarbenHinweis": "Ersatzfarben, weil die Komplementärfarben fast gleich wie die Heimfarben wären"
-    },
-    {
-      "id": "1-fc-union-berlin",
-      "name": "1. FC Union Berlin",
-      "liga": 1,
-      "ausruester": "Adidas",
-      "trikotsponsor": "Raisin Bank",
-      "aermelsponsor": "Kermi",
-      "heimFarben": [
-        "Rot",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Grün",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "sv-werder-bremen",
-      "name": "SV Werder Bremen",
-      "liga": 1,
-      "ausruester": "Hummel",
-      "trikotsponsor": "Matthäi",
-      "aermelsponsor": "Ammerländer",
-      "heimFarben": [
-        "Grün",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Rot",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "borussia-dortmund",
-      "name": "Borussia Dortmund",
-      "liga": 1,
-      "ausruester": "Puma",
-      "trikotsponsor": "Vodafone",
-      "aermelsponsor": "Polestar",
-      "heimFarben": [
-        "Gelb",
-        "Schwarz"
-      ],
-      "auswaertsFarben": [
-        "Lila",
-        "Weiß"
-      ]
-    },
-    {
-      "id": "sv-elversberg",
-      "name": "SV Elversberg",
-      "liga": 1,
-      "ausruester": "Nike",
-      "trikotsponsor": "HYLO",
-      "aermelsponsor": "Pure Steel",
-      "heimFarben": [
-        "Schwarz",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Hellblau"
-      ],
-      "auswaertsFarbenHinweis": "Ersatzfarben, weil die Komplementärfarben fast gleich wie die Heimfarben wären"
-    },
-    {
-      "id": "eintracht-frankfurt",
-      "name": "Eintracht Frankfurt",
-      "liga": 1,
-      "ausruester": "Adidas",
-      "trikotsponsor": "Indeed",
-      "aermelsponsor": "Deutsche Vermögensberatung",
-      "heimFarben": [
-        "Schwarz",
-        "Rot",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Hellblau"
-      ],
-      "auswaertsFarbenHinweis": "Ersatzfarben, weil die Komplementärfarben fast gleich wie die Heimfarben wären"
-    },
-    {
-      "id": "sc-freiburg",
-      "name": "SC Freiburg",
-      "liga": 1,
-      "ausruester": "Nike",
-      "trikotsponsor": "Lexware",
-      "aermelsponsor": "Edeka Herzstücke",
-      "heimFarben": [
-        "Rot",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Grün",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "hamburger-sv",
-      "name": "Hamburger SV",
-      "liga": 1,
-      "ausruester": "Adidas",
-      "trikotsponsor": "HanseMerkur",
-      "aermelsponsor": "Plan International",
-      "heimFarben": [
-        "Weiß",
-        "Rot"
-      ],
-      "auswaertsFarben": [
-        "Schwarz",
-        "Grün"
-      ]
-    },
-    {
-      "id": "tsg-hoffenheim",
-      "name": "TSG Hoffenheim",
-      "liga": 1,
-      "ausruester": "Macron",
-      "trikotsponsor": "SAP",
-      "aermelsponsor": "ProMinent Group",
-      "heimFarben": [
-        "Blau",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "1-fc-koeln",
-      "name": "1. FC Köln",
-      "liga": 1,
-      "ausruester": "Adidas",
-      "trikotsponsor": "REWE",
-      "aermelsponsor": "DEVK",
-      "heimFarben": [
-        "Weiß",
-        "Rot"
-      ],
-      "auswaertsFarben": [
-        "Schwarz",
-        "Grün"
-      ]
-    },
-    {
-      "id": "rb-leipzig",
-      "name": "RB Leipzig",
-      "liga": 1,
-      "ausruester": "Puma",
-      "trikotsponsor": "Red Bull",
-      "aermelsponsor": "IC Markets",
-      "heimFarben": [
-        "Weiß",
-        "Rot"
-      ],
-      "auswaertsFarben": [
-        "Schwarz",
-        "Grün"
-      ]
-    },
-    {
-      "id": "bayer-04-leverkusen",
-      "name": "Bayer 04 Leverkusen",
-      "liga": 1,
-      "ausruester": "New Balance",
-      "trikotsponsor": "BarmeniaGothaer",
-      "aermelsponsor": "Niedax",
-      "heimFarben": [
-        "Schwarz",
-        "Rot"
-      ],
-      "auswaertsFarben": [
-        "Weiß",
-        "Grün"
-      ]
-    },
-    {
-      "id": "1-fsv-mainz-05",
-      "name": "1. FSV Mainz 05",
-      "liga": 1,
-      "ausruester": "Jako",
-      "trikotsponsor": "Kömmerling",
-      "aermelsponsor": "iDM Wärmepumpen",
-      "heimFarben": [
-        "Rot",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Grün",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "borussia-moenchengladbach",
-      "name": "Borussia Mönchengladbach",
-      "liga": 1,
-      "ausruester": "Puma",
-      "trikotsponsor": "Reuter Gruppe",
-      "aermelsponsor": "Sonepar",
-      "heimFarben": [
-        "Weiß",
-        "Schwarz",
-        "Grün"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Hellblau"
-      ],
-      "auswaertsFarbenHinweis": "Ersatzfarben, weil die Komplementärfarben fast gleich wie die Heimfarben wären"
-    },
-    {
-      "id": "fc-bayern-muenchen",
-      "name": "FC Bayern München",
-      "liga": 1,
-      "ausruester": "Adidas",
-      "trikotsponsor": "Deutsche Telekom",
-      "aermelsponsor": "Allianz / Audi",
-      "heimFarben": [
-        "Rot",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Grün",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "sc-paderborn-07",
-      "name": "SC Paderborn 07",
-      "liga": 1,
-      "ausruester": "Hummel",
-      "trikotsponsor": "C. Hedenkamp",
-      "aermelsponsor": "Mediacom",
-      "heimFarben": [
-        "Blau",
-        "Schwarz"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Weiß"
-      ]
-    },
-    {
-      "id": "fc-schalke-04",
-      "name": "FC Schalke 04",
-      "liga": 1,
-      "ausruester": "Adidas",
-      "trikotsponsor": "Beumer Group",
-      "aermelsponsor": "Blåkläder",
-      "heimFarben": [
-        "Blau",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "vfb-stuttgart",
-      "name": "VfB Stuttgart",
-      "liga": 1,
-      "ausruester": "Jako",
-      "trikotsponsor": "Landesbank Baden-Württemberg",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Weiß",
-        "Rot"
-      ],
-      "auswaertsFarben": [
-        "Schwarz",
-        "Grün"
-      ]
-    },
-    {
-      "id": "hertha-bsc",
-      "name": "Hertha BSC",
-      "liga": 2,
-      "ausruester": "Castore",
-      "trikotsponsor": "Sparda-Bank Berlin",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Blau",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "arminia-bielefeld",
-      "name": "Arminia Bielefeld",
-      "liga": 2,
-      "ausruester": "Umbro",
-      "trikotsponsor": "Schüco",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Blau",
-        "Schwarz",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Hellblau"
-      ],
-      "auswaertsFarbenHinweis": "Ersatzfarben, weil die Komplementärfarben fast gleich wie die Heimfarben wären"
-    },
-    {
-      "id": "vfl-bochum",
-      "name": "VfL Bochum",
-      "liga": 2,
-      "ausruester": "Mizuno",
-      "trikotsponsor": "Vonovia",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Blau",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "eintracht-braunschweig",
-      "name": "Eintracht Braunschweig",
-      "liga": 2,
-      "ausruester": "Umbro",
-      "trikotsponsor": "BRAWO Group",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Gelb",
-        "Blau"
-      ],
-      "auswaertsFarben": [
-        "Lila",
-        "Orange"
-      ]
-    },
-    {
-      "id": "fc-energie-cottbus",
-      "name": "FC Energie Cottbus",
-      "liga": 2,
-      "ausruester": "Adidas",
-      "trikotsponsor": "LEAG",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Rot",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Grün",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "sv-darmstadt-98",
-      "name": "SV Darmstadt 98",
-      "liga": 2,
-      "ausruester": "Craft",
-      "trikotsponsor": "HAIX",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Blau",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "dynamo-dresden",
-      "name": "Dynamo Dresden",
-      "liga": 2,
-      "ausruester": "Jako",
-      "trikotsponsor": "ALL-INKL.COM",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Gelb",
-        "Schwarz"
-      ],
-      "auswaertsFarben": [
-        "Lila",
-        "Weiß"
-      ]
-    },
-    {
-      "id": "spvgg-greuther-fuerth",
-      "name": "SpVgg Greuther Fürth",
-      "liga": 2,
-      "ausruester": "Puma",
-      "trikotsponsor": "Hofmann Personal",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Weiß",
-        "Grün"
-      ],
-      "auswaertsFarben": [
-        "Schwarz",
-        "Rot"
-      ]
-    },
-    {
-      "id": "hannover-96",
-      "name": "Hannover 96",
-      "liga": 2,
-      "ausruester": "Macron",
-      "trikotsponsor": "Heise",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Rot",
-        "Schwarz"
-      ],
-      "auswaertsFarben": [
-        "Grün",
-        "Weiß"
-      ]
-    },
-    {
-      "id": "1-fc-heidenheim",
-      "name": "1. FC Heidenheim",
-      "liga": 2,
-      "ausruester": "Puma",
-      "trikotsponsor": "MHP",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Rot",
-        "Blau",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Grün",
-        "Orange",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "1-fc-kaiserslautern",
-      "name": "1. FC Kaiserslautern",
-      "liga": 2,
-      "ausruester": "Castore",
-      "trikotsponsor": "Novoline",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Rot",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Grün",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "karlsruher-sc",
-      "name": "Karlsruher SC",
-      "liga": 2,
-      "ausruester": "Macron",
-      "trikotsponsor": "SWEG",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Blau",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "holstein-kiel",
-      "name": "Holstein Kiel",
-      "liga": 2,
-      "ausruester": "Puma",
-      "trikotsponsor": "Famila",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Blau",
-        "Weiß",
-        "Rot"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Schwarz",
-        "Grün"
-      ]
-    },
-    {
-      "id": "1-fc-magdeburg",
-      "name": "1. FC Magdeburg",
-      "liga": 2,
-      "ausruester": "Hummel",
-      "trikotsponsor": "Humanas",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Blau",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Orange",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "1-fc-nuernberg",
-      "name": "1. FC Nürnberg",
-      "liga": 2,
-      "ausruester": "Adidas",
-      "trikotsponsor": "Toolcraft",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Rot",
-        "Schwarz"
-      ],
-      "auswaertsFarben": [
-        "Grün",
-        "Weiß"
-      ]
-    },
-    {
-      "id": "vfl-osnabrueck",
-      "name": "VfL Osnabrück",
-      "liga": 2,
-      "ausruester": "Capelli Sport",
-      "trikotsponsor": "Thomas Philipps",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Lila",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Gelb",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "fc-st-pauli",
-      "name": "FC St. Pauli",
-      "liga": 2,
-      "ausruester": "Puma",
-      "trikotsponsor": "Congstar",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Braun",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Hellblau",
-        "Schwarz"
-      ]
-    },
-    {
-      "id": "vfl-wolfsburg",
-      "name": "VfL Wolfsburg",
-      "liga": 2,
-      "ausruester": "Nike",
-      "trikotsponsor": "Volkswagen",
-      "aermelsponsor": null,
-      "heimFarben": [
-        "Grün",
-        "Weiß"
-      ],
-      "auswaertsFarben": [
-        "Rot",
-        "Schwarz"
-      ]
-    }
-  ],
-  "komplementaer": {
-    "Rot": "Grün",
-    "Grün": "Rot",
-    "Blau": "Orange",
-    "Orange": "Blau",
-    "Gelb": "Lila",
-    "Lila": "Gelb",
-    "Weiß": "Schwarz",
-    "Schwarz": "Weiß",
-    "Braun": "Hellblau"
+  {
+   "id": "ank",
+   "kurz": "AKB",
+   "name": "Ankerbucht",
+   "gegend": "Küste",
+   "ausruester": "Plitschonk",
+   "trikotsponsor": "Knotenknurps",
+   "heimFarben": [
+    "Marine",
+    "Türkis"
+   ],
+   "auswaertsFarben": [
+    "Weiß",
+    "Marine"
+   ],
+   "muster": "schaerpe",
+   "schild": "spitz",
+   "zeichen": "anchor"
   },
-  "regelAuswaertsFarben": "Komplementärfarben der Heimfarben. Überschneiden sie sich in 2 oder mehr Farben mit den Heimfarben, gelten die ersten zwei Farben aus der Ersatzliste, die nicht in den Heimfarben vorkommen: Orange, Hellblau, Lila, Gelb, Blau, Grau"
+  {
+   "id": "leu",
+   "kurz": "NSD",
+   "name": "Leuchtturm Nordsand",
+   "gegend": "Küste",
+   "ausruester": "Plitschonk",
+   "trikotsponsor": "Blinkebold",
+   "heimFarben": [
+    "Weiß",
+    "Koralle"
+   ],
+   "auswaertsFarben": [
+    "Marine",
+    "Gelb"
+   ],
+   "muster": "ringe",
+   "schild": "breit",
+   "zeichen": "lighthouse"
+  },
+  {
+   "id": "seg",
+   "kurz": "SGW",
+   "name": "Segelwinder",
+   "gegend": "Küste",
+   "ausruester": "Plitschonk",
+   "trikotsponsor": "Flatterwumms",
+   "heimFarben": [
+    "Türkis",
+    "Weiß"
+   ],
+   "auswaertsFarben": [
+    "Orange",
+    "Marine"
+   ],
+   "muster": "haelften",
+   "schild": "spitz",
+   "zeichen": "sailboat"
+  },
+  {
+   "id": "ins",
+   "kurz": "INK",
+   "name": "Inselkicker",
+   "gegend": "Küste",
+   "ausruester": "Plitschonk",
+   "trikotsponsor": "Kokosmotzka",
+   "heimFarben": [
+    "Gelb",
+    "Türkis"
+   ],
+   "auswaertsFarben": [
+    "Lila",
+    "Creme"
+   ],
+   "muster": "winkel",
+   "schild": "rund",
+   "zeichen": "island"
+  },
+  {
+   "id": "tro",
+   "kurz": "TRP",
+   "name": "Tropfenstein",
+   "gegend": "Küste",
+   "ausruester": "Plitschonk",
+   "trikotsponsor": "Pfützenplopp",
+   "heimFarben": [
+    "Hellblau",
+    "Marine"
+   ],
+   "auswaertsFarben": [
+    "Koralle",
+    "Weiß"
+   ],
+   "muster": "verlauf",
+   "schild": "spitz",
+   "zeichen": "drop"
+  },
+  {
+   "id": "eic",
+   "kurz": "EIC",
+   "name": "Eichelwald",
+   "gegend": "Wald",
+   "ausruester": "Wurzopp",
+   "trikotsponsor": "Nussknurpsel",
+   "heimFarben": [
+    "Braun",
+    "Limette"
+   ],
+   "auswaertsFarben": [
+    "Creme",
+    "Grün"
+   ],
+   "muster": "streifen",
+   "schild": "breit",
+   "zeichen": "acorn"
+  },
+  {
+   "id": "tan",
+   "kurz": "TNG",
+   "name": "Tannengrund",
+   "gegend": "Wald",
+   "ausruester": "Wurzopp",
+   "trikotsponsor": "Harzheini",
+   "heimFarben": [
+    "Grün",
+    "Creme"
+   ],
+   "auswaertsFarben": [
+    "Weinrot",
+    "Creme"
+   ],
+   "muster": "nadel",
+   "schild": "spitz",
+   "zeichen": "tree-evergreen"
+  },
+  {
+   "id": "tat",
+   "kurz": "TZB",
+   "name": "Tatzenberg",
+   "gegend": "Wald",
+   "ausruester": "Wurzopp",
+   "trikotsponsor": "Honigtapser",
+   "heimFarben": [
+    "Braun",
+    "Orange"
+   ],
+   "auswaertsFarben": [
+    "Weiß",
+    "Braun"
+   ],
+   "muster": "punkte",
+   "schild": "rund",
+   "zeichen": "paw-print"
+  },
+  {
+   "id": "kae",
+   "kurz": "KFH",
+   "name": "Käferheide",
+   "gegend": "Wald",
+   "ausruester": "Wurzopp",
+   "trikotsponsor": "Krabbelkutscho",
+   "heimFarben": [
+    "Weinrot",
+    "Schwarz"
+   ],
+   "auswaertsFarben": [
+    "Limette",
+    "Schwarz"
+   ],
+   "muster": "punkte",
+   "schild": "rund",
+   "zeichen": "bug-beetle"
+  },
+  {
+   "id": "far",
+   "kurz": "FAR",
+   "name": "Farnschlucht",
+   "gegend": "Wald",
+   "ausruester": "Wurzopp",
+   "trikotsponsor": "Schleichpostel",
+   "heimFarben": [
+    "Limette",
+    "Marine"
+   ],
+   "auswaertsFarben": [
+    "Lila",
+    "Weiß"
+   ],
+   "muster": "schaerpe",
+   "schild": "spitz",
+   "zeichen": "leaf"
+  },
+  {
+   "id": "fal",
+   "kurz": "FLW",
+   "name": "Falterwiese",
+   "gegend": "Wald",
+   "ausruester": "Wurzopp",
+   "trikotsponsor": "Blütenblubb",
+   "heimFarben": [
+    "Lila",
+    "Koralle"
+   ],
+   "auswaertsFarben": [
+    "Gelb",
+    "Lila"
+   ],
+   "muster": "haelften",
+   "schild": "breit",
+   "zeichen": "butterfly"
+  },
+  {
+   "id": "gle",
+   "kurz": "GLS",
+   "name": "Gletscherspalt",
+   "gegend": "Berge",
+   "ausruester": "Kraxlonk",
+   "trikotsponsor": "Zapfenschleck",
+   "heimFarben": [
+    "Hellblau",
+    "Lila"
+   ],
+   "auswaertsFarben": [
+    "Orange",
+    "Weiß"
+   ],
+   "muster": "zacken",
+   "schild": "spitz",
+   "zeichen": "snowflake"
+  },
+  {
+   "id": "gip",
+   "kurz": "GPF",
+   "name": "Gipfelsturm",
+   "gegend": "Berge",
+   "ausruester": "Kraxlonk",
+   "trikotsponsor": "Jodelrassel",
+   "heimFarben": [
+    "Grau",
+    "Koralle"
+   ],
+   "auswaertsFarben": [
+    "Marine",
+    "Weiß"
+   ],
+   "muster": "winkel",
+   "schild": "breit",
+   "zeichen": "mountains"
+  },
+  {
+   "id": "law",
+   "kurz": "LAW",
+   "name": "Lawinental",
+   "gegend": "Berge",
+   "ausruester": "Kraxlonk",
+   "trikotsponsor": "Schippenfritz",
+   "heimFarben": [
+    "Weiß",
+    "Petrol"
+   ],
+   "auswaertsFarben": [
+    "Schwarz",
+    "Petrol"
+   ],
+   "muster": "verlauf",
+   "schild": "rund",
+   "zeichen": "cloud-snow"
+  },
+  {
+   "id": "mur",
+   "kurz": "MRM",
+   "name": "Murmelstein",
+   "gegend": "Berge",
+   "ausruester": "Kraxlonk",
+   "trikotsponsor": "Glupschino",
+   "heimFarben": [
+    "Creme",
+    "Weinrot"
+   ],
+   "auswaertsFarben": [
+    "Petrol",
+    "Creme"
+   ],
+   "muster": "ringe",
+   "schild": "spitz",
+   "zeichen": "diamond"
+  },
+  {
+   "id": "nor",
+   "kurz": "NDL",
+   "name": "Nordlichter",
+   "gegend": "Berge",
+   "ausruester": "Kraxlonk",
+   "trikotsponsor": "Schnarchsocko",
+   "heimFarben": [
+    "Marine",
+    "Lila",
+    "Limette"
+   ],
+   "auswaertsFarben": [
+    "Weiß",
+    "Lila"
+   ],
+   "muster": "verlauf",
+   "schild": "rund",
+   "zeichen": "star-four"
+  },
+  {
+   "id": "hue",
+   "kurz": "HTK",
+   "name": "Hüttenkoller",
+   "gegend": "Berge",
+   "ausruester": "Kraxlonk",
+   "trikotsponsor": "Käsezieho",
+   "heimFarben": [
+    "Braun",
+    "Creme"
+   ],
+   "auswaertsFarben": [
+    "Hellblau",
+    "Braun"
+   ],
+   "muster": "streifen",
+   "schild": "breit",
+   "zeichen": "house-line"
+  },
+  {
+   "id": "glu",
+   "kurz": "GLN",
+   "name": "Glutnest",
+   "gegend": "Hitze",
+   "ausruester": "Glühwumm",
+   "trikotsponsor": "Löschblubb",
+   "heimFarben": [
+    "Orange",
+    "Schwarz"
+   ],
+   "auswaertsFarben": [
+    "Türkis",
+    "Schwarz"
+   ],
+   "muster": "verlauf",
+   "schild": "spitz",
+   "zeichen": "flame"
+  },
+  {
+   "id": "kak",
+   "kurz": "KAK",
+   "name": "Kaktusfeld",
+   "gegend": "Hitze",
+   "ausruester": "Glühwumm",
+   "trikotsponsor": "Piekspapp",
+   "heimFarben": [
+    "Grün",
+    "Pink"
+   ],
+   "auswaertsFarben": [
+    "Creme",
+    "Pink"
+   ],
+   "muster": "nadel",
+   "schild": "rund",
+   "zeichen": "cactus"
+  },
+  {
+   "id": "wue",
+   "kurz": "WSO",
+   "name": "Wüstensonne",
+   "gegend": "Hitze",
+   "ausruester": "Glühwumm",
+   "trikotsponsor": "Schattolino",
+   "heimFarben": [
+    "Gelb",
+    "Koralle"
+   ],
+   "auswaertsFarben": [
+    "Petrol",
+    "Gelb"
+   ],
+   "muster": "winkel",
+   "schild": "rund",
+   "zeichen": "sun"
+  },
+  {
+   "id": "fun",
+   "kurz": "FKL",
+   "name": "Funkenlager",
+   "gegend": "Hitze",
+   "ausruester": "Glühwumm",
+   "trikotsponsor": "Stockbrotzel",
+   "heimFarben": [
+    "Marine",
+    "Orange"
+   ],
+   "auswaertsFarben": [
+    "Creme",
+    "Orange"
+   ],
+   "muster": "schaerpe",
+   "schild": "breit",
+   "zeichen": "campfire"
+  },
+  {
+   "id": "pfe",
+   "kurz": "PFS",
+   "name": "Pfefferstadt",
+   "gegend": "Hitze",
+   "ausruester": "Glühwumm",
+   "trikotsponsor": "Milchmopsel",
+   "heimFarben": [
+    "Rot",
+    "Limette"
+   ],
+   "auswaertsFarben": [
+    "Schwarz",
+    "Limette"
+   ],
+   "muster": "zacken",
+   "schild": "spitz",
+   "zeichen": "pepper"
+  },
+  {
+   "id": "oas",
+   "kurz": "OAS",
+   "name": "Oasenhain",
+   "gegend": "Hitze",
+   "ausruester": "Glühwumm",
+   "trikotsponsor": "Höckerkoffer",
+   "heimFarben": [
+    "Creme",
+    "Türkis"
+   ],
+   "auswaertsFarben": [
+    "Weinrot",
+    "Türkis"
+   ],
+   "muster": "streifen",
+   "schild": "breit",
+   "zeichen": "tree-palm"
+  },
+  {
+   "id": "wol",
+   "kurz": "WKS",
+   "name": "Wolkenstadt",
+   "gegend": "Himmel",
+   "ausruester": "Fluffonk",
+   "trikotsponsor": "Flauschkino",
+   "heimFarben": [
+    "Hellblau",
+    "Pink"
+   ],
+   "auswaertsFarben": [
+    "Marine",
+    "Pink"
+   ],
+   "muster": "punkte",
+   "schild": "rund",
+   "zeichen": "cloud"
+  },
+  {
+   "id": "bli",
+   "kurz": "BLZ",
+   "name": "Blitzhausen",
+   "gegend": "Himmel",
+   "ausruester": "Fluffonk",
+   "trikotsponsor": "Ploppstöpsel",
+   "heimFarben": [
+    "Gelb",
+    "Lila"
+   ],
+   "auswaertsFarben": [
+    "Schwarz",
+    "Pink"
+   ],
+   "muster": "zacken",
+   "schild": "spitz",
+   "zeichen": "lightning"
+  },
+  {
+   "id": "mon",
+   "kurz": "MKR",
+   "name": "Mondkrater",
+   "gegend": "Himmel",
+   "ausruester": "Fluffonk",
+   "trikotsponsor": "Traumzipfelo",
+   "heimFarben": [
+    "Grau",
+    "Marine"
+   ],
+   "auswaertsFarben": [
+    "Creme",
+    "Schwarz"
+   ],
+   "muster": "punkte",
+   "schild": "rund",
+   "zeichen": "moon-stars"
+  },
+  {
+   "id": "rak",
+   "kurz": "RKH",
+   "name": "Raketenhügel",
+   "gegend": "Himmel",
+   "ausruester": "Fluffonk",
+   "trikotsponsor": "Helmwischel",
+   "heimFarben": [
+    "Weiß",
+    "Orange"
+   ],
+   "auswaertsFarben": [
+    "Petrol",
+    "Orange"
+   ],
+   "muster": "schaerpe",
+   "schild": "spitz",
+   "zeichen": "rocket"
+  },
+  {
+   "id": "ste",
+   "kurz": "STS",
+   "name": "Sternschnuppe",
+   "gegend": "Himmel",
+   "ausruester": "Fluffonk",
+   "trikotsponsor": "Wunschzettula",
+   "heimFarben": [
+    "Marine",
+    "Pink"
+   ],
+   "auswaertsFarben": [
+    "Weiß",
+    "Pink"
+   ],
+   "muster": "verlauf",
+   "schild": "breit",
+   "zeichen": "shooting-star"
+  },
+  {
+   "id": "pap",
+   "kurz": "PFL",
+   "name": "Papierflieger",
+   "gegend": "Himmel",
+   "ausruester": "Fluffonk",
+   "trikotsponsor": "Knickofalt",
+   "heimFarben": [
+    "Türkis",
+    "Pink"
+   ],
+   "auswaertsFarben": [
+    "Weiß",
+    "Türkis"
+   ],
+   "muster": "winkel",
+   "schild": "spitz",
+   "zeichen": "paper-plane-tilt"
+  },
+  {
+   "id": "zah",
+   "kurz": "ZRS",
+   "name": "Zahnradstadt",
+   "gegend": "Technik",
+   "ausruester": "Kurbelonk",
+   "trikotsponsor": "Öltröpfelo",
+   "heimFarben": [
+    "Petrol",
+    "Orange"
+   ],
+   "auswaertsFarben": [
+    "Weiß",
+    "Petrol"
+   ],
+   "muster": "haelften",
+   "schild": "rund",
+   "zeichen": "gear-six"
+  },
+  {
+   "id": "rob",
+   "kurz": "ROB",
+   "name": "Robotingen",
+   "gegend": "Technik",
+   "ausruester": "Kurbelonk",
+   "trikotsponsor": "Akkuhappen",
+   "heimFarben": [
+    "Grau",
+    "Limette"
+   ],
+   "auswaertsFarben": [
+    "Schwarz",
+    "Türkis"
+   ],
+   "muster": "ringe",
+   "schild": "breit",
+   "zeichen": "robot"
+  },
+  {
+   "id": "mag",
+   "kurz": "MGN",
+   "name": "Magnetberg",
+   "gegend": "Technik",
+   "ausruester": "Kurbelonk",
+   "trikotsponsor": "Schraubidrehs",
+   "heimFarben": [
+    "Rot",
+    "Grau"
+   ],
+   "auswaertsFarben": [
+    "Petrol",
+    "Weiß"
+   ],
+   "muster": "haelften",
+   "schild": "spitz",
+   "zeichen": "magnet"
+  },
+  {
+   "id": "dam",
+   "kurz": "DMR",
+   "name": "Dampfross",
+   "gegend": "Technik",
+   "ausruester": "Kurbelonk",
+   "trikotsponsor": "Fensterguckel",
+   "heimFarben": [
+    "Weinrot",
+    "Grau"
+   ],
+   "auswaertsFarben": [
+    "Creme",
+    "Weinrot"
+   ],
+   "muster": "streifen",
+   "schild": "breit",
+   "zeichen": "train"
+  },
+  {
+   "id": "lam",
+   "kurz": "LMP",
+   "name": "Lampenfieber",
+   "gegend": "Technik",
+   "ausruester": "Kurbelonk",
+   "trikotsponsor": "Dunkelguck",
+   "heimFarben": [
+    "Gelb",
+    "Petrol"
+   ],
+   "auswaertsFarben": [
+    "Pink",
+    "Petrol"
+   ],
+   "muster": "nadel",
+   "schild": "rund",
+   "zeichen": "lightbulb"
+  },
+  {
+   "id": "puz",
+   "kurz": "PUZ",
+   "name": "Puzzlingen",
+   "gegend": "Technik",
+   "ausruester": "Kurbelonk",
+   "trikotsponsor": "Würfelpurzel",
+   "heimFarben": [
+    "Pink",
+    "Limette",
+    "Weiß"
+   ],
+   "auswaertsFarben": [
+    "Marine",
+    "Limette"
+   ],
+   "muster": "karo",
+   "schild": "spitz",
+   "zeichen": "puzzle-piece"
+  }
+ ],
+ "sponsoren": {
+  "Schlickburger": {
+   "zeichen": "hamburger",
+   "stil": 0
+  },
+  "Knotenknurps": {
+   "zeichen": "lifebuoy",
+   "stil": 1
+  },
+  "Blinkebold": {
+   "zeichen": "lightbulb",
+   "stil": 2
+  },
+  "Flatterwumms": {
+   "zeichen": "wind",
+   "stil": 0
+  },
+  "Kokosmotzka": {
+   "zeichen": "coffee",
+   "stil": 2
+  },
+  "Pfützenplopp": {
+   "zeichen": "boot",
+   "stil": 1
+  },
+  "Nussknurpsel": {
+   "zeichen": "cookie",
+   "stil": 0
+  },
+  "Harzheini": {
+   "zeichen": "jar",
+   "stil": 1
+  },
+  "Honigtapser": {
+   "zeichen": "jar-label",
+   "stil": 2
+  },
+  "Krabbelkutscho": {
+   "zeichen": "bus",
+   "stil": 0
+  },
+  "Schleichpostel": {
+   "zeichen": "envelope",
+   "stil": 2
+  },
+  "Blütenblubb": {
+   "zeichen": "flower",
+   "stil": 1
+  },
+  "Zapfenschleck": {
+   "zeichen": "ice-cream",
+   "stil": 0
+  },
+  "Jodelrassel": {
+   "zeichen": "alarm",
+   "stil": 1
+  },
+  "Schippenfritz": {
+   "zeichen": "shovel",
+   "stil": 2
+  },
+  "Glupschino": {
+   "zeichen": "eyeglasses",
+   "stil": 0
+  },
+  "Schnarchsocko": {
+   "zeichen": "sock",
+   "stil": 2
+  },
+  "Käsezieho": {
+   "zeichen": "cheese",
+   "stil": 1
+  },
+  "Löschblubb": {
+   "zeichen": "fire-extinguisher",
+   "stil": 0
+  },
+  "Piekspapp": {
+   "zeichen": "bandaids",
+   "stil": 2
+  },
+  "Schattolino": {
+   "zeichen": "umbrella-simple",
+   "stil": 1
+  },
+  "Stockbrotzel": {
+   "zeichen": "bread",
+   "stil": 0
+  },
+  "Milchmopsel": {
+   "zeichen": "cow",
+   "stil": 2
+  },
+  "Höckerkoffer": {
+   "zeichen": "suitcase",
+   "stil": 1
+  },
+  "Flauschkino": {
+   "zeichen": "popcorn",
+   "stil": 0
+  },
+  "Ploppstöpsel": {
+   "zeichen": "ear",
+   "stil": 1
+  },
+  "Traumzipfelo": {
+   "zeichen": "bed",
+   "stil": 2
+  },
+  "Helmwischel": {
+   "zeichen": "sparkle",
+   "stil": 0
+  },
+  "Wunschzettula": {
+   "zeichen": "scroll",
+   "stil": 2
+  },
+  "Knickofalt": {
+   "zeichen": "spiral",
+   "stil": 1
+  },
+  "Öltröpfelo": {
+   "zeichen": "gas-can",
+   "stil": 0
+  },
+  "Akkuhappen": {
+   "zeichen": "battery-charging",
+   "stil": 1
+  },
+  "Schraubidrehs": {
+   "zeichen": "screwdriver",
+   "stil": 2
+  },
+  "Fensterguckel": {
+   "zeichen": "ticket",
+   "stil": 1
+  },
+  "Dunkelguck": {
+   "zeichen": "sunglasses",
+   "stil": 0
+  },
+  "Würfelpurzel": {
+   "zeichen": "dice-five",
+   "stil": 2
+  }
+ },
+ "ausruester": {
+  "Plitschonk": {
+   "zeichen": "waves"
+  },
+  "Wurzopp": {
+   "zeichen": "leaf"
+  },
+  "Kraxlonk": {
+   "zeichen": "mountains"
+  },
+  "Glühwumm": {
+   "zeichen": "flame"
+  },
+  "Fluffonk": {
+   "zeichen": "cloud"
+  },
+  "Kurbelonk": {
+   "zeichen": "gear-six"
+  }
+ },
+ "pokal": {
+  "Bolzplatzbande": {
+   "muster": "streifen",
+   "schild": "breit",
+   "zeichen": "ping-pong",
+   "trikotsponsor": "Schlickburger",
+   "ausruester": "Kurbelonk"
+  },
+  "Hafenkicker": {
+   "muster": "ringe",
+   "schild": "spitz",
+   "zeichen": "boat",
+   "trikotsponsor": "Knotenknurps",
+   "ausruester": "Plitschonk"
+  },
+  "Waldgeister": {
+   "muster": "nadel",
+   "schild": "rund",
+   "zeichen": "ghost",
+   "trikotsponsor": "Harzheini",
+   "ausruester": "Wurzopp"
+  },
+  "Dünenflitzer": {
+   "muster": "winkel",
+   "schild": "spitz",
+   "zeichen": "sneaker",
+   "trikotsponsor": "Schattolino",
+   "ausruester": "Glühwumm"
+  },
+  "Frostfüchse": {
+   "muster": "zacken",
+   "schild": "rund",
+   "zeichen": "thermometer-cold",
+   "trikotsponsor": "Zapfenschleck",
+   "ausruester": "Kraxlonk"
+  },
+  "Nebelkrähen": {
+   "muster": "schaerpe",
+   "schild": "spitz",
+   "zeichen": "feather",
+   "trikotsponsor": "Dunkelguck",
+   "ausruester": "Fluffonk"
+  },
+  "Vulkanelf": {
+   "muster": "verlauf",
+   "schild": "breit",
+   "zeichen": "fire",
+   "trikotsponsor": "Löschblubb",
+   "ausruester": "Glühwumm"
+  },
+  "Sternenjäger": {
+   "muster": "punkte",
+   "schild": "spitz",
+   "zeichen": "planet",
+   "trikotsponsor": "Wunschzettula",
+   "ausruester": "Fluffonk"
+  }
+ }
 }

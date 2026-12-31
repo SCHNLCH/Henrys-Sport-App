@@ -1,5 +1,6 @@
 // Handballhalle: Boden, Tore, Ränge, Banden, Licht. Alles aus Grundformen und selbst gezeichneten Texturen,
 // keine fremden Modelle, keine Logos. Maße des Feldes nach Regel 1.
+import { paintParts, sponsor } from '../trikot';
 import * as THREE from 'three';
 import { COURT } from '../../game/handball';
 import { rand } from '../match/levels/rng';
@@ -243,12 +244,12 @@ export function buildHall(kits: [Kit, Kit], low: boolean): Hall {
     g.fillRect(0, 0, 2048, 96);
     g.textBaseline = 'middle';
     g.font = font(74);
-    let x = 40;
-    for (const [t, c] of [['Tempo!', '#ffc83d'], ['Sprungwurf', '#ffffff'], ['Handball', '#5fd0ff'], ['Fair Play', '#7dffb0'], ['Abwehr!', '#ff7d8b']] as const) {
-      g.fillStyle = c;
-      g.fillText(t, x, 52);
-      x += g.measureText(t).width + 110;
-    }
+    // die erfundenen Sponsoren beider Teams und die Liga
+    ([[kits[0].sponsor, '#ffc83d', '#081022'], ['Henry Magic League', '#ffffff', '#143a7a'], [kits[1].sponsor, '#7dffb0', '#10231c'], ['Fair Play', '#081022', '#5fd0ff']] as const).forEach(([name, ink, paper], i) => {
+      g.fillStyle = paper;
+      g.fillRect(i * 512, 0, 512, 96);
+      if (name) paintParts(g, sponsor(name, 400, ink, paper), i * 512 + 256, 48, 0.8);
+    });
   });
   boards.wrapS = THREE.RepeatWrapping;
   const led = (len: number, x: number, z: number, rot: number, to: THREE.Object3D = group) => {

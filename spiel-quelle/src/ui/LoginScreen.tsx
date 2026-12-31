@@ -4,7 +4,8 @@ import { AVATARS, defaultProfile, MAX_NAME } from '../game/profile';
 import { CL_CLUBS, clubById, newTeam } from '../game/team';
 import { checkPin, hashPin } from '../pin';
 import { loadProfile, loadTeam, saveProfile, saveTeam, wipe } from '../storage';
-import { Jersey } from './Jersey';
+import { jerseyOf } from '../game/data';
+import { JerseyView } from './JerseyCard';
 import { NewPin, PinPad } from './PinPad';
 import { sfx, unlockSound } from './sound';
 
@@ -94,7 +95,7 @@ export function LoginScreen({ accounts, onAccounts, onLogin }: Props) {
           return (
             <li key={slot}>
               <button onClick={() => go({ kind: 'pin', slot })}>
-                <Jersey colors={club.colors} />
+                <JerseyView j={jerseyOf(club.id)} />
                 <strong>{p.name}</strong>
                 <small>{club.name}</small>
               </button>

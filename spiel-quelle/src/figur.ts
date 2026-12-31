@@ -1,7 +1,8 @@
 // Prüfbogen: eine Figur in allen Phasen einer Bewegung (nur Entwicklung, kommt nicht in die fertige App).
-// Aufruf: figur.html?was=lauf|kick|akt&winkel=0.6&nah=1   winkel: Kamera um die Figur, 0 = von vorn
+// Aufruf: figur.html?verein=krb&was=lauf|kick|akt&winkel=0.6&nah=1   winkel: Kamera um die Figur, 0 = von vorn
 import * as THREE from 'three';
 import { Figure, type Act } from './ui/match/figure';
+import { jerseyOf } from './game/data';
 import { kitsFor } from './ui/match/kits';
 import { loadLooks } from './ui/match/looks';
 import { createSoccer } from './game/soccer';
@@ -31,7 +32,7 @@ void loadLooks().then(() => {
   const cam = new THREE.OrthographicCamera(0, w * COLS, h * rows.length, 0, 0.1, 60);
   cam.position.set(0, 0, 30);
   const p = createSoccer(0.5).players[num('spieler', 6)];
-  const { kits } = kitsFor({}, {});
+  const { kits } = kitsFor(jerseyOf(q.get('verein') ?? 'krb'), jerseyOf('gle'));
   rows.forEach((row, y) => {
     for (let x = 0; x < COLS; x++) {
       const f = new Figure(kits[0], p);

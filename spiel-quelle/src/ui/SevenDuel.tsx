@@ -3,11 +3,11 @@ import { createPortal } from 'react-dom';
 import { askFull, endWide, tellApp } from '../embed';
 import type { Team } from '../game/handball';
 import type { HandTeam } from '../game/handTeams';
-import type { Jersey as Parts } from '../game/points';
+import { jerseyOf } from '../game/data';
 import { AIM_S, createSeven, goalsOf, NO_SEVEN_INPUT, sevenView, stepSeven, THROWS, WIND_S, type Outcome, type Seven, type SevenInput, type Spot } from '../game/seven';
 import { loadSettings } from '../storage';
 import type { HandScene } from './hand/scene';
-import { Jersey } from './Jersey';
+import { JerseyView } from './JerseyCard';
 import { kitsFor } from './match/kits';
 import { MatchLoading } from './MatchLoading';
 import { crowdLevel, sfx, startCrowd, stopCrowd, unlockSound, warmCrowd } from './sound';
@@ -16,7 +16,6 @@ import { SoundButton } from './SoundButton';
 interface Props { teams: [HandTeam, HandTeam]; names: [string, string]; sound: boolean; onSound: () => void; onDone: () => void }
 const DT = 1 / 60;
 type Mode = 'loading' | 'intro' | 'play' | 'pause' | 'over' | 'error';
-const parts = (t: HandTeam): Parts => ({ farben: { id: 'farben', slot: 'farben', label: t.name, value: t.name, colors: t.colors } });
 const OUT: Record<Outcome, [string, string?]> = { goal: ['Tor!'], save: ['Gehalten!'], post: ['Pfosten!'], wide: ['Daneben!'], late: ['Zu spät!', 'Nur drei Sekunden Zeit'] };
 
 /** Feld eines Daumens: ein Tor mit etwas Rand. Maße in Metern, siehe viewBox */
@@ -51,7 +50,7 @@ export function SevenDuel({ teams, names, sound, onSound, onDone }: Props) {
   const [hud, setHud] = useState({ phase: 'ready' as Seven['phase'], turn: 0 as Team, marks: [[], []] as Seven['marks'] });
   const [call, setCall] = useState<{ text: string; sub?: string; cls: string; key: number } | null>(null);
   const [wins, setWins] = useState<[number, number]>([0, 0]);
-  const { kits, changed } = useMemo(() => kitsFor(parts(teams[0]), parts(teams[1])), [teams]);
+  const { kits, changed } = useMemo(() => kitsFor(jerseyOf(teams[0].id), jerseyOf(teams[1].id)), [teams]);
   const setMode = (m: Mode) => {
     modeRef.current = m;
     setModeState(m);
@@ -270,9 +269,9 @@ export function SevenDuel({ teams, names, sound, onSound, onDone }: Props) {
         <div className="matchcard">
           <h2 className="display">Siebenmeter</h2>
           <div className="versus">
-            <div><Jersey plain colors={teams[0].colors} team="me" /><strong className="me">{names[0]}</strong></div>
+            <div><JerseyView j={jerseyOf(teams[0].id)} team="me" /><strong className="me">{names[0]}</strong></div>
             <span className="display">gegen</span>
-            <div><Jersey plain colors={teams[1].colors} team="ai" /><strong className="ai">{names[1]}</strong></div>
+            <div><JerseyView j={jerseyOf(teams[1].id)} team="ai" /><strong className="ai">{names[1]}</strong></div>
           </div>
           <dl className="howto duo">
             <div><dt>Links spielt</dt><dd>{names[0]}</dd></div>

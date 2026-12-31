@@ -13,6 +13,6 @@ npm run build   # fertige Dateien in dist/
 - `src/game/`: Spiellogik als reine Funktionen mit Tests (Parser, Deal, Auktion, Wertung, KI, Profil)
 - `src/game/config.ts`: alle [ANNAHME]-Regeln als Konstanten (Budget, Koffer, No Deals, KI-Stärke …)
 - `src/ui/`: Screens (I'm, Deal, Points)
-- `src/data/clubs.json`: einzige Datenquelle für Vereine, Sponsoren, Ausrüster, Farben
+- `src/data/clubs.json`: erfundene Vereine, Sponsoren, Ausrüster, Farben (gebaut mit `tools/build-vereine.py`)
 - `docs/QUELLEN.md`: Quellen und Lizenzen der Figuren und Bewegungen
 - `tools/build-human.py`: baut die Figurendaten neu (nur nötig, wenn sich Modell oder Bewegungen ändern)

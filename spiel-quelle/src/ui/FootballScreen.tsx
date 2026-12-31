@@ -1,24 +1,23 @@
-import { onFixture } from '../embed';
 import { QualityPicker, WeatherPicker } from './QualityPicker';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SOCCER_AI_SKILL, type Difficulty } from '../game/config';
-import type { Jersey as JerseyParts } from '../game/points';
+import { jerseyOf, lookOf } from '../game/data';
 import {
   changeClub, CL_CLUBS, clubById, defaultLineup, LINEUP, MAX_VALUE, overall, playerById, POS_LABEL, setPlayer, MAX_NAME, nameOf, renamePlayer, SKILLS, skillLabel, squadOf, valueOf,
   type Team,
 } from '../game/team';
-import { applyTourResult, isUnlocked, OPPONENTS, type Theme, type Tour } from '../game/tour';
+import { applyTourResult, isUnlocked, opponentId, OPPONENTS, type Theme, type Tour } from '../game/tour';
 import { applyDuel, NO_DUEL, type Account, type Duel, type Duels } from '../game/accounts';
 import { loadDuels, loadProfile, loadTeam, loadTour, saveDuels, saveTeam, saveTour, type Settings } from '../storage';
-import { COLOR_HEX } from './colors';
+import { COLOR_HEX, isDark } from './colors';
 import { Confetti } from './Confetti';
-import { Jersey } from './Jersey';
+import { Crest } from './Jersey';
+import { JerseyView } from './JerseyCard';
 import { applyDrill, DRILL_FOR, DRILLS, type DrillId } from '../game/training';
 import { SoccerMatch } from './SoccerMatch';
 import { TrainingGame } from './TrainingGame';
 import { sfx, unlockSound } from './sound';
 
-const parts = (colors: string[]): JerseyParts => ({ farben: { id: 'farben', slot: 'farben', label: colors.join('/'), value: colors.join('/'), colors } });
 /** [ANNAHME] Im Duell steuert der Computer die andere Mannschaft immer gleich stark, damit es fair bleibt */
 const DUEL_LEVEL: Difficulty = 'normal';
 const LEVELS: [Difficulty, string][] = [['leicht', 'Leicht'], ['normal', 'Normal'], ['schwer', 'Schwer']];
@@ -54,8 +53,6 @@ export function FootballScreen({ name, slot, accounts, settings, onSettings }: P
   const [drill, setDrill] = useState<DrillId | null>(null);
   const [trainee, setTrainee] = useState(9);
   const [last, setLast] = useState<{ text: string; won: boolean } | null>(null);
-  const teamRef = useRef(team);
-  teamRef.current = team;
   useEffect(() => saveTeam(team), [team]);
   useEffect(() => saveTour(tour), [tour]);
   useEffect(() => saveDuels(duels), [duels]);
@@ -67,26 +64,11 @@ export function FootballScreen({ name, slot, accounts, settings, onSettings }: P
   );
   const rival = rivals.find((r) => r.slot === rivalSlot) ?? rivals[0];
 
-  // Paarung aus der Sport-App: Ist der eigene Verein dabei, bleibt er; sonst spielst du das Heimteam
-  useEffect(
-    () =>
-      onFixture((home, away) => {
-        if (home === away || ![home, away].every((id) => CL_CLUBS.some((c) => c.id === id))) return;
-        const mine = teamRef.current.club === away ? away : home;
-        setTeam((t) => (t.club === mine ? t : changeClub(t, mine)));
-        setFoeId(mine === home ? away : home);
-        setMode('frei');
-        setSheet(null);
-        setLast(null);
-      }),
-    [],
-  );
-
   const club = clubById(team.club);
   const foe = clubById(foeId);
   const index = chosen ?? Math.min(tour.beaten, OPPONENTS.length - 1);
   const cupFoe = OPPONENTS[index];
-  const opp = mode === 'pokal' ? cupFoe : mode === 'duell' && rival ? { name: rival.name, colors: clubById(rival.team.club).colors } : { name: foe.name, colors: foe.colors };
+  const opp = mode === 'pokal' ? { name: cupFoe.name, look: opponentId(cupFoe) } : mode === 'duell' && rival ? { name: rival.name, look: rival.team.club } : { name: foe.name, look: foe.id };
   const myName = mode === 'duell' ? name : club.name;
   const tag = (s: string) => s.slice(0, 3).toUpperCase();
 
@@ -99,19 +81,19 @@ export function FootballScreen({ name, slot, accounts, settings, onSettings }: P
     setDrill(id);
   };
   if (drill)
-    return <TrainingGame id={drill} team={team} slot={trainee} jersey={parts(club.colors)} onReward={(stars) => setTeam((t) => applyDrill(t, drill, t.lineup[trainee], stars))} onClose={() => setDrill(null)} />;
+    return <TrainingGame id={drill} team={team} slot={trainee} jersey={jerseyOf(club.id)} onReward={(stars) => setTeam((t) => applyDrill(t, drill, t.lineup[trainee], stars))} onClose={() => setDrill(null)} />;
 
   if (playing)
     return (
       <SoccerMatch
         myName={myName}
-        myJersey={parts(club.colors)}
-        aiJersey={parts(opp.colors)}
+        myJersey={jerseyOf(club.id)}
+        aiJersey={jerseyOf(opp.look)}
         difficulty={settings.difficulty}
         sound={settings.sound}
         onSound={() => onSettings({ ...settings, sound: !settings.sound })}
         cup={mode === 'pokal' ? cupFoe : { name: opp.name, skill: SOCCER_AI_SKILL[mode === 'duell' ? DUEL_LEVEL : settings.difficulty], theme: playing }}
-        short={mode === 'duell' ? [tag(name), tag(opp.name)] : [club.id.toUpperCase(), mode === 'frei' ? foe.id.toUpperCase() : tag(cupFoe.name)]}
+        short={mode === 'duell' ? [tag(name), tag(opp.name)] : [club.kurz, mode === 'frei' ? foe.kurz : tag(cupFoe.name)]}
         heading={{ frei: 'Freies Spiel', pokal: 'Pokalspiel', duell: 'Duell', training: '' }[mode]}
         squads={[squadOf(team), mode === 'pokal' ? undefined : squadOf(mode === 'duell' && rival ? rival.team : { ...team, club: foe.id, lineup: defaultLineup(foe.id), training: {} })]}
         onDone={(bonus, score) => {
@@ -126,9 +108,9 @@ export function FootballScreen({ name, slot, accounts, settings, onSettings }: P
       />
     );
 
-  const side = (name: string, colors: string[], who: 'me' | 'ai', pick?: () => void) => (
+  const side = (name: string, look: string, who: 'me' | 'ai', pick?: () => void) => (
     <button className="clubpick" onClick={pick} disabled={!pick}>
-      <Jersey colors={colors} team={who} />
+      <JerseyView j={jerseyOf(look)} team={who} />
       <strong>{name}</strong>
       {pick && <small>Wechseln</small>}
     </button>
@@ -153,9 +135,9 @@ export function FootballScreen({ name, slot, accounts, settings, onSettings }: P
       ) : (
         <>
       <div className="versus big">
-        {side(myName, club.colors, 'me', () => setSheet({ kind: 'club' }))}
+        {side(myName, club.id, 'me', () => setSheet({ kind: 'club' }))}
         <span className="display">gegen</span>
-        {side(opp.name, opp.colors, 'ai', mode === 'frei' ? () => setSheet({ kind: 'foe' }) : undefined)}
+        {side(opp.name, opp.look, 'ai', mode === 'frei' ? () => setSheet({ kind: 'foe' }) : undefined)}
       </div>
       {mode === 'frei' && (
         <div className="opponent">
@@ -174,7 +156,7 @@ export function FootballScreen({ name, slot, accounts, settings, onSettings }: P
             {rivals.map((r) => (
               <li key={r.slot}>
                 <button className={r.slot === rival.slot ? 'on' : ''} aria-pressed={r.slot === rival.slot} onClick={() => { sfx.tap(); setRivalSlot(r.slot); }}>
-                  <span className="tcolors" aria-hidden="true">{clubById(r.team.club).colors.map((c) => <i key={c} style={{ background: COLOR_HEX[c] }} />)}</span>
+                  <Crest look={lookOf(r.team.club)!} />
                   <span>{r.name}</span>
                   <small>Stärke {teamStrength(r.team)}</small>
                 </button>
@@ -211,7 +193,7 @@ export function FootballScreen({ name, slot, accounts, settings, onSettings }: P
             {OPPONENTS.map((o, i) => (
               <li key={o.name}>
                 <button disabled={!isUnlocked(tour, i)} className={i === index ? 'on' : ''} aria-pressed={i === index} onClick={() => { sfx.tap(); setChosen(i); }}>
-                  <span className="tcolors" aria-hidden="true">{o.colors.map((c) => <i key={c} style={{ background: COLOR_HEX[c] }} />)}</span>
+                  <Crest look={lookOf(opponentId(o))!} />
                   <span>{o.name}</span>
                   <small>{i < tour.beaten ? 'Besiegt' : i === tour.beaten ? 'Nächster Gegner' : 'Gesperrt'}</small>
                 </button>
@@ -229,7 +211,7 @@ export function FootballScreen({ name, slot, accounts, settings, onSettings }: P
             const p = playerById(id)!;
             return (
               <button key={i} className="spot" style={{ left: `${SPOTS[i][0]}%`, top: `${SPOTS[i][1]}%` }} onClick={() => { unlockSound(); sfx.tap(); setSheet({ kind: 'player', slot: i }); }} aria-label={`${nameOf(team, id)}, ${POS_LABEL[LINEUP[i]]}, Stärke ${overall(team, id)}`}>
-                <b style={{ background: COLOR_HEX[club.colors[0]], color: ['Weiß', 'Gelb', 'Hellblau', 'Grau', 'Orange'].includes(club.colors[0]) ? '#111' : '#fff', borderColor: COLOR_HEX[club.colors[1] ?? club.colors[0]] }}>{overall(team, id)}</b>
+                <b style={{ background: COLOR_HEX[club.colors[0]], color: isDark(COLOR_HEX[club.colors[0]]) ? '#fff' : '#111', borderColor: COLOR_HEX[club.colors[1] ?? club.colors[0]] }}>{overall(team, id)}</b>
                 <span>{lastName(nameOf(team, id))}</span>
               </button>
             );
@@ -313,7 +295,7 @@ function ClubList({ current, skip, onPick }: { current: string; skip?: string; o
       {CL_CLUBS.filter((c) => c.id !== skip).map((c) => (
         <li key={c.id}>
           <button className={c.id === current ? 'on' : ''} aria-pressed={c.id === current} onClick={() => onPick(c.id)}>
-            <span className="tcolors" aria-hidden="true">{c.colors.map((x) => <i key={x} style={{ background: COLOR_HEX[x] }} />)}</span>
+            <Crest look={lookOf(c.id)!} />
             <span>{c.name}</span>
             <small>{c.players.length} Spieler</small>
           </button>

@@ -995,23 +995,6 @@ function tvFor(e){
 }
 const ytUrl=e=>'https://www.youtube.com/results?search_query='+encodeURIComponent(`${e.home} ${e.away} Highlights${e.d?' '+e.d.getFullYear():''}`);
 const tvUrl=e=>'https://www.google.com/search?q='+encodeURIComponent(`${e.home} ${e.away} TV Übertragung`);
-/* ---------- Spiel: echte Paarung nachspielen ---------- */
-/* Vereine im Spiel (Kennung wie in spiel-quelle/src/data/cl.json) mit den Schreibweisen der Datenquellen */
-const SPIEL_IDS=(()=>{const m={};Object.entries({
-  psg:'Paris Saint-Germain|Paris SG|PSG|Paris St. Germain',fcb:'FC Bayern München|Bayern München|FC Bayern',rma:'Real Madrid',liv:'Liverpool|FC Liverpool|Liverpool FC',
-  int:'Inter Mailand|Inter|FC Internazionale Milano',mci:'Manchester City|Man City',ars:'Arsenal|FC Arsenal|Arsenal FC|Arsenal London',bar:'FC Barcelona|Barcelona',
-  atm:'Atlético Madrid|Atletico Madrid|Atlético de Madrid|Club Atlético de Madrid',bvb:'Borussia Dortmund|BVB|Dortmund',rom:'AS Rom|AS Roma|Roma',scp:'Sporting CP|Sporting Lissabon|Sporting',
-  avl:'Aston Villa',por:'FC Porto|Porto',mun:'Manchester United|Man United|Man Utd',bru:'Club Brügge|Club Brugge|FC Brügge',bet:'Real Betis|Betis|Betis Sevilla|Real Betis Sevilla',
-  psv:'PSV Eindhoven|PSV',fey:'Feyenoord|Feyenoord Rotterdam',lil:'OSC Lille|LOSC Lille|Lille|Lille OSC',bod:'Bodø/Glimt|FK Bodø/Glimt|Bodo/Glimt',nap:'SSC Neapel|SSC Napoli|Napoli|Neapel',
-  rbl:'RB Leipzig',vil:'FC Villarreal|Villarreal CF|Villarreal',sha:'Schachtar Donezk|Shakhtar Donetsk|Shakhtar',gal:'Galatasaray|Galatasaray Istanbul|Galatasaray SK',fen:'Fenerbahçe|Fenerbahçe Istanbul|Fenerbahçe SK',
-  sla:'Slavia Prag|Slavia Prague|Slavia Praha',slo:'Slovan Bratislava|ŠK Slovan Bratislava',vfb:'VfB Stuttgart|Stuttgart',las:'LASK|LASK Linz',com:'Como 1907|Como',len:'RC Lens|Lens',
-  sab:'Sabah FK|Sabah|FK Sabah',vik:'Viking FK|Viking|Viking Stavanger',aek:'AEK Athen|AEK Athens|AEK'
-}).forEach(([id,n])=>n.split('|').forEach(x=>m[norm(x)]=id));return m})();
-function spielBtn(e){
-  if(e.sp!=='football'||/F(rauen)?$|bl2f$/.test(e.league||'')||e.lid==='ss-fb-bl2f')return '';
-  const h=SPIEL_IDS[norm(e.home)],a=SPIEL_IDS[norm(e.away)];
-  return h&&a&&h!==a?`<button class="btn" data-act="nachspielen" data-h="${h}" data-a="${a}">🎮 ${e.done?'Nachspielen':'Selbst spielen'}</button>`:'';
-}
 /* ---------- Anzeige-Regeln: ein Held, Gruppen statt langer Listen, eine Farbe ---------- */
 /* [ANNAHME] Plätze je Zone. Wie viele Vereine in die Champions League kommen, kann je Saison um einen Platz abweichen */
 const ZONEN={
@@ -1098,7 +1081,7 @@ function torschuetzen(e){
   return `<div class="mz"><div>${seite(true)}</div><div>${seite(false)}</div></div>`;
 }
 function spielHeld(e,mein){
-  return `<div class="held spielheld${mein?' mein':''}"><div class="oben">${wannText(e)}${e.league?` <small>${esc(e.league)}</small>`:''}</div>${duell(e)}${torschuetzen(e)}${spielBtn(e)}
+  return `<div class="held spielheld${mein?' mein':''}"><div class="oben">${wannText(e)}${e.league?` <small>${esc(e.league)}</small>`:''}</div>${duell(e)}${torschuetzen(e)}
     <button class="mehr" data-act="spiel" data-id="${esc(spielKey(e))}">Mehr zum Spiel</button></div>`;
 }
 /* Laufendes Spiel zuerst, sonst das nächste. Alte, nie gemeldete Spiele zählen nicht */
@@ -1442,7 +1425,8 @@ async function pageFav(box){
     :emptyBox('♡','Noch keine Favoriten.<br><small>Geh auf „Suche“ und tippe auf ein Herz.</small>',`<button class="btn" data-act="nav" data-id="suche">Favoriten aussuchen</button>`)}
     <div class="row" data-act="notifToggle"><span class="chk ${notifOn()?'on':''}"></span><span class="grow">Benachrichtigungen<small>${!notifSupported()?'Auf diesem Gerät nicht möglich':notifOn()?'An: Pop-up bei neuem Spiel oder Ergebnis (nur bei geöffneter App)':'Aus'}</small></span></div>
     ${notifOn()?`<button class="reset" data-act="notifTest"><i></i>Testmeldung senden</button> `:''}
-    ${resetBtn('Favoriten alle zurücksetzen','resetFavs')}`;
+    ${resetBtn('Favoriten alle zurücksetzen','resetFavs')}
+    <div class="row" style="margin-top:12px" data-act="neuSuchen"><span class="grow">Nach neuer Version suchen<small>${esc(appStand())}</small></span></div>`;
 }
 
 /* ---- Statistik ---- */
@@ -1520,17 +1504,10 @@ async function pageStat(box,tok){
 function pageSpiel(){
   const g=$('#game');
   if(!g.firstChild)g.innerHTML='<p>Das Spiel wird geladen …</p><iframe src="spiel/index.html?app=1" title="Fußballspiel" allow="autoplay; fullscreen"></iframe>';
-  sendPaarung();
-}
-function sendPaarung(){
-  const f=$('#game iframe');
-  if(!f||!ui.spielBereit||!ui.paarung)return;
-  f.contentWindow.postMessage({paarung:ui.paarung},location.origin);ui.paarung=null;
 }
 addEventListener('message',e=>{
   const f=$('#game iframe');
   if(!f||e.source!==f.contentWindow||e.origin!==location.origin||!e.data)return;
-  if(e.data.spiel==='bereit'){ui.spielBereit=true;sendPaarung()}
   if(e.data.spiel==='quer')quer();
   if(e.data.spiel==='voll')voll();
   if(e.data.spiel==='an'||e.data.spiel==='aus'){
@@ -1601,7 +1578,7 @@ async function renderSheet(){
       <button class="iconbtn" data-act="closeSheet" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="sbody"><div class="held spielheld${mein?' mein':''}"><div class="oben">${wannText(e)}${e.d&&e.hasTime&&hatStand(e)?` <small>Anstoß ${fmtTime.format(e.d)}</small>`:''}</div>${duell(e)}</div>
       ${torschuetzen(e)||(hatStand(e)&&e.hs+e.as>0&&e.sp==='football'?'<p class="stand">Zu diesem Spiel liefert die Datenquelle keine Torschützen.</p>':'')}
-      ${spielBtn(e)}<div id="verg"></div>
+      <div id="verg"></div>
       ${e.done?`<a class="yt" href="${ytUrl(e)}" target="_blank" rel="noopener">Highlights auf YouTube</a>`:e.live?'':`<div class="grp">Im Fernsehen</div><p class="stand">${tv?esc(tv):'Sender für dieses Spiel nicht bekannt.'}</p><a class="yt" href="${tvUrl(e)}" target="_blank" rel="noopener">Sender suchen</a>`}
       <p class="stand">${standText(net.okAt)}</p></div>`;
     let rows=[];try{if(leagueById(e.lid))rows=await getTable(e.lid,e.sp)}catch(x){}
@@ -1749,7 +1726,6 @@ document.addEventListener('click',e=>{
   const act=el.dataset.act,id=el.dataset.id;
   switch(act){
     case 'nav':go(id);break;
-    case 'nachspielen':ui.paarung=[el.dataset.h,el.dataset.a];go('spiel');break;
     case 'refresh':refresh(true);break;
     case 'diag':openSheet('diag');break;
     case 'closeSheet':closeSheet();break;
@@ -1773,6 +1749,7 @@ document.addEventListener('click',e=>{
         if(!ok){toast('Erlaubnis fehlt. Bitte in den Einstellungen erlauben.');return}
         S.notif.on=true;save();render(true);toast('Benachrichtigungen an');notifCheck(true)});
       break}
+    case 'neuSuchen':updateCheck(true);break;
     case 'notifTest':notifShow('Henry Magic League','So sehen deine Meldungen aus.','test');break;
     case 'resetSports':snapshot();S.sports=['football','handball'];save();render(true);toast('Zurückgesetzt',true);break;
     case 'league':S.tableLeague=id;S.tableView='table';go('tabelle');break;
@@ -1893,8 +1870,12 @@ setInterval(()=>notifCheck(),60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')notifCheck()});
 setTimeout(()=>notifCheck(),6000);
 /* ---------- Neue Version: still laden, sobald gerade nichts offen ist (Webseite und APK) ---------- */
+/* Datum der geladenen Seite: ändert sich mit jeder Veröffentlichung von allein */
+function appStand(){const d=new Date(document.lastModified);return `Die App lädt Neues von allein. Diese Version ist vom ${d.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})}, ${fmtTime.format(d)} Uhr.`}
 let spielStand=null,updateAt=0;
-async function updateCheck(){
+async function updateCheck(jetzt){
+  jetzt=jetzt===true; /* auch als Ereignis aufgerufen */
+  if(jetzt){updateAt=0;toast('Suche …')}
   if(!/^https?:/.test(location.protocol)||document.visibilityState!=='visible'||Date.now()-updateAt<5*60e3)return;
   updateAt=Date.now();
   try{
@@ -1903,14 +1884,16 @@ async function updateCheck(){
     if(!seite.includes('id="app"')||!spiel.includes('id="root"'))return;
     const neu=!seite.includes($('#app').textContent)||!seite.includes($('style').textContent)||(spielStand!==null&&spielStand!==spiel);
     spielStand=spiel;
-    if(!neu)return;
+    if(!neu){if(jetzt)toast('Du hast schon die neueste Version');return}
     const a=document.activeElement;
     if($('#device').classList.contains('playing')||ui.sheet||(a&&/INPUT|IFRAME/.test(a.tagName))){updateAt=0;return}
-    if(Date.now()-(+sessionStorage.getItem('henry-update')||0)<15*60e3)return; /* nie in einer Schleife neu laden */
+    if(!jetzt&&Date.now()-(+sessionStorage.getItem('henry-update')||0)<15*60e3)return; /* nie in einer Schleife neu laden */
     sessionStorage.setItem('henry-update',Date.now());
+    sessionStorage.setItem('henry-neu','1');
     await get('./');location.reload();
-  }catch(e){}
+  }catch(e){if(jetzt)toast('Keine Verbindung. Versuch es später noch einmal.')}
 }
+if(sessionStorage.getItem('henry-neu')){sessionStorage.removeItem('henry-neu');setTimeout(()=>toast('Neue Version geladen'),1200)}
 setTimeout(updateCheck,8000);setInterval(updateCheck,60000);
 document.addEventListener('visibilitychange',updateCheck);
 </script>

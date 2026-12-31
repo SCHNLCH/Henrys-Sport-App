@@ -1,4 +1,4 @@
-/** Farbnamen aus clubs.json -> Farbwert (nur Farbflächen, keine Logos) */
+/** Farbnamen aus clubs.json -> Farbwert  */
 export const COLOR_HEX: Record<string, string> = {
   Rot: '#d62828',
   Weiß: '#ffffff',
@@ -12,6 +12,13 @@ export const COLOR_HEX: Record<string, string> = {
   Braun: '#7c4a21',
   Grau: '#9ca3af',
   Pink: '#ec4899',
+  Marine: '#17325f',
+  Türkis: '#17b3a6',
+  Koralle: '#ff6f5b',
+  Creme: '#f4e8cb',
+  Limette: '#b7e236',
+  Petrol: '#0b5a67',
+  Weinrot: '#7d1a34',
 };
 export const hex = (name: string): string => COLOR_HEX[name] ?? '#cccccc';
 

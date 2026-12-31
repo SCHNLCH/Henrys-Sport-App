@@ -1,4 +1,6 @@
-// Pokal-Tour: acht erfundene Gegner nacheinander. Kein Bezug zu echten Vereinen (die stehen nur in clubs.json).
+// Pokal-Tour: acht erfundene Gegner nacheinander.
+import { addLook } from './data';
+
 export type Theme = 'tag' | 'abend' | 'nacht';
 export interface Opponent {
   name: string;
@@ -11,14 +13,18 @@ export interface Opponent {
 /** [ANNAHME] Gegner und Stärken */
 export const OPPONENTS: Opponent[] = [
   { name: 'Bolzplatzbande', colors: ['Grau', 'Orange'], skill: 0.5, theme: 'tag' },
-  { name: 'Hafenkicker', colors: ['Hellblau', 'Weiß'], skill: 0.55, theme: 'tag' },
+  { name: 'Hafenkicker', colors: ['Hellblau', 'Koralle'], skill: 0.55, theme: 'tag' },
   { name: 'Waldgeister', colors: ['Braun', 'Gelb'], skill: 0.6, theme: 'abend' },
-  { name: 'Dünenflitzer', colors: ['Gelb', 'Schwarz'], skill: 0.64, theme: 'tag' },
-  { name: 'Frostfüchse', colors: ['Weiß', 'Hellblau'], skill: 0.68, theme: 'nacht' },
+  { name: 'Dünenflitzer', colors: ['Creme', 'Petrol'], skill: 0.64, theme: 'tag' },
+  { name: 'Frostfüchse', colors: ['Weiß', 'Türkis'], skill: 0.68, theme: 'nacht' },
   { name: 'Nebelkrähen', colors: ['Schwarz', 'Grau'], skill: 0.73, theme: 'nacht' },
   { name: 'Vulkanelf', colors: ['Rot', 'Orange'], skill: 0.78, theme: 'abend' },
   { name: 'Sternenjäger', colors: ['Lila', 'Pink'], skill: 0.82, theme: 'nacht' },
 ];
+
+/** Kennung für Wappen und Trikot */
+export const opponentId = (o: Opponent) => `pokal:${o.name}`;
+for (const o of OPPONENTS) addLook(opponentId(o), o.name, o.colors);
 
 export interface Tour {
   /** so viele Gegner sind besiegt; der nächste ist OPPONENTS[beaten] */

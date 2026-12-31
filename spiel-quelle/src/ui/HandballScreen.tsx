@@ -6,7 +6,9 @@ import { loadHandball, saveHandball, type Settings } from '../storage';
 import { hex } from './colors';
 import { Confetti } from './Confetti';
 import { HandballMatch } from './HandballMatch';
-import { Jersey } from './Jersey';
+import { jerseyOf, lookOf } from '../game/data';
+import { Crest } from './Jersey';
+import { JerseyView } from './JerseyCard';
 import { SevenDuel } from './SevenDuel';
 import { sfx, unlockSound } from './sound';
 
@@ -63,12 +65,12 @@ export function HandballScreen({ name, settings, onSettings }: Props) {
   const choose = (id: string) => {
     sfx.tap();
     const other = pick === 'mine' ? 'foe' : 'mine';
-    // gleiche Farben auf beiden Seiten: Die Teams tauschen
+    // gleicher Verein auf beiden Seiten: Die Teams tauschen
     setRec((r) => ({ ...r, [pick]: id, [other]: r[other] === id ? r[pick] : r[other] }));
   };
   const side = (who: 'mine' | 'foe') => (
     <button className={`clubpick handpick${pick === who ? ' on' : ''}`} aria-pressed={pick === who} onClick={() => setPick(who)}>
-      <Jersey plain colors={handTeam(rec[who]).colors} team={who === 'mine' ? 'me' : 'ai'} />
+      <JerseyView j={jerseyOf(rec[who])} team={who === 'mine' ? 'me' : 'ai'} />
       <strong>{who === 'mine' ? name : seven ? guest : 'Gegner'}</strong>
       <small>{handTeam(rec[who]).name}</small>
     </button>
@@ -87,10 +89,10 @@ export function HandballScreen({ name, settings, onSettings }: Props) {
         <span className="display">gegen</span>
         {side('foe')}
       </div>
-      <div className="handcolors" role="group" aria-label={pick === 'mine' ? 'Deine Farben' : seven ? 'Farben des Mitspielers' : 'Farben des Gegners'}>
+      <div className="handcolors" role="group" aria-label={pick === 'mine' ? 'Dein Verein' : seven ? 'Verein des Mitspielers' : 'Verein des Gegners'}>
         {HAND_TEAMS.map((t) => (
           <button key={t.id} className={rec[pick] === t.id ? 'on' : ''} aria-pressed={rec[pick] === t.id} aria-label={t.name} onClick={() => choose(t.id)}>
-            {t.colors.map((c) => <i key={c} style={{ background: hex(c) }} />)}
+            <Crest look={lookOf(t.id)!} />
           </button>
         ))}
       </div>

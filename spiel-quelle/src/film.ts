@@ -2,7 +2,8 @@
 // Sprint, Pass, Schuss aufs Tor; Schritte von genau 1/60 s, fester Zufall. Aufruf: tests/levels.cjs
 import './styles.css';
 import { createSoccer, NO_INPUT, PITCH, stepSoccer, type SoccerInput, type SoccerState } from './game/soccer';
-import { clubById, defaultLineup, newTeam, squadOf } from './game/team';
+import { jerseyOf } from './game/data';
+import { defaultLineup, newTeam, squadOf } from './game/team';
 import { MatchScene, type View } from './ui/match/scene';
 import { kitsFor } from './ui/match/kits';
 import { loadLooks } from './ui/match/looks';
@@ -24,8 +25,8 @@ function rng(a: number) {
 /** Spielt den Zug einmal durch und merkt sich jedes Bild */
 export function record(seed: number, weather: 'sonne' | 'regen' | 'schnee') {
   const r = rng(seed);
-  const team = newTeam('psg');
-  const foe = { ...newTeam('fcb'), lineup: defaultLineup('fcb') };
+  const team = newTeam('krb');
+  const foe = { ...newTeam('ank'), lineup: defaultLineup('ank') };
   let s: SoccerState = createSoccer(0.5, [squadOf(team), squadOf(foe)], { weather, seed: 3 });
   const frames = [s];
   const at = { sprint: 0, pass: 0, shot: 0, end: 0 };
@@ -61,7 +62,7 @@ export function record(seed: number, weather: 'sonne' | 'regen' | 'schnee') {
 }
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
-const { kits } = kitsFor(...([clubById('psg'), clubById('fcb')].map((c) => ({ farben: { id: 'farben', slot: 'farben', label: '', value: '', colors: c.colors } })) as [never, never]));
+const { kits } = kitsFor(jerseyOf(q.get('heim') ?? 'krb'), jerseyOf(q.get('gast') ?? 'gle'));
 
 const film = {
   record,
@@ -75,7 +76,7 @@ const film = {
   cam: null as number[] | null,
   start(seed = num('seed', 1)) {
     this.run = record(seed, (q.get('wetter') ?? 'sonne') as 'sonne');
-    this.scene = new MatchScene(canvas, kits, ['PSG', 'FCB'], this.run.frames[0], num('licht', 1), (q.get('grafik') ?? 'hoch') as 'hoch');
+    this.scene = new MatchScene(canvas, kits, ['KRH', 'GLS'], this.run.frames[0], num('licht', 1), (q.get('grafik') ?? 'hoch') as 'hoch');
     this.scene.setView((this.view = 'play'));
     this.draw(true);
     return this.run.at;
@@ -83,7 +84,7 @@ const film = {
   /** wie im Spiel: erst vorbereiten, dann zeichnen (tests/warm.cjs) */
   async ready(step: (k: number) => void, seed = num('seed', 1)) {
     this.run = record(seed, (q.get('wetter') ?? 'sonne') as 'sonne');
-    this.scene = new MatchScene(canvas, kits, ['PSG', 'FCB'], this.run.frames[0], num('licht', 1), (q.get('grafik') ?? 'hoch') as 'hoch', true);
+    this.scene = new MatchScene(canvas, kits, ['KRH', 'GLS'], this.run.frames[0], num('licht', 1), (q.get('grafik') ?? 'hoch') as 'hoch', true);
     await this.scene.prepare(this.run.frames[0], step);
     return this.run.at;
   },

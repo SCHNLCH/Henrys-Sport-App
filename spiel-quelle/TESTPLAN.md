@@ -54,7 +54,7 @@ Gib das Handy ohne Erklärung, schau nur zu und notiere:
 
 ## Laufwege und Sport-App (23.12.2026)
 - Unit-Tests: niemand steht herum (unter 5 % der Zeit), mindestens zwei freie Anspielstationen, Mitspieler pressen von selbst, der Ballführer dribbelt ohne Joystick weiter, schießt aber nie von selbst. Zusammen 60 Tests.
-- Sport-App: letzte Seite öffnet das Spiel, „Nachspielen" übernimmt die Paarung, die automatische Aktualisierung bricht keine Partie ab, quer im Vollbild, offline nach dem ersten Besuch.
+- Sport-App: letzte Seite öffnet das Spiel, die automatische Aktualisierung bricht keine Partie ab, quer im Vollbild, offline nach dem ersten Besuch.
 
 ## Übungsspiele, Wetter, Querformat (23.12.2026)
 Automatisch: `node tests/training.cjs elfmeter` (auch `parade`, `passen`, `zirkel`, `lauf`; mit `quer` im Querformat). Vorher `npx vite --port 5173` starten.

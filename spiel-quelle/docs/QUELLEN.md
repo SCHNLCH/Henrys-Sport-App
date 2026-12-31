@@ -12,6 +12,9 @@ Von CMU gewünschter Hinweis: The data used in this project was obtained from mo
 
 Trikots, Haare, Schuhe, Gesichtsfarben, Jubel, Grätsche und Parade sind selbst gebaut. `src/ui/match/human.json` entsteht mit `tools/build-human.py`.
 
+## Zeichen auf Wappen und Trikots
+Phosphor Icons (`@phosphor-icons/core` 2.1.1, gefüllte Fassung), MIT-Lizenz, Text in `src/data/ZEICHEN-LIZENZ.txt`. Vereine, Sponsoren und Ausrüster sind erfunden.
+
 ## Klänge
 Alle Aufnahmen sind CC0 1.0 (frei für jeden Zweck, keine Nennung nötig). Geschnitten, gemischt und als MP3 in `src/audio` abgelegt.
 

@@ -1,5 +1,7 @@
 import type { Difficulty } from '../game/config';
-import { Jersey } from './Jersey';
+import { jerseyOf } from '../game/data';
+import { ClubBook } from './ClubBook';
+import { JerseyView } from './JerseyCard';
 
 interface Props {
   title: string;
@@ -19,7 +21,7 @@ export function Setup({ title, intro, rules, onStart, art, difficulty, onDifficu
     <div className="setup">
       <div className="hero">
         <div className="heroart">
-          <Jersey colors={['Weiß', 'Schwarz']} sponsor="Dein Sponsor" team="me" />
+          <JerseyView j={jerseyOf('gle')} team="me" />
           {art === 'case' ? (
             <span className="herocase" aria-hidden="true">
               <span className="case-lid" />
@@ -41,6 +43,7 @@ export function Setup({ title, intro, rules, onStart, art, difficulty, onDifficu
           <li key={r}>{r}</li>
         ))}
       </ul>
+      <ClubBook />
       <div className="opponent">
         <span id={`lvl-${art}`}>Stärke der KI</span>
         <div className="seg" role="group" aria-labelledby={`lvl-${art}`}>

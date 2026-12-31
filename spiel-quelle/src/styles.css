@@ -494,7 +494,7 @@ h1, h2 { margin: 0; }
 .matchcard .wintext { color: var(--gold); }
 .versus { display: grid; grid-template-columns: 110px auto 110px; align-items: center; gap: 14px; }
 .versus > div { display: flex; flex-direction: column; align-items: center; }
-.versus strong { max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.versus strong { max-width: 110px; overflow: visible; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; text-align: center; }
 .versus > .display { font-size: 1.5rem; }
 .howto { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 4px 0 0; width: 100%; max-width: 380px; }
 .howto dt { font-size: 0.82rem; color: #c4c0b7; }
@@ -785,3 +785,19 @@ h1, h2 { margin: 0; }
   .serve { left: 28vw; right: 28vw; top: calc(70px + var(--st)); font-size: 2rem; }
 }
 @media (prefers-reduced-motion: reduce) { .wind { opacity: 0.2; } }
+
+/* ---------- Wappen, Firmenzeichen, Vereinsbuch ---------- */
+.crest { width: 30px; height: 30px; flex: none; display: block; }
+.sign { width: 1.25em; height: 1.25em; flex: none; }
+.offerbig .crest, .lotname .crest { width: 46px; height: 46px; }
+.handcolors .crest { width: 34px; height: 34px; margin: auto; }
+.clubbook { text-align: left; border: 1px solid var(--edge); border-radius: 14px; }
+.clubbook summary { padding: 14px 16px; font-weight: 700; cursor: pointer; }
+.clubbook > p { margin: 0; padding: 0 16px 8px; }
+.clubbook h3 { display: flex; justify-content: space-between; margin: 0; padding: 14px 16px 6px; font-size: 1.05rem; }
+.clubbook ul { list-style: none; margin: 0; padding: 0 16px 8px; }
+.clubbook li { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; padding: 10px 0; border-top: 1px solid var(--edge); }
+.clubbook li .crest { width: 44px; height: 44px; grid-row: 1 / span 3; }
+.bsponsor, .bcolors { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bcolors small { color: var(--muted); }
+.bcolors .chips + small { margin-left: 8px; }
