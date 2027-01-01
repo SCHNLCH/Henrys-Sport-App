@@ -459,12 +459,12 @@ export class MatchScene {
       g.textBaseline = 'middle';
       g.font = font(48, true);
       const names = [...new Set([this.kits[0].sponsor, this.kits[1].sponsor, 'Schlickburger', 'Zapfenschleck'].filter(Boolean))].slice(0, 3);
-      const ads = [...names, 'Henry Magic League'];
+      const ads = [...names, 'Goalkin'];
       ads.forEach((name, i) => {
         g.fillStyle = ['#0a1128', '#f4f6fa', '#1d1147', '#ffc83d'][i];
         g.fillRect(i * 256, 0, 256, 64);
         const [ink, paper] = [['#ffffff', '#0a1128'], ['#0a1128', '#ffffff'], ['#7dffb0', '#1d1147'], ['#15171c', '#ffc83d']][i];
-        paintParts(g, sponsor(name, 220, ink, paper), i * 256 + 128, name === 'Henry Magic League' ? 34 : 32, name === 'Henry Magic League' ? 1 : 0.85);
+        paintParts(g, sponsor(name, 220, ink, paper), i * 256 + 128, name === 'Goalkin' ? 34 : 32, name === 'Goalkin' ? 1 : 0.85);
       });
     });
     this.boards.wrapS = THREE.RepeatWrapping;

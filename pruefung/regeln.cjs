@@ -28,7 +28,7 @@ const state={tab:'tabelle',mig2:1,sports:['football','handball','american'],leag
  const ok=(n,v,x='')=>{console.log((v?'✓':'✗')+' '+n+(v?'':' '+JSON.stringify(x)));if(!v)bad.push(n)};
  const shot=async n=>{if(process.env.PIC)await p.screenshot({path:`${__dirname}/${process.env.PIC}-${n}.png`})};
  // Gold darf nur an erlaubten Stellen stehen; nichts darf seitlich überstehen
- const check=async n=>{const r=await p.evaluate(()=>{const G='rgb(255, 191, 2)',ok='.trow.mein,.held.mein,.sp.mein,.stc.mein,.lv,.btn,.ddbtn,.playbtn';const g=[],btn=[];
+ const check=async n=>{const r=await p.evaluate(()=>{const G='rgb(255, 159, 34)',ok='.trow.mein,.held.mein,.sp.mein,.stc.mein,.lv,.btn,.ddbtn,.playbtn';const g=[],btn=[];
    document.querySelectorAll('.device *').forEach(e=>{const q=e.getClientRects();if(!q.length)return;const s=getComputedStyle(e),hat=[s.backgroundColor,s.borderTopColor,s.borderLeftColor].includes(G)&&(s.backgroundColor===G||parseFloat(s.borderTopWidth)||parseFloat(s.borderLeftWidth))||(s.color===G&&e.textContent.trim())||s.boxShadow.includes(G);
      if(hat&&!e.closest(ok))g.push(e.tagName+'.'+e.className);if(s.backgroundColor===G&&e.matches('button'))btn.push(e.textContent.trim())});
    const offen=document.querySelector('.sheet.open'),kn=btn.length;const P=document.querySelector('.panel'),w=[];

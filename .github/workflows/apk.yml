@@ -22,7 +22,7 @@ jobs:
           mkdir www
           cp apk/index.html apk/offline.html www/
           cat > capacitor.config.json <<'EOF'
-          {"appId":"de.henry.ergebnisse","appName":"Henry Magic League","webDir":"www","backgroundColor":"#000000","server":{"url":"https://schnlch.github.io/Henrys-Sport-App/","errorPath":"offline.html"},"plugins":{"CapacitorHttp":{"enabled":true}}}
+          {"appId":"de.henry.ergebnisse","appName":"Goalkin","webDir":"www","backgroundColor":"#000000","server":{"url":"https://schnlch.github.io/Henrys-Sport-App/","errorPath":"offline.html"},"plugins":{"CapacitorHttp":{"enabled":true}}}
           EOF
           npx cap add android
           npx cap sync android

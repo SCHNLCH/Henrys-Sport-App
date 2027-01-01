@@ -245,7 +245,7 @@ export function buildHall(kits: [Kit, Kit], low: boolean): Hall {
     g.textBaseline = 'middle';
     g.font = font(74);
     // die erfundenen Sponsoren beider Teams und die Liga
-    ([[kits[0].sponsor, '#ffc83d', '#081022'], ['Henry Magic League', '#ffffff', '#143a7a'], [kits[1].sponsor, '#7dffb0', '#10231c'], ['Fair Play', '#081022', '#5fd0ff']] as const).forEach(([name, ink, paper], i) => {
+    ([[kits[0].sponsor, '#ffc83d', '#081022'], ['Goalkin', '#ffffff', '#143a7a'], [kits[1].sponsor, '#7dffb0', '#10231c'], ['Fair Play', '#081022', '#5fd0ff']] as const).forEach(([name, ink, paper], i) => {
       g.fillStyle = paper;
       g.fillRect(i * 512, 0, 512, 96);
       if (name) paintParts(g, sponsor(name, 400, ink, paper), i * 512 + 256, 48, 0.8);
